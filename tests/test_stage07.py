@@ -50,9 +50,11 @@ def test_graph_wiring_for_memory():
     g = build_graph().get_graph()
     edges = {(e.source, e.target) for e in g.edges}
     assert ("__start__", "load_profile") in edges and ("load_profile", "classify") in edges
-    assert ("agent", "remember") in edges and ("answer_concept", "remember") in edges
+    assert ("agent", "remember") in edges and ("grounded_answer", "remember") in edges   # Stage 8 default: concept -> RAG
     assert ("answer_general", "remember") in edges and ("remember", "__end__") in edges
     assert ("agent", "__end__") not in edges            # every final answer passes through remember
+    no_rag = {(e.source, e.target) for e in build_graph(rag="none").get_graph().edges}
+    assert ("answer_concept", "remember") in no_rag
 
 
 def test_load_profile_reads_the_users_namespace_only():

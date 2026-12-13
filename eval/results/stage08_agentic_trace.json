@@ -1,0 +1,51 @@
+{
+ "question": "Which paper proposes selective state-space models (Mamba) as an alternative to attention for long sequences?",
+ "error": "budget",
+ "tool_calls": [
+  {
+   "name": "search_papers",
+   "args": {
+    "query": "selective state-space models Mamba alternative to attention long sequences"
+   }
+  },
+  {
+   "name": "search_papers",
+   "args": {
+    "query": "selective state-space models Mamba"
+   }
+  },
+  {
+   "name": "search_papers",
+   "args": {
+    "query": "Mamba selective state-space models alternative to attention"
+   }
+  },
+  {
+   "name": "search_abstracts",
+   "args": {
+    "query": "selective state-space models Mamba alternative to attention for long sequences"
+   }
+  },
+  {
+   "name": "search_papers",
+   "args": {
+    "query": "Mamba selective state-space models"
+   }
+  },
+  {
+   "name": "search_abstracts",
+   "args": {
+    "query": "Mamba selective state-space models alternative to attention"
+   }
+  },
+  {
+   "name": "search_papers",
+   "args": {
+    "query": "Mamba selective state-space models alternative to attention long sequences"
+   }
+  }
+ ],
+ "messages": 15,
+ "input_tokens": 18981,
+ "answer": "{\"query\": \"Mamba selective state-space models alternative to attention long sequences\", \"count\": 5, \"results\": [{\"arxiv_id\": \"1706.03762\", \"title\": \"Attention Is All You Need\", \"first_author\": \"Ashish Vaswani\", \"author_count\": 8, \"year\": 2017, \"snippet\": \"The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and d\", \"source\": \"catalogue\"}, {\"arxiv_id\": \"1301.3781\", \"title\": \"Efficient Estimation of Word Representations in Vector Space\", \"first_author\": \"Tomas Mikolov\", \"author_count\": 4, \"year\": 2013, \"snippet\": \"We propose two novel model architectures for computing continuous vector representations of words from very large data sets. The quality of these representations is measured in a word similarity task,\", \"source\": \"catalogue\"}, {\"arxiv_id\": \"2010.11929\", \"title\": \"An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale\", \"first_author\": \"Alexey Dosovitskiy\", \"author_count\": 12, \"year\": 2020, \"snippet\": \"While the Transformer architecture has become the de-facto standard for natural language processing tasks, its applications to computer vision remain limited. In vision, attention is either applied in\", \"source\": \"catalogue\"}, {\"arxiv_id\": \"1409.0473\", \"title\": \"Neural Machine Translation by Jointly Learning to Align and Translate\", \"first_author\": \"Dzmitry Bahdanau\", \"author_count\": 3, \"year\": 2014, \"snippet\": \"Neural machine translation is a recently proposed approach to machine translation. Unlike the traditional statistical machine translation, the neural machine translation aims at building a single neur\", \"source\": \"catalogue\"}, {\"arxiv_id\": \"2203.02155\", \"title\": \"Training language models to follow instructions with human feedback\", \"first_author\": \"Long Ouyang\", \"author_count\": 20, \"year\": 2022, \"snippet\": \"Making language models bigger does not inherently make them better at following a user's intent. For example, large language models can generate outputs that are untruthful, toxic, or simply not helpf\", \"source\": \"catalogue\"}]}"
+}

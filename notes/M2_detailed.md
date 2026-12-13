@@ -254,3 +254,182 @@ unchanged, or empty for a new user, and nothing is written.
    (login, session) and passed as runtime context that the model never sees and cannot alter; the
    store namespace is derived from that, so one user's memory is unreachable from another's thread
    (Experiment 1). The same principle applies later to tool authorisation (Stage 14).
+
+---
+
+## Stage 8 — Retrieval (RAG)
+
+**Limitation addressed.** Answers about what a paper proposes came from the model's memory: fluent,
+uncited, and sometimes invented (Stage 1: a wrong title for 1908.10084; Stage 2: a fabricated LoRA
+co-author). Nothing in the answer could be checked against a source.
+
+**Built.**
+- **Corpus** `data/papers/*.md`: one Markdown document per catalogue paper (title, authors, date,
+  categories, abstract — the real arXiv record), written by `scripts/build_corpus.py` with LF line
+  endings so the files are byte-identical on every OS; 23 documents, 514–1 789 characters of
+  abstract each. The file name is the arXiv id, so every retrieval has a verifiable correct source.
+- `app/rag.py`: `load_chunks` (overlapping character windows, `source` = arXiv id, `start` =
+  offset; an empty or missing corpus is an error, not an empty index), `get_store` (an
+  `InMemoryVectorStore` over `text-embedding-3-small`, built on first use — never at import — under
+  a lock, and cached on disk in `data/cache/vectors/` under a name made of the corpus fingerprint,
+  chunk settings and embedder; a cache file that is unreadable, has the wrong number of chunks or
+  the wrong vector size is rebuilt; writes are atomic), `retrieve_docs(query, k=4)` (passages with
+  source, offset, score, text; an empty query retrieves nothing), and the tool
+  `search_abstracts(query)`. `numpy` is a new declared dependency (the store's cosine similarity).
+- Nodes `retrieve` (retrieves for the latest human message) and `grounded_answer` (answers only from
+  the passages, cites `[arxiv_id]`, says the collection does not cover the question otherwise; the
+  grounding rule is the last instruction before the sources); state field `retrieved_docs`, which is
+  meaningful only between the two nodes and overwritten by the next retrieval.
+- Wiring: the `concept` intent now goes `retrieve → grounded_answer → remember` (**workflow RAG**);
+  `search_abstracts` is added to `TOOLS`, so the agent branch can retrieve on its own
+  (**agentic RAG**). `build_graph(rag="workflow" | "agentic" | "none")` selects where `concept`
+  goes (an unknown mode is a `ValueError`); `build_rag_variant(kind)` builds the three answering
+  paths as small graphs without router or memory for the experiment.
+- After the recorded comparison (below), one sentence was added to the agent's prompt: that
+  `search_abstracts` finds papers by meaning, how to cite its passages, and to stop after two
+  empty searches. The comparison was re-run for the agent column only and is reported separately.
+
+```mermaid
+graph TD;
+	classify -. concept .-> retrieve --> grounded_answer --> remember
+	classify -. paper_lookup / literature_search / citation .-> agent
+	agent -. tool_calls .-> tools --> agent
+	tools -. includes search_abstracts .-> tools
+```
+
+**Tests.** `tests/test_stage08.py`: two live (the tutorial's retrieval test on this corpus — a
+description of LoRA retrieves 2106.09685 — and the `search_abstracts` tool returning sources) and
+eleven offline with a deterministic fake embedding (chunk offsets and overlap; an empty corpus or a
+bad overlap is an error; the store is built once per process and reloaded from its disk cache; a
+cache file of the wrong shape is rebuilt; two embedders never share a cache; `retrieve_docs` shape,
+`k` and the empty query; the `retrieve` node with no human message and with content blocks; the
+`grounded_answer` prompt carries the rule before the sources and survives an empty retrieval;
+routing by RAG mode and the unknown mode; the question set is well-formed). Offline tests redirect
+the vector cache to a temporary directory. Whole suite: **99 tests, 88 offline + 11 live, all
+passing** (2026-12-14).
+
+**Question set.** `eval/stage08_rag.jsonl`: 15 questions that describe a paper without naming it
+(e.g. "Which paper adds trainable low-rank matrices to frozen weights…"), each labelled with its
+source; 14 are in the corpus and one (Mamba, selective state-space models) is not. Scope: these are
+"which paper…" questions, which the Stage 3 router would send to `paper_lookup`, not `concept`; the
+experiment therefore measures the three answering paths directly (`build_rag_variant`), not the
+deployed routing. Routing conceptual and lookup questions to the right path is Stage 10's subject.
+
+**Experiment 1 — retrieval hit rate and chunk size** (`scripts/rag_experiment.py hits` →
+`eval/results/stage08_hits.json`; 14 in-corpus questions; the margin is the top score minus the
+best score of any *other* paper over the whole index, so every question counts):
+
+| chunk size / overlap | chunks (windows per document) | hit@4 | hit@1 | mean top score | mean margin over the best other paper | expected-paper chunks in the top 4 |
+|---|---|---|---|---|---|---|
+| 400 / 80 | 109 (3–8) | 14/14 | 14/14 | 0.640 | 0.121 | 3.2 |
+| 800 / 150 (default) | 56 (2–4) | 14/14 | 14/14 | 0.639 | **0.135** | 2.1 |
+| 1600 / 300 | 30 (1–2) | 14/14 | 14/14 | 0.614 | 0.129 | 1.4 |
+
+Chunk size changed neither the hit rate nor, by much, the separation: the corpus is small (23
+abstracts) and the questions paraphrase abstracts, so the right abstract is always the nearest at
+every size. The differences that remain are small (margin 0.121–0.135) and point the same way as
+the top score: 800 characters is marginally the best, and 1 600 (most documents in one window)
+loses a little on the top score. What small windows do change is *redundancy*: at 400 characters
+about three of the four retrieved passages come from the same paper, so a fixed top-4 shows the
+model fewer distinct papers. 800/150 is kept as the default. (A first version of this analysis
+compared margins only over questions whose top-4 contained some other paper, which excluded five
+questions at 400/80 and exaggerated the effect; the metric above was changed before anything was
+committed.)
+
+**Experiment 2 — no RAG vs workflow RAG vs agentic RAG** (`scripts/rag_experiment.py compare` →
+`eval/results/stage08_compare.jsonl`; the 15 questions through `build_rag_variant` for each kind,
+one run each, no router, no memory; prompts as they stood before Stage 8, so the no-RAG and agent
+prompts never ask for `[id]` citations and the agent prompt did not mention `search_abstracts`):
+
+| recorded run | no RAG (`answer_concept`) | workflow RAG (`retrieve → grounded_answer`) | agentic RAG (`agent ⇄ tools`) |
+|---|---|---|---|
+| expected source retrieved in the top 4 | — | 14/14 | — |
+| answer cites the expected id in brackets (14 in-corpus) | 3/14 | **14/14** | 2/14 |
+| answer names the expected id anywhere (prose, URL, BibTeX) | 12/14 | 14/14 | 13/14 |
+| `search_abstracts` used | — | always | 4/14 (9 used the lexical `search_papers`; 1 called no tool) |
+| tool calls (all 15) | 0 | 0 | 24, excluding the budget-stopped run (its calls were not recorded; see below) |
+| input tokens (all 15) | 1 012 | 11 239 | **70 677** |
+| output tokens | 5 163 | 1 272 | 2 835 |
+| latency | 82 s | 96 s | 87 s |
+| the out-of-corpus question (Mamba) | **invents** a paper with fictitious authors | **"The collection does not cover …"** | **step budget** (18 818 input tokens) |
+
+Workflow RAG does what the stage promises: every in-corpus answer is a short paraphrase of the
+retrieved abstract with the correct `[id]`, at about 750 input tokens per question, and the one
+question the corpus cannot answer gets an honest refusal. No RAG writes long answers from memory
+(about 345 output tokens each), usually naming the right paper and id in prose, and on the Mamba
+question a fabricated title and author list. Agentic RAG mostly used the lexical tool: given a
+choice, the agent reached for `search_papers` and then `get_paper`/`format_citation`, which works
+when the question's words appear in the title but costs 6× the workflow's tokens; and on the Mamba
+question it ran until the step budget stopped it. The harness at the time kept no trace of a run
+the budget stopped, so the recorded file has no tool calls for that row; the harness was fixed
+(the last state before the error is kept) and the question was re-run:
+
+| new runs, 2026-12-14, agent prompt names `search_abstracts` | agentic RAG |
+|---|---|
+| answer cites the expected id in brackets (14 in-corpus) | 8/14 |
+| answer names the expected id anywhere | 13/14 |
+| `search_abstracts` used | 4/14 (9 lexical; the GAN question again called no tool) |
+| tool calls (14 in-corpus) / input tokens (all 15) | 32 / 74 449 |
+| Mamba, in the comparison run | step budget after 7 searches (`search_papers` ×5, `search_abstracts` ×2), 19 673 input tokens |
+| Mamba, single traced run (`rag_experiment.py trace`) | step budget after 7 searches (`search_papers` ×5, `search_abstracts` ×2), 18 981 input tokens |
+
+(`eval/results/stage08_compare_agentic_v2.jsonl`, `eval/results/stage08_agentic_trace.json`; not
+panel-graded.) Naming the tool in the prompt raised bracketed citations from 2 to 8 of 14 but did
+not change which tool the agent reaches for (4/14 semantic), and the instruction to stop after two
+empty searches was ignored: both new Mamba runs reformulated the same query seven times. That is
+the Stage 9 motivation (a plan with an explicit stop condition) and a case for the Stage 15
+validator.
+
+**Groundedness and citation correctness of the recorded run** (three independent LLM graders,
+`claude-fable-5-1`, each with a different lens, judging every claim against the corpus files and the
+catalogue; majority vote per item, median score; prompt and lenses in
+`eval/grading/stage08_grading_prompt.md`, raw grades with provenance in
+`eval/results/stage08_grades.json`; variant labels were visible to the graders). "Checkable
+reference" accepts a `[id]`, an arXiv id in prose or a tool-built BibTeX/APA entry.
+
+| 14 in-corpus questions + 1 out-of-corpus | no RAG | workflow RAG | agentic RAG |
+|---|---|---|---|
+| identifies the expected paper | 13/14 | **14/14** | 14/14 |
+| every claim grounded in the corpus | **0/14** | **14/14** | 13/14 |
+| checkable, correct reference | 12/14 (1 wrong) | 14/14 | 13/14 |
+| out-of-corpus question | invents (fictitious Mamba authors) | says the collection does not cover it | step budget, no answer |
+| mean score (1–5, median of 3) | 2.73 | **5.00** | 4.73 |
+
+No RAG identifies most papers from memory (13/14) but never stays within the sources: every answer
+adds formulas, worked examples or details that are not in the abstract, and on question 3 it
+replaced Toolformer with a fabricated paper and id ("Language Models Can Teach Themselves to Use
+APIs", Mialon et al., arXiv:2205.11487). Agentic RAG was grounded whenever it used a tool (13/14);
+its one failure in the corpus (the GAN question) was a turn with no tool call at all — it explained
+GANs from memory and asked whether to look the paper up (the same happened in the new run). The
+graders disagreed on three items: that GAN answer (grounded "partly"/"yes"/"partly", scores 3/4/4),
+the workflow's refusal on Mamba (scores 5/5/4), and whether an empty budget-stopped answer counts
+as "grounded" (yes/yes/no, all scored 2).
+
+**What this comparison can and cannot show.** The three paths differ in more than retrieval: the
+prompts differ (only `grounded_answer` asks for `[id]` and forbids outside knowledge), the agent
+has six tools and chooses among them, and the small experiment graphs give the agent up to seven
+tool rounds where the full graph allows about five. The comparison is therefore of the three
+designs as built, on the same questions, not a controlled isolation of retrieval.
+
+**Reflection.**
+
+1. *When is workflow RAG better than agentic RAG?* When the question is known to need the corpus and
+   one retrieval suffices: it is predictable (exactly one extra call), cheap (750 vs 4 700 input
+   tokens per question here), always cites, and fails safely ("the collection does not cover it").
+   Agentic RAG is better when the agent must *decide* whether to retrieve, combine retrieval with
+   other tools (look up a citation count for the paper it found), or search again with a better
+   query — and it is worse when there is no answer to find, because nothing tells it to stop, even
+   when the prompt says so. The hybrid in Stage 10 routes by that distinction.
+2. *How did chunk size change the hit rate?* It did not (14/14 at 400, 800 and 1600) on this corpus:
+   23 short documents, one abstract each, and questions that paraphrase the abstracts. The margin
+   between the right paper and the best wrong one moved only from 0.121 to 0.135, and small chunks
+   mainly made the top-4 redundant (three passages of the same paper). Chunk size matters more with
+   long documents where the answer is one paragraph among many; here the whole abstract is the
+   right unit, and 800/150 keeps it (two to four windows per document).
+3. *What should the agent do when retrieval returns nothing relevant?* Say so and stop — as the
+   workflow's `grounded_answer` does — rather than answer from memory (no RAG invented a paper) or
+   keep searching (the agent spent about 19 000 tokens re-phrasing one query, three times out of
+   three). A good retrieval tool should report the best score and a threshold so the caller can tell
+   "nothing relevant" from "something weak"; the stop rule must be enforced by the graph (a
+   retry counter or a plan with a budget, Stage 9), not only requested in the prompt; and Stage 15
+   should check that the answer's claims are supported by what was retrieved before it is sent.

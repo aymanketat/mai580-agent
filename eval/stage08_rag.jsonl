@@ -1,0 +1,15 @@
+{"text": "Which paper adds trainable low-rank matrices to frozen weights to adapt large language models cheaply?", "source": "2106.09685", "in_corpus": true}
+{"text": "What method interleaves reasoning traces with actions so a language model can use tools and recover from errors?", "source": "2210.03629", "in_corpus": true}
+{"text": "Which paper lets a language model teach itself to call external APIs such as a calculator or a search engine?", "source": "2302.04761", "in_corpus": true}
+{"text": "What is the idea of training a generator and a discriminator against each other in a minimax game?", "source": "1406.2661", "in_corpus": true}
+{"text": "Which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia for knowledge-intensive tasks?", "source": "2005.11401", "in_corpus": true}
+{"text": "Which model learns image representations by predicting which caption goes with which image, using 400 million pairs?", "source": "2103.00020", "in_corpus": true}
+{"text": "What paper shows that a pure transformer applied to image patches can match convolutional networks on ImageNet?", "source": "2010.11929", "in_corpus": true}
+{"text": "Which method lets a language model explore multiple reasoning paths with lookahead and backtracking, like a search tree?", "source": "2305.10601", "in_corpus": true}
+{"text": "Which paper trains residual networks with skip connections to go much deeper, winning ImageNet 2015?", "source": "1512.03385", "in_corpus": true}
+{"text": "What optimizer computes adaptive learning rates from estimates of first and second moments of the gradients?", "source": "1412.6980", "in_corpus": true}
+{"text": "Which paper fine-tunes GPT-3 with human feedback (RLHF) so that it follows instructions better?", "source": "2203.02155", "in_corpus": true}
+{"text": "Which paper produces sentence embeddings with siamese BERT networks so that similar sentences can be compared with cosine similarity?", "source": "1908.10084", "in_corpus": true}
+{"text": "What paper frames every NLP task as text-to-text and studies transfer learning at scale with a large cleaned web corpus?", "source": "1910.10683", "in_corpus": true}
+{"text": "Which paper introduced the attention mechanism for neural machine translation that jointly learns to align and translate?", "source": "1409.0473", "in_corpus": true}
+{"text": "Which paper proposes selective state-space models (Mamba) as an alternative to attention for long sequences?", "source": null, "in_corpus": false}

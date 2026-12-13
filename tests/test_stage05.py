@@ -49,5 +49,5 @@ def test_get_citation_count_is_stubbed_and_cached(monkeypatch):
     assert calls == ["1706.03762"]                                  # second call served from the cache
     monkeypatch.setattr(tools, "_s2_get", lambda aid: {"error": "rate_limited"})
     assert get_citation_count.invoke({"arxiv_id": "1810.04805"})["error"] == "rate_limited"
-    assert [t.name for t in TOOLS] == ["search_papers", "get_paper", "format_citation",
-                                       "get_citation_count", "check_citation"]
+    assert [t.name for t in TOOLS][:5] == ["search_papers", "get_paper", "format_citation",
+                                           "get_citation_count", "check_citation"]   # Stage 8 appends search_abstracts

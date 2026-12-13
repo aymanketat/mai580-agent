@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–7 are complete** (tags `stage-01`
-to `stage-07`). Stages 8–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`,
-`app/rag.py` and `app/reflection.py` are empty placeholders for them.
+grown stage by stage following the course tutorial; **Stages 1–8 are complete** (tags `stage-01`
+to `stage-08`). Stages 9–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`
+and `app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–7)
+## What is implemented (Stages 1–8)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -18,8 +18,9 @@ to `stage-07`). Stages 8–16 are not started: `app/guards.py`, `app/monitor.py`
 | 5 | router + `agent ⇄ tools` | the ReAct loop with `recursion_limit = 12`; tools `get_citation_count`, `check_citation` |
 | 6 | same graph + checkpointer | threads (`thread_id`), SQLite persistence in `run.py`, message trimming before the model |
 | 7 | `load_profile` → … → `remember` + store | a profile per user (`name`, `topic`, `papers_read`, `preferences`) in a store keyed by the `user_id` from the runtime context; SQLite store in `run.py`, `/profile`, `/forget` |
+| 8 | `concept` → `retrieve` → `grounded_answer` | retrieval over the paper corpus (`data/papers/*.md`, embeddings `text-embedding-3-small`, in-memory vector store cached on disk); answers cite `[arxiv_id]` or say the collection does not cover it; `search_abstracts` tool for the agent (agentic RAG) |
 
-Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`,
+Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
 `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
 (experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
@@ -81,6 +82,10 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 
 - `data/papers.json` — 23 real arXiv records, built by `python scripts/build_catalogue.py` from the
   arXiv API. The catalogue is the agent's private knowledge; tools read it offline.
+- `data/papers/*.md` — the RAG corpus (Stage 8): one Markdown document per catalogue paper, written
+  by `python scripts/build_corpus.py`. Embedding the corpus calls the OpenAI embeddings API once per
+  chunking and is cached in `data/cache/vectors/` (gitignored); `numpy` is required by the in-memory
+  vector store.
 - Semantic Scholar — `get_citation_count` queries the public Graph API (unauthenticated, shared
   rate limit). Successful responses are cached in `data/cache/semantic_scholar/` (gitignored) with
   their retrieval time and reused for `S2_CACHE_TTL_HOURS`; after that a fresh lookup is attempted
@@ -105,7 +110,7 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 
 ## Known limitations
 
-- `search_papers` is lexical: off-topic hits for conceptual queries (Stage 8 adds retrieval).
+- `search_papers` is lexical and returns off-topic hits for conceptual queries; Stage 8's `search_abstracts` searches by meaning, but the agent prefers the lexical tool unless prompted (Stage 8 experiment).
 - The profile is extracted by the model on every turn from the student's own messages: it can
   still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),
   and the extra call costs about 250 input tokens per turn. The 20-message window still forgets

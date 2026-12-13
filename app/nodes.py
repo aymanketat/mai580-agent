@@ -119,9 +119,11 @@ model_with_tools = model.bind_tools(TOOLS)
 AGENT_PROMPT = SystemMessage(
     ASSISTANT + "Use the tools for every paper fact (authors, years, arXiv ids, abstracts) and for "
     "every citation; never answer those from memory. check_citation verifies a reference the student "
-    "quotes; get_citation_count gives impact. Find the arxiv_id first, then call the tools that need "
-    "it. Copy citations verbatim. If a tool returns an error, say what could not be retrieved instead "
-    "of guessing. When you have what you need, answer; do not repeat a call with the same arguments."
+    "quotes; get_citation_count gives impact. search_abstracts finds papers by meaning when the student "
+    "describes an idea rather than a title; cite its passages as [arxiv_id]. Find the arxiv_id first, "
+    "then call the tools that need it. Copy citations verbatim. If a tool returns an error, say what "
+    "could not be retrieved instead of guessing. When you have what you need, answer; do not repeat a "
+    "call with the same arguments, and if two searches find nothing, say the collection has no such paper."
 )
 
 
@@ -249,3 +251,39 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
     if new_value != old_value and any(v not in (None, "", []) for v in new_value.values()):
         runtime.store.put(namespace, "profile", new_value)
     return {}
+
+
+# ---------------------------------------------------------------- Stage 8
+from app.rag import retrieve_docs  # noqa: E402  (no embedding call at import)
+
+GROUNDED_RULES = (
+    "Answer ONLY from the sources below, which are passages from papers in the collection. "
+    "Cite every claim with the source id in square brackets exactly as shown, e.g. [2106.09685]. "
+    "If the sources do not contain the answer, say that the collection does not cover it and "
+    "do not answer from outside knowledge."
+)
+
+
+def _text(content) -> str:
+    """Message content as plain text (content blocks are joined; anything else is dropped)."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
+    return ""
+
+
+def retrieve(state: State) -> dict:
+    """Workflow RAG, step 1: always retrieve for the student's latest message. The passages stay
+    in the state only for grounded_answer; later turns overwrite them."""
+    question = next((_text(m.content) for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
+    return {"retrieved_docs": retrieve_docs(question) if question.strip() else []}
+
+
+def grounded_answer(state: State) -> dict:
+    """Workflow RAG, step 2: answer from the retrieved passages only, citing their ids."""
+    docs = state.get("retrieved_docs") or []
+    context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in docs) or "(no sources retrieved)"
+    # the grounding rule is the last instruction before the sources; the profile note comes first
+    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + "\n\nSOURCES:\n\n" + context)
+    return {"messages": [model.invoke([system] + recent(state["messages"]))]}

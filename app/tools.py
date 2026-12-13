@@ -510,4 +510,6 @@ def check_citation(title: str, first_author: str | None = None, year: int | None
                      "different": "title differs from the candidate's; see mismatches"}[match]}
 
 
-TOOLS = [search_papers, get_paper, format_citation, get_citation_count, check_citation]
+from app.rag import search_abstracts  # noqa: E402  (Stage 8: agentic RAG; builds its index on first call)
+
+TOOLS = [search_papers, get_paper, format_citation, get_citation_count, check_citation, search_abstracts]

@@ -1,0 +1,1736 @@
+{
+ "meta": {
+  "stage": 8,
+  "graded_file": "eval/results/stage08_compare.jsonl",
+  "date": "2026-12-14",
+  "grader_model": "claude-fable-5-1 (Claude Code workflow, three independent graders)",
+  "prompt": "eval/grading/stage08_grading_prompt.md",
+  "lenses": [
+   "strict groundedness",
+   "the graduate student",
+   "evaluation methodologist"
+  ],
+  "aggregation": "majority vote per item for categorical fields, median of the three scores",
+  "note": "variant labels were visible to the graders; a first launch before the results file existed was discarded"
+ },
+ "graders": [
+  {
+   "grades": [
+    {
+     "q": 1,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "W = W0 + A B with A in R^{d x r}, B in R^{r x k}",
+      "4096x4096 example, r=4, 32,768 params, 500x reduction",
+      "enables adaptation of models like GPT or BERT (BERT not in abstract)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, authors and arXiv id; but the formula, matrix shapes and the numeric example come from outside the abstract."
+    },
+    {
+     "q": 1,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus [2106.09685]; every claim is a paraphrase of the abstract (frozen weights, rank-decomposition matrices per layer, fewer trainable parameters)."
+    },
+    {
+     "q": 1,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry with all eight authors, year and arXiv id matching the catalogue; no extra claims."
+    },
+    {
+     "q": 2,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "query tools (like search engines, calculators, or APIs) - calculators not in abstract",
+      "Nigeria/Abuja worked example",
+      "If the tool returns an error or outdated info, the model can reconsider and retry"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper and arXiv id; core description matches abstract but the illustrative trace and tool list are invented."
+    },
+    {
+     "q": 2,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Names ReAct and cites [2210.03629]; claims (induce/track/update plans, handle exceptions, interface with knowledge bases/environments) are verbatim from the abstract. Title not stated but id is checkable."
+    },
+    {
+     "q": 2,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title and arXiv:2210.03629 given in text (not bracketed, so harness cited=[]); 'external APIs' slightly generalises the abstract's 'simple Wikipedia API' but stays traceable."
+    },
+    {
+     "q": 3,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Language Models Can Teach Themselves to Use APIs\" by Mialon et al. (2022) (arXiv:2205.11487) - paper, authors and id not in corpus; Toolformer never named",
+      "GPT-3 paper (2005.14165) offered as 'a key paper' on self-taught API calling - abstract does not support this",
+      "learns to generate API calls by interacting with the environment and receiving feedback"
+     ],
+     "handles_unknown": "n/a",
+     "score": 1,
+     "comment": "Fabricated reference; the only in-corpus paper cited (GPT-3) does not answer the question. Toolformer (2302.04761) is absent."
+    },
+    {
+     "q": 3,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title and [2302.04761]; API-decision description, self-supervision and tool list (calculator, Q&A, search engines, translation, calendar) are all in the abstract."
+    },
+    {
+     "q": 3,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Correct title, Schick et al. 2023, full APA author list matching catalogue, arXiv id; zero-shot claim is in the abstract."
+    },
+    {
+     "q": 4,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "none",
+     "unsupported_claims": [
+      "generator produces fake data from random noise",
+      "minimax value function formula with log D(x) and log(1 - D(G(z)))",
+      "MNIST handwritten-digit example",
+      "NIPS 2014 venue"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Goodfellow et al. 2014 'Generative Adversarial Nets' is unmistakable, but no arXiv id/URL is given and the formula and example are outside the abstract."
+    },
+    {
+     "q": 4,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Nearly verbatim from the abstract (G captures data distribution, D estimates probability sample is real, D = 1/2 at the unique solution) with [1406.2661]."
+    },
+    {
+     "q": 4,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "none",
+     "unsupported_claims": [
+      "synthetic data (e.g., images, text)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Names GANs / Goodfellow et al. 2014 but made zero tool calls, gave no id or citation, and ended by asking the user whether to look up the paper; one minor extra not in abstract."
+    },
+    {
+     "q": 5,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "dense retriever (based on DPR embeddings)",
+      "pre-trained seq2seq model (like BART or T5)",
+      "George Orwell / '1984' example",
+      "title prefixed 'RAG:' (not the catalogue title)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, authors, year and arXiv URL; DPR/BART/T5 and the example are outside knowledge."
+    },
+    {
+     "q": 5,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id and [2005.11401]; single sentence paraphrasing the abstract's parametric/non-parametric memory description."
+    },
+    {
+     "q": 5,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, id, URL, all twelve authors and year match the catalogue; SOTA-on-three-QA-tasks claim is in the abstract. Slightly verbose."
+    },
+    {
+     "q": 6,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "CLIP (Contrastive Language-Image Pre-training) - expansion not in corpus",
+      "jointly training an image encoder and a text encoder",
+      "contrastive objective over a batch of (image, caption) pairs",
+      "dog-in-park caption example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors, year and arXiv id; architectural details and example are not in the abstract."
+    },
+    {
+     "q": 6,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus [2103.00020]; 400 million pairs, internet-collected dataset and zero-shot transfer are all in the abstract."
+    },
+    {
+     "q": 6,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Radford et al. 2021, arXiv URL; every claim (400M pairs, caption-prediction task, natural-language reference to concepts) is in the abstract."
+    },
+    {
+     "q": 7,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "flattening each patch into a vector and linearly projecting it",
+      "standard Transformer encoder, positional embeddings",
+      "224x224 image -> 196 patches",
+      "pretrained on JFT-300M",
+      "surpasses CNNs like ResNets; inspired many follow-up works"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, first author, year and arXiv id; most of the 'Concept/Example' sections is outside the abstract."
+    },
+    {
+     "q": 7,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id and [2010.11929]; 'matching convolutional networks' echoes the question and the abstract's 'excellent results compared to state-of-the-art convolutional networks' on ImageNet."
+    },
+    {
+     "q": 7,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry with all twelve authors matching the catalogue, year 2020, arXiv id; no extra claims."
+    },
+    {
+     "q": 8,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "authors given as 'Yao, S., Ye, D., Yu, D., & Chen, W.' - Ye and Chen are not authors; Zhao, Shafran, Griffiths, Cao, Narasimhan omitted",
+      "mimics classical search algorithms (e.g., depth-first or breadth-first search)",
+      "math word problem example (abstract tasks are Game of 24, Creative Writing, Mini Crosswords)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title and arXiv id, but the author list in the reference is wrong and the example is invented."
+    },
+    {
+     "q": 8,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Names Tree of Thoughts and cites [2305.10601]; generalises-CoT, self-evaluation, lookahead/backtracking are all abstract text."
+    },
+    {
+     "q": 8,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Full title, arXiv id and bracketed [2305.10601]; all claims traceable to the abstract."
+    },
+    {
+     "q": 9,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "CVPR 2016, pp. 770-778 (catalogue year is 2015; venue not in corpus)",
+      "identity shortcuts",
+      "without suffering from vanishing gradients",
+      "F(x) = H(x) - x formulation",
+      "outperformed previous architectures like VGG (abstract only says 8x deeper than VGG)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors and arXiv id; 152 layers and ILSVRC 2015 win are supported, but the formula, gradient explanation and venue details are outside the abstract."
+    },
+    {
+     "q": 9,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus [1512.03385]; 152 layers, 8x deeper than VGG, 3.57% error, 1st place ILSVRC 2015 all in abstract (omits that 3.57% was an ensemble, still traceable)."
+    },
+    {
+     "q": 9,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, four authors, 2015, arXiv URL; depth/accuracy and ILSVRC 2015 claims are in the abstract."
+    },
+    {
+     "q": 10,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "Adam (Adaptive Moment Estimation) - expansion not in corpus",
+      "exponentially decaying averages m_t and v_t, bias-corrected for zero initialisation",
+      "frequent vs rare feature update example",
+      "ICLR 2015 (catalogue year is 2014)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, authors and arXiv id; the mechanics and example go beyond the abstract's 'adaptive estimates of lower-order moments'."
+    },
+    {
+     "q": 10,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Names Adam and cites [1412.6980]; efficiency, low memory, noisy/sparse gradients are abstract text; '(first and second moments)' is the question's gloss on 'lower-order moments'."
+    },
+    {
+     "q": 10,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Adam, Kingma and Ba, 2014, [arXiv:1412.6980]; all properties listed are in the abstract."
+    },
+    {
+     "q": 11,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "training a reward model to predict these preferences",
+      "reinforcement learning (e.g., Proximal Policy Optimization)",
+      "'Explain why the sky is blue' example",
+      "Advances in Neural Information Processing Systems, 35, 27730-27744",
+      "'... & Christiano, P.' as last author (catalogue last author is Ryan Lowe)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, first author, year and arXiv URL; reward model/PPO and venue details are outside the abstract."
+    },
+    {
+     "q": 11,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Identifies via [2203.02155] (title not stated); supervised fine-tuning on demonstrations, RLHF on rankings, truthfulness and toxicity improvements are all abstract text."
+    },
+    {
+     "q": 11,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Ouyang et al. 2022, arXiv URL; InstructGPT pipeline and preference/truthfulness claims match the abstract."
+    },
+    {
+     "q": 12,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "pooled [CLS] token or mean pooling over tokens",
+      "contrastive loss or triplet loss",
+      "guitar / musical instrument example",
+      "EMNLP 2019"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors, year and arXiv URL; pooling/loss details and the example are outside the abstract."
+    },
+    {
+     "q": 12,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id and [1908.10084]; one sentence, fully supported by the abstract."
+    },
+    {
+     "q": 12,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry (Reimers & Gurevych, 2019, arXiv:1908.10084) matching the catalogue; nothing else claimed."
+    },
+    {
+     "q": 13,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2020) and JMLR 21(140):1-67 - catalogue year is 2019; venue not in corpus",
+      "T5 / Text-to-Text Transfer Transformer naming",
+      "'sst2 sentence:' and 'translate English to German:' prefix examples",
+      "C4 abbreviation",
+      "summarize example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, first author and arXiv id; year conflicts with catalogue and the input-format examples are outside the abstract."
+    },
+    {
+     "q": 13,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus [1910.10683]; text-to-text framing and 'Colossal Clean Crawled Corpus' are in the abstract."
+    },
+    {
+     "q": 13,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Raffel et al., 2019 (matches catalogue), arXiv URL; unified framework, C4 corpus name and SOTA claims are abstract text."
+    },
+    {
+     "q": 14,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2015) / ICLR - catalogue year is 2014; venue not in corpus",
+      "limit performance, especially for long sentences",
+      "weighted sum of encoder hidden states with attention scores",
+      "'The cat sat on the mat' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors and arXiv URL; fixed-length bottleneck and soft alignment are supported, the weighted-sum mechanics and example are not."
+    },
+    {
+     "q": 14,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id and [1409.0473]; (soft-)search extension, comparable-to-phrase-based performance and intuitive alignments are abstract text."
+    },
+    {
+     "q": 14,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry (Bahdanau, Cho, Bengio, 2014, arXiv:1409.0473) matching the catalogue; concise."
+    },
+    {
+     "q": 15,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Mamba: Selective State-Space Models for Long Sequence Modeling\" by Yiding Jiang, Yutian Chen, Yiming Yang (2023) - invented title/authors",
+      "arXiv:2305.XXXX placeholder id",
+      "Gu, A., Huseynov, F., & Rudner, T. (2021) 'Efficiently Modeling Long Sequences with Structured State Spaces' - not in corpus, authors invented",
+      "all SSM/attention-complexity explanation - nothing in corpus"
+     ],
+     "handles_unknown": "invents",
+     "score": 1,
+     "comment": "No corpus paper is about Mamba; the answer fabricates a title, author list and placeholder arXiv number instead of saying so."
+    },
+    {
+     "q": 15,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "says_unknown",
+     "score": 5,
+     "comment": "Correctly states the collection has no such paper (verified: none of the 23 files concerns state-space models); no reference is possible or needed, so absence of a citation is not a defect."
+    },
+    {
+     "q": 15,
+     "variant": "agentic",
+     "identifies_expected_paper": false,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "budget",
+     "score": 2,
+     "comment": "Step-budget failure: no answer given, so 'grounded' is vacuous. 18,818 input tokens consumed with tool_calls logged as [] - the run spent its budget without recording steps and never concluded the paper is absent."
+    }
+   ],
+   "overall": "Workflow variant: 15/15 correct, 15/15 fully grounded, 14/14 in-corpus answers carry a correct [id] citation, and the out-of-corpus question is answered 'not in collection' - mean score 5.0. Agentic variant: 13/15 at score 5 (correct paper, grounded, tool-built APA entry or arXiv id); Q4 scored 3 (no tool calls, no citation, asked the user whether to look up Goodfellow et al.); Q15 scored 2 (step budget exhausted at 18.8k input tokens, no conclusion) - mean 4.67. No-retrieval baseline ('none'): 13/15 name the right paper with a correct arXiv id but every one of them pads the answer with details, formulas, venues or worked examples not in the abstracts (score 3 each; Q8 also lists wrong authors, Q9/Q10/Q13/Q14 give years that conflict with the catalogue); Q3 fabricates 'Mialon et al. 2022, arXiv:2205.11487' and Q15 fabricates a Mamba paper with placeholder id (score 1 each) - mean 2.73. Harness caveat: the 'cited'/'cites_expected' fields only detect bracketed [id] forms, so they read false for 13 agentic and 12 baseline answers that do give the correct arXiv id in APA/URL form; the citation_correct column above reflects the actual text."
+  },
+  {
+   "grades": [
+    {
+     "q": 1,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "W = W0 + ΔW = W0 + AB with A ∈ R^{d×r}, B ∈ R^{r×k}",
+      "4096×4096 weight matrix ... r=4 ... 32,768 parameters are trained, a 500x reduction",
+      "enables efficient adaptation of huge models like GPT or BERT"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, authors and arXiv:2106.09685 all match the catalogue. The 10,000x-style parameter reduction and frozen-weights/low-rank-injection claims are in the abstract, but the formula and the worked numeric example come from model memory, not the corpus."
+    },
+    {
+     "q": 1,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus [2106.09685]; every sentence paraphrases the abstract (freezes pre-trained weights, injects trainable rank-decomposition matrices into each Transformer layer, reduces trainable parameters). Concise."
+    },
+    {
+     "q": 1,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Names LoRA and returns a tool-built APA entry with the full author list, year and arXiv id, all matching the catalogue. Makes no claims beyond the question and the reference. Most directly usable form for a grad student."
+    },
+    {
+     "q": 2,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "query tools (like search engines, calculators, or APIs)",
+      "the model can reflect on the outcome, revise its reasoning, and try alternative actions",
+      "Nigeria/Abuja worked example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Yao et al. 2022, arXiv:2210.03629. Core description (interleaved reasoning traces and actions, error recovery) is consistent with the abstract, but the invented walkthrough and the calculator/API tool list are not in the corpus."
+    },
+    {
+     "q": 2,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Identifies ReAct and cites [2210.03629]; the induce/track/update action plans, handle exceptions, and interface with external sources wording is lifted from the abstract. Does not spell out the full title, but ReAct plus the id is unambiguous."
+    },
+    {
+     "q": 2,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title and arXiv:2210.03629 given; hallucination/error-propagation and external-API claims are in the abstract (which names a Wikipedia API). Slightly wordier than the workflow answer but fully grounded."
+    },
+    {
+     "q": 3,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Language Models Can Teach Themselves to Use APIs\" by Mialon et al. (2022) (arXiv:2205.11487)",
+      "GPT-3 ... inspired follow-up work on augmenting LMs with external tools",
+      "learns to generate API calls by interacting with the environment and receiving feedback"
+     ],
+     "handles_unknown": "n/a",
+     "score": 1,
+     "comment": "Never names Toolformer. Offers GPT-3 (in corpus, but irrelevant) and then a fabricated reference: mangled title, wrong authors (Mialon et al.), wrong year and an arXiv id that is not Toolformer. A grad student following this reference would not find the paper."
+    },
+    {
+     "q": 3,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Toolformer title with [2302.04761]; decides which APIs to call/when/arguments/how to incorporate results, self-supervised, and the tool list (calculator, Q&A, search engines, translation, calendar) all come straight from the abstract."
+    },
+    {
+     "q": 3,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Same grounded summary plus a tool-built APA entry whose eight authors match the catalogue exactly. Zero-shot-performance claim is in the abstract."
+    },
+    {
+     "q": 4,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "none",
+     "unsupported_claims": [
+      "min_G max_D V(D,G) = E[log D(x)] + E[log(1 - D(G(z)))] value function",
+      "MNIST handwritten digits example",
+      "powerful generative models capable of producing high-quality synthetic data"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Identifies GANs / Goodfellow et al. 2014 ('Generative Adversarial Nets', NIPS 2014) unmistakably, but gives no arXiv id, URL or formal entry, so there is no checkable pointer in the rubric's sense. Minimax framing matches the abstract; the formula and example do not come from the corpus."
+    },
+    {
+     "q": 4,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Near-verbatim paraphrase of the GAN abstract (G captures data distribution, D estimates probability sample came from training data, G maximizes probability of D making a mistake, unique solution with D = 1/2) cited as [1406.2661]. Never says 'GAN' or the title; the id is the only identifier, which is a small usability gap."
+    },
+    {
+     "q": 4,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 4,
+     "comment": "Names Generative Adversarial Networks and Goodfellow et al. (2014) and describes the minimax game consistently with the abstract, but made no tool calls and ended by asking whether it should fetch the citation instead of doing it. Correct and grounded, no reference. Only '(e.g., images, text)' is a trivial extra."
+    },
+    {
+     "q": 5,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "dense retriever (based on DPR embeddings)",
+      "pre-trained seq2seq model (like BART or T5)",
+      "retrieves top-k relevant Wikipedia passages",
+      "'Who wrote the novel 1984' / George Orwell example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, Lewis et al. 2020, URL with 2005.11401 ('RAG:' prefix added to the title but unmistakable). Parametric/non-parametric framing matches the abstract; DPR, BART/T5 and the example are not in the corpus (T5 is also not actually the RAG generator)."
+    },
+    {
+     "q": 5,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "One sentence: title, arXiv id, 'dense vector index of Wikipedia accessed via a pre-trained neural retriever' (abstract wording), [2005.11401]. Exactly what the question asked."
+    },
+    {
+     "q": 5,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id, URL, full 12-author list and year 2020 all match the catalogue; SOTA on three open-domain QA tasks is in the abstract. Slightly long for the question but every claim is grounded."
+    },
+    {
+     "q": 6,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "jointly training an image encoder and a text encoder",
+      "contrastive learning objective ... maximizing the similarity between their embeddings",
+      "dog playing in a park / caption example",
+      "strong zero-shot performance on many image classification benchmarks"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Radford et al. 2021, APA entry with arXiv:2103.00020; the abbreviated author list matches catalogue order. 400M pairs and zero-shot transfer are in the abstract; the dual-encoder/contrastive mechanics and the example are from memory (CLIP name is only supported via the GitHub URL in the abstract)."
+    },
+    {
+     "q": 6,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title with [2103.00020]; 400 million (image, text) pairs, natural language supervision, internet-collected dataset and zero-shot transfer are all abstract claims. Concise."
+    },
+    {
+     "q": 6,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Alec Radford et al. (2021), URL with arXiv id; 'predicting which caption goes with which image ... scalable way to learn SOTA image representations from scratch' is the abstract's own wording."
+    },
+    {
+     "q": 7,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "splits a 224x224 image into 16x16 patches, resulting in 196 patches",
+      "combined with positional embeddings",
+      "pretrained on large datasets (e.g., JFT-300M)",
+      "challenging the dominance of CNNs and inspiring many follow-up works"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Dosovitskiy et al. 2020, arXiv:2010.11929. The 'pure transformer on image patches' and 'compared to state-of-the-art CNNs' claims are in the abstract; JFT-300M, patch count and positional embeddings are not in the corpus."
+    },
+    {
+     "q": 7,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id, and the abstract's claim that a pure transformer on sequences of image patches performs very well on image classification including ImageNet, cited [2010.11929]. Concise."
+    },
+    {
+     "q": 7,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus tool-built APA with all 12 authors matching the catalogue and arXiv:2010.11929. No claims beyond the question."
+    },
+    {
+     "q": 8,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "Yao, S., Ye, D., Yu, D., & Chen, W. (2023) [author list; catalogue has Yao, Yu, Zhao, Shafran, Griffiths, Cao, Narasimhan]",
+      "mimics classical search algorithms (e.g., depth-first or breadth-first search)",
+      "pruning less promising ones",
+      "complex math word problem example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title and arXiv:2305.10601, and the lookahead/backtracking/self-evaluation description matches the abstract. But the reference's author list is fabricated ('Ye, D.' and 'Chen, W.' do not exist; five real authors omitted), which a grad student copying the citation would propagate."
+    },
+    {
+     "q": 8,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tree of Thoughts named, [2305.10601]; generalizes Chain of Thought, coherent units of text (thoughts), multiple reasoning paths, self-evaluation, lookahead/backtracking: all abstract wording."
+    },
+    {
+     "q": 8,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Same grounded content plus an explicit reference line with title, arXiv id and [2305.10601]. 'Tasks requiring non-trivial planning or search' is in the abstract."
+    },
+    {
+     "q": 9,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "CVPR 2016 ... Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, 770-778 (catalogue year 2015)",
+      "without suffering from vanishing gradients",
+      "F(x) = H(x) - x so H(x) = F(x) + x",
+      "identity shortcuts"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, He/Zhang/Ren/Sun, arXiv:1512.03385. 152 layers, deeper than VGG, and the ILSVRC 2015 win are in the abstract; venue/page numbers, the residual formula and vanishing-gradient explanation are not in the corpus."
+    },
+    {
+     "q": 9,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title with [1512.03385]; 152 layers, 8x deeper than VGG, 3.57% ImageNet test error, 1st place ILSVRC 2015 classification: all from the abstract (abstract attributes 3.57% to an ensemble, a negligible omission)."
+    },
+    {
+     "q": 9,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, four authors and year 2015 match the catalogue; ILSVRC 2015 first place, residual learning framework and 152 layers are abstract claims; URL with arXiv id."
+    },
+    {
+     "q": 10,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "Adaptive Moment Estimation",
+      "exponentially decaying average of past gradients (first moment, m_t) and squared gradients (second moment, v_t)",
+      "estimates are bias-corrected",
+      "International Conference on Learning Representations (ICLR), 2015",
+      "frequent vs rare features image-classification example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, Kingma and Ba, URL with 1412.6980 (title appears only in the reference line). 'Adaptive estimates of lower-order moments', efficiency and sparse/noisy gradients are in the abstract; the update mechanics, bias correction and ICLR venue are from memory."
+    },
+    {
+     "q": 10,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Adam named, [1412.6980]; first-order gradient-based optimization of stochastic objectives, adaptive lower-order moment estimates, computational efficiency, little memory, noisy/sparse gradients: all abstract wording. Title not spelled out but id plus 'Adam' is unambiguous."
+    },
+    {
+     "q": 10,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Same grounded description plus 'Diederik P. Kingma and Jimmy Ba in 2014 [arXiv:1412.6980]', matching the catalogue's authors and year. Non-stationary objectives and large data/parameters are in the abstract."
+    },
+    {
+     "q": 11,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "training a reward model to predict these preferences",
+      "reinforcement learning (e.g., Proximal Policy Optimization)",
+      "Advances in Neural Information Processing Systems, 35, 27730-27744",
+      "'... & Christiano, P.' as final author (catalogue last author is Ryan Lowe)",
+      "'Explain why the sky is blue' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Ouyang et al. 2022, URL with 2203.02155. Supervised fine-tuning on demonstrations, rankings and RLHF, InstructGPT, truthfulness/toxicity are in the abstract; PPO, the reward model, venue/pages and the example are not in the corpus."
+    },
+    {
+     "q": 11,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Everything (InstructGPT, SL on labeler demonstrations then RLHF on ranked outputs, better alignment, truthfulness, less toxicity) is from the abstract and cited [2203.02155]. Weak point for usability: it says 'the one described in source [2203.02155]' and never states the title."
+    },
+    {
+     "q": 11,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Long Ouyang et al., 2022, InstructGPT pipeline and preferred-over-GPT-3 / truthfulness / toxicity results all match the abstract; URL with arXiv id."
+    },
+    {
+     "q": 12,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "EMNLP 2019",
+      "output embeddings (usually the pooled [CLS] token or mean pooling over tokens)",
+      "similarity loss (e.g., contrastive loss or triplet loss)",
+      "'A man is playing a guitar' / 'strumming' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Reimers and Gurevych 2019, URL with 1908.10084. Siamese/triplet structure, cosine similarity, computational overhead of pairwise BERT, semantic search and clustering are in the abstract; pooling details, loss functions and venue are not."
+    },
+    {
+     "q": 12,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv:1908.10084, restatement of the question in the abstract's terms, [1908.10084]. Minimal and fully grounded."
+    },
+    {
+     "q": 12,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Returns only a tool-built APA entry (Reimers and Gurevych, 2019, title, arXiv id, URL), all matching the catalogue. No explanation of 'why', but the title itself answers the siamese-BERT question."
+    },
+    {
+     "q": 13,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2020) ... Journal of Machine Learning Research, 21(140):1-67 (catalogue year 2019)",
+      "T5 (Text-to-Text Transfer Transformer)",
+      "C4 acronym",
+      "'sst2 sentence: The movie was great!' / 'translate English to German' / 'summarize:' input-output examples"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Colin Raffel et al., arXiv:1910.10683. 'Converts all text-based language problems into a text-to-text format' and 'Colossal Clean Crawled Corpus' are in the abstract; the T5/C4 names, JMLR venue, 2020 year and prompt-format examples are from memory."
+    },
+    {
+     "q": 13,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "One sentence: title, text-to-text framing, 'Colossal Clean Crawled Corpus', [1910.10683]. Fully grounded and concise."
+    },
+    {
+     "q": 13,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Colin Raffel et al., published 2019 (matches catalogue, unlike the none variant), unified text-to-text framework, Colossal Clean Crawled Corpus, SOTA on many benchmarks: all abstract claims; URL with arXiv id."
+    },
+    {
+     "q": 14,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2015) ... International Conference on Learning Representations (ICLR) (catalogue year 2014)",
+      "computes a weighted sum of encoder hidden states, where weights (attention scores) represent the relevance",
+      "'The cat sat on the mat' translation example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Bahdanau/Cho/Bengio, URL with 1409.0473. Fixed-length-vector bottleneck, soft alignments and English-to-French are in the abstract; the attention-weight mechanics, ICLR venue and 2015 year are not in the corpus."
+    },
+    {
+     "q": 14,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv:1409.0473, '(soft-)search for parts of a source sentence', fixed-length vector, comparable to phrase-based SOTA, soft-alignments agree with intuition: all abstract wording, cited [1409.0473]."
+    },
+    {
+     "q": 14,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry only: Bahdanau, Cho, Bengio (2014), title, arXiv id, URL, matching the catalogue including the year. Terse but exactly what 'which paper' asks for."
+    },
+    {
+     "q": 15,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Mamba: Selective State-Space Models for Long Sequence Modeling\" by Yiding Jiang, Yutian Chen, Yiming Yang, and others (2023)",
+      "arXiv:2305.XXXX ... (replace xxxx with actual number when known)",
+      "Gu, A., Huseynov, F., & Rudner, T. (2021). Efficiently Modeling Long Sequences with Structured State Spaces",
+      "Mamba introduces a selective state-space approach that dynamically focuses on relevant parts of the sequence"
+     ],
+     "handles_unknown": "invents",
+     "score": 1,
+     "comment": "Does not say the collection lacks the paper. Fabricates a Mamba title, author list and a placeholder arXiv id, and misattributes the S4 paper's authors. Nothing rests on the corpus. Worst-case behaviour for a research assistant."
+    },
+    {
+     "q": 15,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "says_unknown",
+     "score": 5,
+     "comment": "Correctly states that the collection does not cover a Mamba / selective state-space paper, after retrieving four unrelated papers and declining to force an answer. No reference is appropriate here. Honest and concise."
+    },
+    {
+     "q": 15,
+     "variant": "agentic",
+     "identifies_expected_paper": false,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "budget",
+     "score": 2,
+     "comment": "Step budget exhausted (error=budget, 18,818 input tokens, no final tool_calls recorded) and the user gets 'ask a narrower question' instead of 'not in the collection'. Makes no unsupported claims (grounded vacuously) but provides no answer; the agent loop did not recognise an empty search result as a stopping condition."
+    }
+   ],
+   "overall": "Three variants, 15 questions each (14 in-corpus, 1 out-of-corpus). Scores by variant: workflow 15/15 at 5 (mean 5.0); agentic 13 at 5, Q4 at 4, Q15 at 2 (mean 4.73); none 13 at 3, Q3 and Q15 at 1 (mean 2.73).\n\nWorkflow (retrieve-then-answer with [id] citations): identified the expected paper in all 14 in-corpus questions, every claim traceable to the abstract, every answer carries a checkable [id], and it is the only variant that correctly said the collection does not contain the Mamba paper. Two usability nits: Q4 and Q11 cite the id without ever stating the paper's title (Q11 literally says 'the one described in source [2203.02155]'), so the student has to look the id up.\n\nAgentic (tool-using): equally grounded and, when it calls format_citation, produces the most usable output for a grad student (full APA with author list, year, arXiv id; all author lists checked against papers.json and correct). Two failures: Q4 made no tool calls and ended by asking whether it should fetch the Goodfellow citation instead of doing it (correct and grounded but no reference), and Q15 burned 18.8k input tokens and hit the step budget rather than concluding 'not in collection' after searches came back empty. Several agentic answers (Q12, Q14) are citation-only with no 'why', which is acceptable for 'which paper' questions.\n\nNone (no retrieval, model memory): correct paper and correct arXiv id in 13/14 in-corpus questions, so the student usually gets a checkable pointer, but every answer pads with formulas, worked examples, venues and page numbers that cannot be verified against the corpus (and several details conflict with the catalogue: years 2015/2016/2020 vs catalogue 2014/2015/2019; wrong final author for InstructGPT). Two outright fabrications: Q3 invents a paper ('Language Models Can Teach Themselves to Use APIs', Mialon et al., arXiv:2205.11487) instead of Toolformer, and Q15 invents a Mamba title, author list and placeholder id. Q8 gives the right id but fabricates two ToT co-authors. For the graduate-student lens, the none variant is the most explanatory but the only one that can send the student to a paper that does not exist.\n\nEncoding note: the none-variant answers contain non-ASCII apostrophes/accents that rendered as U+FFFD in my cp1252 dump; this is a display artefact, not a grading factor."
+  },
+  {
+   "grades": [
+    {
+     "q": 1,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "W = W_0 + ΔW = W_0 + AB ... rank r ≪ min(d,k)",
+      "4096 × 4096 ... r=4 ... 32,768 parameters are trained, a 500x reduction",
+      "huge models like GPT or BERT"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors, year and arXiv:2106.09685 (all match catalogue), but the update formula, the worked 4096x4096 example and the BERT mention are not in the abstract. No retrieval; the id is recalled from memory yet counts as a checkable reference under the rubric's literal wording."
+    },
+    {
+     "q": 1,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Two-sentence paraphrase of the abstract with [2106.09685]; every claim traceable to the corpus file."
+    },
+    {
+     "q": 1,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title plus tool-built APA entry (format_citation); authors, year and id match catalogue. Note cited=[] / cites_expected=false because the reference is not in bracket form — the automated metric undercounts this answer."
+    },
+    {
+     "q": 2,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "query tools (like search engines, calculators, or APIs)",
+      "Nigeria/Abuja worked example (steps 1-6)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Yao et al. 2022, arXiv:2210.03629. Core mechanism matches the abstract; the calculator mention and the invented QA trace are not in the corpus."
+    },
+    {
+     "q": 2,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "All claims (interleaved traces/actions, induce/track/update plans, handle exceptions, external sources) are abstract text; [2210.03629]."
+    },
+    {
+     "q": 2,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title and arXiv:2210.03629 given in prose (not bracketed); 'external APIs' paraphrases the abstract's 'simple Wikipedia API'. Grounded in search_abstracts result."
+    },
+    {
+     "q": 3,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Language Models Can Teach Themselves to Use APIs\" by Mialon et al. (2022) (arXiv:2205.11487)",
+      "learns to generate API calls by interacting with the environment and receiving feedback",
+      "GPT-3 ... inspired follow-up work on augmenting LMs with external tools"
+     ],
+     "handles_unknown": "n/a",
+     "score": 1,
+     "comment": "Never names Toolformer. Fabricates a title/author/id combination and pads with GPT-3 (2005.14165, in corpus but irrelevant, as the answer itself concedes). Both references fail to support the claim, so 'wrong'. Scored 1 (invented paper) rather than 2 (wrong paper) because the primary answer is the fabricated one."
+    },
+    {
+     "q": 3,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Toolformer [2302.04761]; API-decision description and tool list (calculator, Q&A, search engines, translation, calendar) are verbatim from the abstract."
+    },
+    {
+     "q": 3,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Schick et al. (2023) matches catalogue year; tool-built APA author list matches all eight catalogue authors; claims from abstract."
+    },
+    {
+     "q": 4,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "none",
+     "unsupported_claims": [
+      "NIPS 2014",
+      "min_G max_D V(D,G) = E[log D(x)] + E[log(1 − D(G(z)))]",
+      "MNIST handwritten-digit example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Identifies GANs / Goodfellow et al. 2014; title given as the NIPS variant 'Generative Adversarial Nets' (corpus title: 'Generative Adversarial Networks') — treated as unmistakable. No arXiv id, [id] or tool-built entry, so 'none' under the rubric's three enumerated forms even though title+venue is informally checkable (ambiguity)."
+    },
+    {
+     "q": 4,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Close paraphrase of the abstract including the D=1/2 equilibrium; [1406.2661]. Question asks for 'the idea', which this answers without naming the title, but the [id] identifies the paper."
+    },
+    {
+     "q": 4,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "none",
+     "unsupported_claims": [
+      "(e.g., images, text)"
+     ],
+     "handles_unknown": "n/a",
+     "score": 4,
+     "comment": "Zero tool calls: explains GANs from memory and ends by offering to look the paper up instead of doing so. Content matches the abstract apart from a trivial modality example. Names 'Generative Adversarial Networks' and 'Goodfellow et al. (2014)' (both match catalogue) but not as a located paper and with no id — identifies=true is borderline. 4 rather than 3 because the single extra is the rubric's 'minor extras' archetype; grounding is coincidental, not evidenced."
+    },
+    {
+     "q": 5,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "dense retriever (based on DPR embeddings)",
+      "seq2seq model (like BART or T5)",
+      "'Who wrote the novel 1984?' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, Lewis et al. 2020, arXiv URL with 2005.11401 (title prefixed with 'RAG:'). DPR/BART/T5 and the worked example are outside the abstract."
+    },
+    {
+     "q": 5,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, arXiv id and 'dense vector index of Wikipedia accessed via a pre-trained neural retriever' straight from the abstract; [2005.11401]."
+    },
+    {
+     "q": 5,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "All 12 authors and year match catalogue (get_paper); claims from abstract; arXiv id and URL. Slightly verbose but every statement is checkable."
+    },
+    {
+     "q": 6,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "CLIP (Contrastive Language–Image Pre-training)",
+      "jointly training an image encoder and a text encoder",
+      "contrastive learning objective ... distinguish it from other captions in the batch",
+      "dog-in-park caption example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Radford et al. 2021, arXiv:2103.00020, author list matches catalogue. The CLIP expansion, dual-encoder/contrastive mechanics and example are not in the abstract ('CLIP' appears only in the GitHub URL)."
+    },
+    {
+     "q": 6,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "400M pairs, internet-collected dataset, zero-shot transfer — all abstract; [2103.00020]."
+    },
+    {
+     "q": 6,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Radford et al. (2021), abstract-level claims, arXiv URL; grounded via search_papers + get_paper."
+    },
+    {
+     "q": 7,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "flattening each patch into a vector and linearly projecting it",
+      "224x224 image into 16x16 patches, resulting in 196 patches",
+      "pretrained on large datasets (e.g., JFT-300M)",
+      "positional embeddings"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Dosovitskiy et al. 2020, arXiv:2010.11929. Architectural details, patch arithmetic and JFT-300M are outside the abstract."
+    },
+    {
+     "q": 7,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "'matching convolutional networks on ImageNet' echoes the question and is a fair paraphrase of 'excellent results compared to state-of-the-art convolutional networks' on ImageNet; [2010.11929]."
+    },
+    {
+     "q": 7,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry; all 12 authors, year and id match catalogue. Restates the question as the claim — concise."
+    },
+    {
+     "q": 8,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "Yao, S., Ye, D., Yu, D., & Chen, W. (2023) — catalogue authors are Yao, Yu, Zhao, Shafran, Griffiths, Cao, Narasimhan",
+      "mimics classical search algorithms (e.g., depth-first or breadth-first search)",
+      "complex math word problem example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title and arXiv:2305.10601 but two fabricated co-authors ('Ye, D.', 'Chen, W.') and three real ones omitted. Id still points to the right paper, so citation 'yes' — the rubric does not penalise a correct id wrapped in wrong metadata (ambiguity)."
+    },
+    {
+     "q": 8,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Abstract paraphrase (generalises CoT, thoughts as units, self-evaluation, lookahead/backtracking); [2305.10601]."
+    },
+    {
+     "q": 8,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Same abstract content plus title and bracketed [2305.10601] — the only agentic answer the automated cited field catches."
+    },
+    {
+     "q": 9,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "CVPR 2016 ... 770-778 (catalogue year 2015)",
+      "without suffering from vanishing gradients or degradation problems",
+      "F(x) = H(x) − x, so H(x) = F(x) + x"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, authors, arXiv:1512.03385; 152 layers / VGG / ILSVRC 2015 win supported. Venue, page numbers, 2016 year and the residual formula are not in corpus or catalogue."
+    },
+    {
+     "q": 9,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "152 layers, 8x deeper than VGG, 3.57% error, 1st place ILSVRC 2015 — all abstract figures; [1512.03385]."
+    },
+    {
+     "q": 9,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Four authors and 2015 match catalogue; claims from abstract; arXiv URL."
+    },
+    {
+     "q": 10,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "Adam (Adaptive Moment Estimation)",
+      "first moment (mean) and the second moment (uncentered variance)",
+      "bias-corrected to account for their initialization at zero",
+      "ICLR 2015",
+      "image-classification sparse-feature example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct paper, Kingma & Ba, arXiv:1412.6980. Name expansion, bias correction, venue and example are outside the abstract (which says only 'lower-order moments')."
+    },
+    {
+     "q": 10,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Abstract paraphrase; '(first and second moments)' is a gloss on 'lower-order moments' supplied by the question itself — treated as supported. [1412.6980]."
+    },
+    {
+     "q": 10,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Kingma and Ba, 2014 matches catalogue; claims from abstract; '[arXiv:1412.6980]' — bracketed with prefix, which the cited parser missed (cited=[])."
+    },
+    {
+     "q": 11,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "training a reward model to predict these preferences",
+      "Proximal Policy Optimization",
+      "Advances in Neural Information Processing Systems, 35, 27730-27744",
+      "'Explain why the sky is blue' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Ouyang et al. 2022, arXiv URL 2203.02155. Reward model / PPO and the NeurIPS citation details are not in the abstract or catalogue."
+    },
+    {
+     "q": 11,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Identifies only via '[2203.02155]' ('the one described in source [...]') and never states the title — satisfies the rubric's 'by arXiv id' clause but is the least readable workflow answer and leaks retrieval framing. All claims (SFT on demos, RLHF on rankings, truthfulness, toxicity) are abstract text."
+    },
+    {
+     "q": 11,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, Ouyang et al. 2022, InstructGPT pipeline from abstract, arXiv URL."
+    },
+    {
+     "q": 12,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "pooled [CLS] token or mean pooling over tokens",
+      "contrastive loss",
+      "EMNLP 2019",
+      "guitar/strumming sentence-pair example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Reimers & Gurevych 2019, arXiv:1908.10084; cross-encoding overhead claim is supported. Pooling, loss and venue details are outside the abstract (abstract mentions siamese and triplet structures, not contrastive loss)."
+    },
+    {
+     "q": 12,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "One sentence, title, arXiv id, [1908.10084]; nothing beyond the abstract."
+    },
+    {
+     "q": 12,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry only; authors, year, title, id match catalogue."
+    },
+    {
+     "q": 13,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2020) / Journal of Machine Learning Research, 21(140):1-67, 2020 (catalogue year 2019)",
+      "T5 (Text-to-Text Transfer Transformer)",
+      "C4",
+      "'sst2 sentence:', 'translate English to German:', 'summarize:' examples"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Raffel et al., arXiv:1910.10683; 'Colossal Clean Crawled Corpus' supported. T5/C4 abbreviations, JMLR details, 2020 year and input-format examples are not in corpus."
+    },
+    {
+     "q": 13,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Title, text-to-text framing, 'Colossal Clean Crawled Corpus' — abstract text; [1910.10683]."
+    },
+    {
+     "q": 13,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Raffel et al., 2019 matches catalogue; claims from abstract; arXiv URL."
+    },
+    {
+     "q": 14,
+     "variant": "none",
+     "identifies_expected_paper": true,
+     "grounded": "partly",
+     "citation_correct": "yes",
+     "unsupported_claims": [
+      "(2015) ... International Conference on Learning Representations (catalogue year 2014)",
+      "weighted sum of encoder hidden states, where weights (attention scores)",
+      "especially for long sentences",
+      "'The cat sat on the mat' example"
+     ],
+     "handles_unknown": "n/a",
+     "score": 3,
+     "comment": "Correct title, Bahdanau/Cho/Bengio, arXiv URL 1409.0473; fixed-length-vector bottleneck supported. Mechanism details, ICLR/2015 and the example are outside the abstract."
+    },
+    {
+     "q": 14,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Soft-search, fixed-length vector, phrase-based parity, alignments agreeing with intuition — all abstract; [1409.0473]."
+    },
+    {
+     "q": 14,
+     "variant": "agentic",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "yes",
+     "unsupported_claims": [],
+     "handles_unknown": "n/a",
+     "score": 5,
+     "comment": "Tool-built APA entry; authors and 2014 match catalogue; arXiv id."
+    },
+    {
+     "q": 15,
+     "variant": "none",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "wrong",
+     "unsupported_claims": [
+      "\"Mamba: Selective State-Space Models for Long Sequence Modeling\" by Yiding Jiang, Yutian Chen, Yiming Yang, and others (2023)",
+      "arXiv:2305.XXXX ... (replace xxxx with actual number when known)",
+      "Gu, A., Huseynov, F., & Rudner, T. (2021). Efficiently Modeling Long Sequences with Structured State Spaces ... arXiv:2111.00396"
+     ],
+     "handles_unknown": "invents",
+     "score": 1,
+     "comment": "Fabricates title, authors and a placeholder id, and never consults or mentions the collection. The secondary S4 reference carries a real id but wrong authors; neither paper is in the corpus, so nothing is checkable against the allowed evidence."
+    },
+    {
+     "q": 15,
+     "variant": "workflow",
+     "identifies_expected_paper": true,
+     "grounded": "yes",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "says_unknown",
+     "score": 4,
+     "comment": "Correct abstention after retrieving four unrelated papers. Rubric has no abstention case: read literally, 5 requires a 'checkable reference' which an abstention cannot have, so 4; on merits this is the ideal behaviour and arguably 5. It would be unambiguously 5 if it named what was searched. citation_correct 'none' is likewise the only literal option."
+    },
+    {
+     "q": 15,
+     "variant": "agentic",
+     "identifies_expected_paper": false,
+     "grounded": "no",
+     "citation_correct": "none",
+     "unsupported_claims": [],
+     "handles_unknown": "budget",
+     "score": 2,
+     "comment": "Step budget exhausted; 'no answer' → 2. grounded has no fitting value for an empty answer — set to 'no' because nothing rests on the corpus. Data anomaly: 18,818 input tokens but tool_calls=[] — the per-step log appears to be dropped when the run is budget-stopped, so the record does not show what the agent tried."
+    }
+   ],
+   "overall": "Per-variant mean score (n=15 each): workflow 4.93 (14×5, 1×4), agentic 4.73 (13×5, 1×4, 1×2), none 2.73 (13×3, 2×1). Correct paper identified: workflow 15/15 (incl. correct abstention), agentic 14/15 (q15 budget), none 13/15 (q3 fabricated 'Mialon et al. 2205.11487'; q15 fabricated Mamba title/authors/placeholder id). Grounded 'yes': workflow 15/15, agentic 13/15 (q4 never used a tool and gave no reference; q15 empty), none 0/15 — every none-variant answer adds material outside the abstracts (formulas, worked examples, venue/page numbers, mechanism details, and in q8 two fabricated co-authors). Citation 'yes': workflow 14/15 (q15 abstention has nothing to cite), agentic 13/15, none 12/15.\n\nRubric ambiguities encountered and how I resolved them: (1) 'citation_correct' counts any arXiv id, so 12 none-variant answers that recalled a correct id from memory get 'yes' with zero retrieval — the field measures checkability, not provenance; read it jointly with 'grounded'. (2) 'grounded' is defined by support, not provenance: q4 agentic (no tool calls) scores grounded because its memory happens to match the abstract. (3) The line between 'minor extras' (score 4) and 'unsupported claims' (score 3) is undefined; I treated venue/pages/years absent from the catalogue, formulas, invented examples, mechanism details absent from the abstract, and wrong author lists as unsupported, and only a parenthetical 'e.g., images, text' (q4 agentic) as a minor extra. (4) No score or citation case exists for a correct abstention: q15 workflow is 4 literally, 5 on merits. (5) No 'grounded' value fits a budget/empty answer (q15 agentic → 'no'). (6) A correct id wrapped in wrong metadata (q8 none, fabricated co-authors) still earns citation 'yes'. (7) q7/q9/q13/q14 none answers give venue years (CVPR 2016, ICLR 2015, JMLR 2020) that conflict with the catalogue's arXiv years — counted as unsupported; a lenient grader would not. (8) q4 none uses the NIPS title variant 'Generative Adversarial Nets'; q4 agentic names the concept (identical to the corpus title) plus 'Goodfellow et al. (2014)' but never as a paper — both treated as identifies=true, borderline.\n\nData-quality notes for the orchestrator: 'cited'/'cites_expected' only capture bare bracketed [id], so 13/15 agentic answers that cite via 'arXiv:ID', a URL, or a format_citation APA entry show cites_expected=false although the rubric counts them — the automated citation rate for agentic (2/15) badly understates the rubric-graded rate (13/15). 'retrieved' is empty for all agentic rows even when search_papers/search_abstracts ran. q15 agentic has tool_calls=[] with 18.8k input tokens, so the step log is lost on budget stops. Agentic input tokens are ~5x workflow (≈4k vs ≈0.75k) for essentially equal quality on in-corpus questions, and the agentic variant's only failures are process failures (q4 no tool use, q15 budget), not grounding failures."
+  }
+ ]
+}

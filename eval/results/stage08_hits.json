@@ -1,0 +1,758 @@
+{
+ "400/80": {
+  "chunk_size": 400,
+  "overlap": 80,
+  "chunks": 109,
+  "windows_per_document": "3-8",
+  "n": 14,
+  "hit_at_4": 14,
+  "hit_at_1": 14,
+  "mean_top_score": 0.64,
+  "mean_margin_all": 0.121,
+  "mean_expected_chunks_in_top4": 3.21,
+  "rows": [
+   {
+    "text": "Which paper adds trainable low-rank matrices to frozen weights to adapt large language models cheaply?",
+    "expected": "2106.09685",
+    "top4": [
+     "2106.09685",
+     "2106.09685",
+     "2106.09685",
+     "2106.09685"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.629,
+    "top_is_expected": true,
+    "best_other_score": 0.49,
+    "margin": 0.139,
+    "expected_chunks_in_top4": 4
+   },
+   {
+    "text": "What method interleaves reasoning traces with actions so a language model can use tools and recover from errors?",
+    "expected": "2210.03629",
+    "top4": [
+     "2210.03629",
+     "2210.03629",
+     "2201.11903",
+     "2210.03629"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.694,
+    "top_is_expected": true,
+    "best_other_score": 0.624,
+    "margin": 0.07,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper lets a language model teach itself to call external APIs such as a calculator or a search engine?",
+    "expected": "2302.04761",
+    "top4": [
+     "2302.04761",
+     "2302.04761",
+     "2302.04761",
+     "2203.02155"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.568,
+    "top_is_expected": true,
+    "best_other_score": 0.503,
+    "margin": 0.065,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "What is the idea of training a generator and a discriminator against each other in a minimax game?",
+    "expected": "1406.2661",
+    "top4": [
+     "1406.2661",
+     "1406.2661",
+     "1406.2661",
+     "1412.6980"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.661,
+    "top_is_expected": true,
+    "best_other_score": 0.372,
+    "margin": 0.289,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia for knowledge-intensive tasks?",
+    "expected": "2005.11401",
+    "top4": [
+     "2005.11401",
+     "2005.11401",
+     "2005.11401",
+     "2005.11401"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.591,
+    "top_is_expected": true,
+    "best_other_score": 0.445,
+    "margin": 0.146,
+    "expected_chunks_in_top4": 4
+   },
+   {
+    "text": "Which model learns image representations by predicting which caption goes with which image, using 400 million pairs?",
+    "expected": "2103.00020",
+    "top4": [
+     "2103.00020",
+     "2010.11929",
+     "2103.00020",
+     "2103.00020"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.63,
+    "top_is_expected": true,
+    "best_other_score": 0.512,
+    "margin": 0.118,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "What paper shows that a pure transformer applied to image patches can match convolutional networks on ImageNet?",
+    "expected": "2010.11929",
+    "top4": [
+     "2010.11929",
+     "2010.11929",
+     "2010.11929",
+     "2010.11929"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.641,
+    "top_is_expected": true,
+    "best_other_score": 0.462,
+    "margin": 0.179,
+    "expected_chunks_in_top4": 4
+   },
+   {
+    "text": "Which method lets a language model explore multiple reasoning paths with lookahead and backtracking, like a search tree?",
+    "expected": "2305.10601",
+    "top4": [
+     "2305.10601",
+     "2201.11903",
+     "2305.10601",
+     "2210.03629"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.627,
+    "top_is_expected": true,
+    "best_other_score": 0.623,
+    "margin": 0.004,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper trains residual networks with skip connections to go much deeper, winning ImageNet 2015?",
+    "expected": "1512.03385",
+    "top4": [
+     "1512.03385",
+     "1512.03385",
+     "1512.03385",
+     "1512.03385"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.622,
+    "top_is_expected": true,
+    "best_other_score": 0.482,
+    "margin": 0.14,
+    "expected_chunks_in_top4": 4
+   },
+   {
+    "text": "What optimizer computes adaptive learning rates from estimates of first and second moments of the gradients?",
+    "expected": "1412.6980",
+    "top4": [
+     "1412.6980",
+     "1312.6114",
+     "1412.6980",
+     "1412.6980"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.559,
+    "top_is_expected": true,
+    "best_other_score": 0.53,
+    "margin": 0.029,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper fine-tunes GPT-3 with human feedback (RLHF) so that it follows instructions better?",
+    "expected": "2203.02155",
+    "top4": [
+     "2203.02155",
+     "2203.02155",
+     "2203.02155",
+     "2303.11366"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.63,
+    "top_is_expected": true,
+    "best_other_score": 0.563,
+    "margin": 0.067,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper produces sentence embeddings with siamese BERT networks so that similar sentences can be compared with cosine similarity?",
+    "expected": "1908.10084",
+    "top4": [
+     "1908.10084",
+     "1908.10084",
+     "1908.10084",
+     "1908.10084"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.761,
+    "top_is_expected": true,
+    "best_other_score": 0.459,
+    "margin": 0.302,
+    "expected_chunks_in_top4": 4
+   },
+   {
+    "text": "What paper frames every NLP task as text-to-text and studies transfer learning at scale with a large cleaned web corpus?",
+    "expected": "1910.10683",
+    "top4": [
+     "1910.10683",
+     "1910.10683",
+     "2005.14165",
+     "1910.10683"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.678,
+    "top_is_expected": true,
+    "best_other_score": 0.611,
+    "margin": 0.067,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper introduced the attention mechanism for neural machine translation that jointly learns to align and translate?",
+    "expected": "1409.0473",
+    "top4": [
+     "1409.0473",
+     "1706.03762",
+     "1409.0473",
+     "1706.03762"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.666,
+    "top_is_expected": true,
+    "best_other_score": 0.582,
+    "margin": 0.084,
+    "expected_chunks_in_top4": 2
+   }
+  ]
+ },
+ "800/150": {
+  "chunk_size": 800,
+  "overlap": 150,
+  "chunks": 56,
+  "windows_per_document": "2-4",
+  "n": 14,
+  "hit_at_4": 14,
+  "hit_at_1": 14,
+  "mean_top_score": 0.639,
+  "mean_margin_all": 0.135,
+  "mean_expected_chunks_in_top4": 2.14,
+  "rows": [
+   {
+    "text": "Which paper adds trainable low-rank matrices to frozen weights to adapt large language models cheaply?",
+    "expected": "2106.09685",
+    "top4": [
+     "2106.09685",
+     "2106.09685",
+     "2005.14165",
+     "1706.03762"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.666,
+    "top_is_expected": true,
+    "best_other_score": 0.516,
+    "margin": 0.15,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What method interleaves reasoning traces with actions so a language model can use tools and recover from errors?",
+    "expected": "2210.03629",
+    "top4": [
+     "2210.03629",
+     "2210.03629",
+     "2210.03629",
+     "2201.11903"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.686,
+    "top_is_expected": true,
+    "best_other_score": 0.518,
+    "margin": 0.168,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which paper lets a language model teach itself to call external APIs such as a calculator or a search engine?",
+    "expected": "2302.04761",
+    "top4": [
+     "2302.04761",
+     "2302.04761",
+     "2203.02155",
+     "2005.14165"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.57,
+    "top_is_expected": true,
+    "best_other_score": 0.493,
+    "margin": 0.077,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What is the idea of training a generator and a discriminator against each other in a minimax game?",
+    "expected": "1406.2661",
+    "top4": [
+     "1406.2661",
+     "1406.2661",
+     "1412.6980",
+     "1312.6114"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.592,
+    "top_is_expected": true,
+    "best_other_score": 0.364,
+    "margin": 0.228,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia for knowledge-intensive tasks?",
+    "expected": "2005.11401",
+    "top4": [
+     "2005.11401",
+     "2005.11401",
+     "2005.11401",
+     "1910.10683"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.623,
+    "top_is_expected": true,
+    "best_other_score": 0.436,
+    "margin": 0.187,
+    "expected_chunks_in_top4": 3
+   },
+   {
+    "text": "Which model learns image representations by predicting which caption goes with which image, using 400 million pairs?",
+    "expected": "2103.00020",
+    "top4": [
+     "2103.00020",
+     "2103.00020",
+     "2010.11929",
+     "2005.14165"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.635,
+    "top_is_expected": true,
+    "best_other_score": 0.498,
+    "margin": 0.137,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What paper shows that a pure transformer applied to image patches can match convolutional networks on ImageNet?",
+    "expected": "2010.11929",
+    "top4": [
+     "2010.11929",
+     "2010.11929",
+     "1512.03385",
+     "2103.00020"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.64,
+    "top_is_expected": true,
+    "best_other_score": 0.451,
+    "margin": 0.189,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which method lets a language model explore multiple reasoning paths with lookahead and backtracking, like a search tree?",
+    "expected": "2305.10601",
+    "top4": [
+     "2305.10601",
+     "2210.03629",
+     "2305.10601",
+     "2210.03629"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.593,
+    "top_is_expected": true,
+    "best_other_score": 0.566,
+    "margin": 0.027,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper trains residual networks with skip connections to go much deeper, winning ImageNet 2015?",
+    "expected": "1512.03385",
+    "top4": [
+     "1512.03385",
+     "1512.03385",
+     "2010.11929",
+     "2103.00020"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.662,
+    "top_is_expected": true,
+    "best_other_score": 0.474,
+    "margin": 0.188,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What optimizer computes adaptive learning rates from estimates of first and second moments of the gradients?",
+    "expected": "1412.6980",
+    "top4": [
+     "1412.6980",
+     "1312.6114",
+     "1412.6980",
+     "2106.09685"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.568,
+    "top_is_expected": true,
+    "best_other_score": 0.537,
+    "margin": 0.031,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper fine-tunes GPT-3 with human feedback (RLHF) so that it follows instructions better?",
+    "expected": "2203.02155",
+    "top4": [
+     "2203.02155",
+     "2203.02155",
+     "2005.14165",
+     "2303.11366"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.638,
+    "top_is_expected": true,
+    "best_other_score": 0.553,
+    "margin": 0.085,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper produces sentence embeddings with siamese BERT networks so that similar sentences can be compared with cosine similarity?",
+    "expected": "1908.10084",
+    "top4": [
+     "1908.10084",
+     "1908.10084",
+     "1301.3781",
+     "1810.04805"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.697,
+    "top_is_expected": true,
+    "best_other_score": 0.485,
+    "margin": 0.212,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What paper frames every NLP task as text-to-text and studies transfer learning at scale with a large cleaned web corpus?",
+    "expected": "1910.10683",
+    "top4": [
+     "1910.10683",
+     "1910.10683",
+     "2005.14165",
+     "2005.14165"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.731,
+    "top_is_expected": true,
+    "best_other_score": 0.555,
+    "margin": 0.176,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper introduced the attention mechanism for neural machine translation that jointly learns to align and translate?",
+    "expected": "1409.0473",
+    "top4": [
+     "1409.0473",
+     "1706.03762",
+     "1409.0473",
+     "2203.02155"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.644,
+    "top_is_expected": true,
+    "best_other_score": 0.603,
+    "margin": 0.041,
+    "expected_chunks_in_top4": 2
+   }
+  ]
+ },
+ "1600/300": {
+  "chunk_size": 1600,
+  "overlap": 300,
+  "chunks": 30,
+  "windows_per_document": "1-2",
+  "n": 14,
+  "hit_at_4": 14,
+  "hit_at_1": 14,
+  "mean_top_score": 0.614,
+  "mean_margin_all": 0.129,
+  "mean_expected_chunks_in_top4": 1.36,
+  "rows": [
+   {
+    "text": "Which paper adds trainable low-rank matrices to frozen weights to adapt large language models cheaply?",
+    "expected": "2106.09685",
+    "top4": [
+     "2106.09685",
+     "2005.14165",
+     "2302.13971",
+     "2106.09685"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.618,
+    "top_is_expected": true,
+    "best_other_score": 0.507,
+    "margin": 0.111,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What method interleaves reasoning traces with actions so a language model can use tools and recover from errors?",
+    "expected": "2210.03629",
+    "top4": [
+     "2210.03629",
+     "2210.03629",
+     "2201.11903",
+     "2305.10601"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.658,
+    "top_is_expected": true,
+    "best_other_score": 0.514,
+    "margin": 0.144,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper lets a language model teach itself to call external APIs such as a calculator or a search engine?",
+    "expected": "2302.04761",
+    "top4": [
+     "2302.04761",
+     "2203.02155",
+     "2005.14165",
+     "2303.11366"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.595,
+    "top_is_expected": true,
+    "best_other_score": 0.479,
+    "margin": 0.116,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "What is the idea of training a generator and a discriminator against each other in a minimax game?",
+    "expected": "1406.2661",
+    "top4": [
+     "1406.2661",
+     "1412.6980",
+     "1312.6114",
+     "1409.0473"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.532,
+    "top_is_expected": true,
+    "best_other_score": 0.366,
+    "margin": 0.166,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "Which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia for knowledge-intensive tasks?",
+    "expected": "2005.11401",
+    "top4": [
+     "2005.11401",
+     "2005.11401",
+     "1910.10683",
+     "2210.03629"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.623,
+    "top_is_expected": true,
+    "best_other_score": 0.421,
+    "margin": 0.202,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which model learns image representations by predicting which caption goes with which image, using 400 million pairs?",
+    "expected": "2103.00020",
+    "top4": [
+     "2103.00020",
+     "2010.11929",
+     "2103.00020",
+     "1301.3781"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.524,
+    "top_is_expected": true,
+    "best_other_score": 0.478,
+    "margin": 0.046,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "What paper shows that a pure transformer applied to image patches can match convolutional networks on ImageNet?",
+    "expected": "2010.11929",
+    "top4": [
+     "2010.11929",
+     "2103.00020",
+     "1512.03385",
+     "1706.03762"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.591,
+    "top_is_expected": true,
+    "best_other_score": 0.44,
+    "margin": 0.151,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "Which method lets a language model explore multiple reasoning paths with lookahead and backtracking, like a search tree?",
+    "expected": "2305.10601",
+    "top4": [
+     "2305.10601",
+     "2210.03629",
+     "2210.03629",
+     "2201.11903"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.562,
+    "top_is_expected": true,
+    "best_other_score": 0.553,
+    "margin": 0.009,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "Which paper trains residual networks with skip connections to go much deeper, winning ImageNet 2015?",
+    "expected": "1512.03385",
+    "top4": [
+     "1512.03385",
+     "2010.11929",
+     "2103.00020",
+     "2103.00020"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.664,
+    "top_is_expected": true,
+    "best_other_score": 0.484,
+    "margin": 0.18,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "What optimizer computes adaptive learning rates from estimates of first and second moments of the gradients?",
+    "expected": "1412.6980",
+    "top4": [
+     "1412.6980",
+     "1312.6114",
+     "1406.2661",
+     "2106.09685"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.564,
+    "top_is_expected": true,
+    "best_other_score": 0.417,
+    "margin": 0.147,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "Which paper fine-tunes GPT-3 with human feedback (RLHF) so that it follows instructions better?",
+    "expected": "2203.02155",
+    "top4": [
+     "2203.02155",
+     "2203.02155",
+     "2005.14165",
+     "2106.09685"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.642,
+    "top_is_expected": true,
+    "best_other_score": 0.566,
+    "margin": 0.076,
+    "expected_chunks_in_top4": 2
+   },
+   {
+    "text": "Which paper produces sentence embeddings with siamese BERT networks so that similar sentences can be compared with cosine similarity?",
+    "expected": "1908.10084",
+    "top4": [
+     "1908.10084",
+     "1810.04805",
+     "1301.3781",
+     "1409.0473"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.695,
+    "top_is_expected": true,
+    "best_other_score": 0.455,
+    "margin": 0.24,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "What paper frames every NLP task as text-to-text and studies transfer learning at scale with a large cleaned web corpus?",
+    "expected": "1910.10683",
+    "top4": [
+     "1910.10683",
+     "2103.00020",
+     "2005.14165",
+     "2005.14165"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.657,
+    "top_is_expected": true,
+    "best_other_score": 0.503,
+    "margin": 0.154,
+    "expected_chunks_in_top4": 1
+   },
+   {
+    "text": "Which paper introduced the attention mechanism for neural machine translation that jointly learns to align and translate?",
+    "expected": "1409.0473",
+    "top4": [
+     "1409.0473",
+     "1706.03762",
+     "2203.02155",
+     "1810.04805"
+    ],
+    "hit4": true,
+    "rank": 1,
+    "top_score": 0.672,
+    "top_is_expected": true,
+    "best_other_score": 0.607,
+    "margin": 0.065,
+    "expected_chunks_in_top4": 1
+   }
+  ]
+ }
+}

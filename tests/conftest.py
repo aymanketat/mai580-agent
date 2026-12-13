@@ -3,8 +3,9 @@
 - Loads .env so live tests find the key; tests that need the model are marked `live` and are
   skipped when no real OPENAI_API_KEY is configured (a placeholder key is set so that graphs can
   still be *built* offline: constructing ChatOpenAI needs a key string but makes no request).
-- Redirects the Semantic Scholar disk cache and snapshot to a temporary directory for every test,
-  so tests never read or write data/cache/ or data/citations_snapshot.json.
+- Redirects the Semantic Scholar disk cache and snapshot, and the Stage 8 vector cache, to a
+  temporary directory for every test, so tests never read or write data/cache/ or
+  data/citations_snapshot.json; offline Stage 8 tests use a deterministic fake embedding.
 """
 import os
 
@@ -16,6 +17,7 @@ _PLACEHOLDER = "sk-offline-tests-no-real-key"
 if not os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY", "").startswith("sk-..."):
     os.environ["OPENAI_API_KEY"] = _PLACEHOLDER
 
+import app.rag as rag       # noqa: E402  (imports no model and embeds nothing at import)
 import app.tools as tools   # noqa: E402  (imports no model)
 
 
@@ -38,6 +40,9 @@ def isolated_citation_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "S2_CACHE_DIR", tmp_path / "s2cache")
     monkeypatch.setattr(tools, "S2_SNAPSHOT_PATH", tmp_path / "no_snapshot.json")
     monkeypatch.setattr(tools, "_SNAPSHOT", None)
+    monkeypatch.setattr(rag, "VECTOR_CACHE_DIR", tmp_path / "vectors")   # Stage 8: never touch data/cache
     tools._S2_CACHE.clear()
+    rag._stores.clear()
     yield
     tools._S2_CACHE.clear()
+    rag._stores.clear()

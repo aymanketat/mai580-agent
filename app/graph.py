@@ -10,6 +10,7 @@ from app.nodes import (
     answer_concept, answer_general,
     agent,
     load_profile, remember,
+    retrieve, grounded_answer,
 )
 from app.state import Context, State
 from app.tools import TOOLS
@@ -44,14 +45,16 @@ def repair_after_budget(graph, thread: dict):
     return fallback
 
 # Stage 3 mapped every intent to its own answer node. Stage 4 sends the three intents that
-# need paper data into one tool-using branch; concept and other are still answered directly.
+# need paper data into one tool-using branch; Stage 8 grounds concept questions in the paper
+# corpus (workflow RAG: retrieve, then answer from sources); other is still answered directly.
 ROUTES = {
     "paper_lookup": "agent",
     "literature_search": "agent",
     "citation": "agent",
-    "concept": "answer_concept",
+    "concept": "retrieve",
     "other": "answer_general",
 }
+RAG_MODES = {"workflow": "retrieve", "agentic": "agent", "none": "answer_concept"}   # where concept goes
 
 
 def build_workflow():
@@ -67,12 +70,15 @@ def build_workflow():
     return builder.compile()
 
 
-def build_graph(checkpointer=None, store=None):
+def build_graph(checkpointer=None, store=None, rag: str = "workflow"):
     """Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in
     the invoke config, so a thread remembers earlier turns.
     Stage 7: a store keeps a profile per user across threads; the user comes from the runtime
     context (invoke(..., context=Context(user_id=...))). Without a context the run is anonymous:
     no profile is read or written.
+    Stage 8: concept questions are grounded in the paper corpus. rag="workflow" (default) routes
+    them retrieve -> grounded_answer; "agentic" routes them to the agent, which has the
+    search_abstracts tool; "none" answers them directly as before (the baseline).
 
     checkpointer: None -> a fresh InMemorySaver (memory for this process only);
                   a saver such as SqliteSaver -> memory that survives a restart;
@@ -80,6 +86,8 @@ def build_graph(checkpointer=None, store=None):
     store:        None -> a fresh InMemoryStore; a store such as SqliteStore -> profiles that
                   survive a restart.
     """
+    if rag not in RAG_MODES:
+        raise ValueError(f"rag must be one of {sorted(RAG_MODES)}, not {rag!r}")
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("classify", classify)
@@ -87,13 +95,17 @@ def build_graph(checkpointer=None, store=None):
     # handle_tool_errors=True turns any exception inside a tool into an error ToolMessage
     # instead of aborting the run (the default only does that for bad arguments).
     builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
+    builder.add_node("retrieve", retrieve)                 # Stage 8: workflow RAG (unreachable, not removed, in other modes)
+    builder.add_node("grounded_answer", grounded_answer)
     builder.add_node("answer_concept", answer_concept)
     builder.add_node("answer_general", answer_general)
     builder.add_node("remember", remember)
 
     builder.add_edge(START, "load_profile")             # Stage 7: read the user's profile first
     builder.add_edge("load_profile", "classify")
-    builder.add_conditional_edges("classify", route_by_intent, ROUTES)
+    builder.add_conditional_edges("classify", route_by_intent, {**ROUTES, "concept": RAG_MODES[rag]})
+    builder.add_edge("retrieve", "grounded_answer")
+    builder.add_edge("grounded_answer", "remember")
     # The agent loop (ReAct): tools_condition -> "tools" while the last message has tool_calls,
     # else the final answer. Stage 5 closes the loop: after the tools run, control returns to
     # the agent, which looks at the results and decides whether to call more tools or to answer.
@@ -106,3 +118,30 @@ def build_graph(checkpointer=None, store=None):
     if checkpointer is False:
         return builder.compile(store=store)
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
+
+
+def build_rag_variant(kind: str):
+    """Stage 8 experiment: the three ways to answer a question about the collection, as small
+    graphs without router or memory (same questions; prompts and tools differ by design).
+    "none": answer_concept alone; "workflow": retrieve -> grounded_answer;
+    "agentic": the agent loop with its tools (including search_abstracts)."""
+    builder = StateGraph(State)
+    if kind == "none":
+        builder.add_node("answer_concept", answer_concept)
+        builder.add_edge(START, "answer_concept")
+        builder.add_edge("answer_concept", END)
+    elif kind == "workflow":
+        builder.add_node("retrieve", retrieve)
+        builder.add_node("grounded_answer", grounded_answer)
+        builder.add_edge(START, "retrieve")
+        builder.add_edge("retrieve", "grounded_answer")
+        builder.add_edge("grounded_answer", END)
+    elif kind == "agentic":
+        builder.add_node("agent", agent)
+        builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
+        builder.add_edge(START, "agent")
+        builder.add_conditional_edges("agent", tools_condition)
+        builder.add_edge("tools", "agent")
+    else:
+        raise ValueError(f"unknown RAG variant {kind!r}")
+    return builder.compile()
