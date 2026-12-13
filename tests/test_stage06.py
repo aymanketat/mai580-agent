@@ -101,13 +101,39 @@ def test_budget_repair_keeps_the_thread_usable(limit):
     with pytest.raises(GraphRecursionError):
         graph.invoke({"messages": [HumanMessage("loop")]}, cfg)
     assert graph.get_state(cfg).next in {("tools",), ("agent",)}   # stopped mid-turn
-    repair_after_budget(graph, cfg)
+    shown = repair_after_budget(graph, cfg)
     snapshot = graph.get_state(cfg)
     assert snapshot.next == ()                            # the turn is closed
+    assert shown.content == STEP_BUDGET_MESSAGE
     assert snapshot.values["messages"][-1].content == STEP_BUDGET_MESSAGE
     assert all(not (m.type == "ai" and m.tool_calls) or
                any(isinstance(t, ToolMessage) and t.tool_call_id == c["id"] for c in m.tool_calls for t in snapshot.values["messages"])
                for m in snapshot.values["messages"])      # every tool call now has a result
+
+
+def test_a_run_that_finishes_exactly_at_the_limit_keeps_its_answer():
+    """LangGraph raises when the step count reaches the limit even if the graph finished;
+    the repair must then return the real answer, not the budget message."""
+    def a(state: State) -> dict:
+        return {"messages": [AIMessage("step a")]}
+
+    def b(state: State) -> dict:
+        return {"messages": [AIMessage("the real answer")]}
+
+    builder = StateGraph(State)
+    builder.add_node("a", a)
+    builder.add_node("b", b)
+    builder.add_edge(START, "a")
+    builder.add_edge("a", "b")
+    builder.add_edge("b", END)
+    graph = builder.compile(checkpointer=InMemorySaver())
+    cfg = {"configurable": {"thread_id": "exact"}, "recursion_limit": 2}
+    with pytest.raises(GraphRecursionError):
+        graph.invoke({"messages": [HumanMessage("go")]}, cfg)
+    assert graph.get_state(cfg).next == ()                # it had finished
+    shown = repair_after_budget(graph, cfg)
+    assert shown.content == "the real answer"
+    assert graph.get_state(cfg).values["messages"][-1].content == "the real answer"   # nothing appended
 
 
 # ---- offline ----

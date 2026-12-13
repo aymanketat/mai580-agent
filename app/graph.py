@@ -2,33 +2,46 @@
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.store.memory import InMemoryStore
 
 from app.nodes import (
     analyze, generate, review,
     classify, route_by_intent,
     answer_concept, answer_general,
     agent,
+    load_profile, remember,
 )
-from app.state import State
+from app.state import Context, State
 from app.tools import TOOLS
 
-# Stage 5: a loop needs a stop. Each agent -> tools round is 2 steps, so 12 allows about five
-# tool rounds. The installed default is 10007 (langgraph 1.2.12), not the 25 the docs mention,
-# so without this an agent that keeps calling tools would make thousands of model calls.
-RECURSION_LIMIT = 12
+# Stage 5: a loop needs a stop. A run of this graph costs 4 steps without any tool
+# (load_profile, classify, agent, remember) plus 2 per agent -> tools round, and LangGraph stops
+# a run whose step count reaches the limit, so 14 allows four tool rounds (12 steps). The
+# installed default is 10007 (langgraph 1.2.12), not the 25 the docs mention, so without this an
+# agent that keeps calling tools would make thousands of model calls.
+RECURSION_LIMIT = 14
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
 
-def repair_after_budget(graph, thread: dict) -> None:
+def repair_after_budget(graph, thread: dict):
     """Stage 6: when the step budget stops a run, the checkpoint keeps the partial turn, usually
     ending in an AI tool call whose results never arrived; the next question on that thread would
     then fail. Answer the dangling calls with the budget message and close the turn with the
-    fallback reply, written as if the agent had produced it, so the thread stays usable."""
+    fallback reply, written as if the graph's last node had produced it, so the thread stays
+    usable. A run that finished exactly at the limit needs no repair: its real answer is
+    returned instead. Returns the message to show the user."""
     from langchain_core.messages import AIMessage, ToolMessage
-    last = (graph.get_state(thread).values.get("messages") or [None])[-1]
+    snapshot = graph.get_state(thread)
+    messages = snapshot.values.get("messages") or []
+    last = messages[-1] if messages else None
+    if snapshot.next == () and last is not None and last.type == "ai" and not (getattr(last, "tool_calls", None) or []):
+        return last                                       # finished: nothing dangling, answer present
     dangling = getattr(last, "tool_calls", None) or [] if last is not None else []
     repairs = [ToolMessage(STEP_BUDGET_MESSAGE, tool_call_id=c["id"]) for c in dangling]
-    graph.update_state(thread, {"messages": repairs + [AIMessage(STEP_BUDGET_MESSAGE)]}, as_node="agent")
+    fallback = AIMessage(STEP_BUDGET_MESSAGE)
+    final_node = "remember" if "remember" in graph.nodes else "agent"
+    graph.update_state(thread, {"messages": repairs + [fallback]}, as_node=final_node)
+    return fallback
 
 # Stage 3 mapped every intent to its own answer node. Stage 4 sends the three intents that
 # need paper data into one tool-using branch; concept and other are still answered directly.
@@ -54,15 +67,21 @@ def build_workflow():
     return builder.compile()
 
 
-def build_graph(checkpointer=None):
+def build_graph(checkpointer=None, store=None):
     """Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in
     the invoke config, so a thread remembers earlier turns.
+    Stage 7: a store keeps a profile per user across threads; the user comes from the runtime
+    context (invoke(..., context=Context(user_id=...))). Without a context the run is anonymous:
+    no profile is read or written.
 
     checkpointer: None -> a fresh InMemorySaver (memory for this process only);
                   a saver such as SqliteSaver -> memory that survives a restart;
                   False -> no checkpointer at all (the Stage 5 behaviour, kept for experiments).
+    store:        None -> a fresh InMemoryStore; a store such as SqliteStore -> profiles that
+                  survive a restart.
     """
-    builder = StateGraph(State)
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("load_profile", load_profile)
     builder.add_node("classify", classify)
     builder.add_node("agent", agent)
     # handle_tool_errors=True turns any exception inside a tool into an error ToolMessage
@@ -70,16 +89,20 @@ def build_graph(checkpointer=None):
     builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
     builder.add_node("answer_concept", answer_concept)
     builder.add_node("answer_general", answer_general)
+    builder.add_node("remember", remember)
 
-    builder.add_edge(START, "classify")
+    builder.add_edge(START, "load_profile")             # Stage 7: read the user's profile first
+    builder.add_edge("load_profile", "classify")
     builder.add_conditional_edges("classify", route_by_intent, ROUTES)
     # The agent loop (ReAct): tools_condition -> "tools" while the last message has tool_calls,
-    # else END. Stage 5 closes the loop: after the tools run, control returns to the agent,
-    # which looks at the results and decides whether to call more tools or to answer.
-    builder.add_conditional_edges("agent", tools_condition)
+    # else the final answer. Stage 5 closes the loop: after the tools run, control returns to
+    # the agent, which looks at the results and decides whether to call more tools or to answer.
+    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
     builder.add_edge("tools", "agent")      # Stage 4 had: "tools" -> "final_answer"
-    builder.add_edge("answer_concept", END)
-    builder.add_edge("answer_general", END)
+    builder.add_edge("answer_concept", "remember")       # Stage 7: every final answer passes
+    builder.add_edge("answer_general", "remember")       # through remember before END
+    builder.add_edge("remember", END)
+    store = store or InMemoryStore()
     if checkpointer is False:
-        return builder.compile()
-    return builder.compile(checkpointer=checkpointer or InMemorySaver())
+        return builder.compile(store=store)
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)

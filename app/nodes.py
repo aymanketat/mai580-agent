@@ -1,12 +1,14 @@
 """Node functions. Each node returns an update (a dict), not the whole state."""
 import os
+import sys
 from typing import Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage, trim_messages
+from langgraph.runtime import Runtime
 from pydantic import BaseModel, Field
 
 from app.llm import model
-from app.state import State
+from app.state import Context, State
 
 
 # ---------------------------------------------------------------- Stage 1
@@ -81,7 +83,8 @@ def route_by_intent(state: State) -> str:
 def _answer_node(system: str):
     """One answer node per intent: the same model call with a different system prompt."""
     def node(state: State) -> dict:
-        return {"messages": [model.invoke([SystemMessage(system)] + recent(state["messages"]))]}
+        prompt = SystemMessage(system + profile_note(state))      # Stage 7: what the store knows
+        return {"messages": [model.invoke([prompt] + recent(state["messages"]))]}
     return node
 
 
@@ -125,7 +128,8 @@ AGENT_PROMPT = SystemMessage(
 def agent(state: State) -> dict:
     # Stage 5: the same node now also sees the ToolMessages from earlier rounds and decides
     # whether to call more tools or to answer (the final_answer node is gone).
-    return {"messages": [model_with_tools.invoke([AGENT_PROMPT] + recent(state["messages"]))]}
+    prompt = SystemMessage(AGENT_PROMPT.content + profile_note(state))   # Stage 7
+    return {"messages": [model_with_tools.invoke([prompt] + recent(state["messages"]))]}
 
 
 # ---------------------------------------------------------------- Stage 6
@@ -163,3 +167,85 @@ def recent(messages: list) -> list:
     if len(window) < len(messages) - last_human:          # empty, or cut inside the current turn
         window = messages[last_human:]
     return window
+
+
+# ---------------------------------------------------------------- Stage 7
+class Profile(BaseModel):
+    """What the store remembers about one student, across conversations."""
+    name: str | None = None
+    topic: str | None = None            # thesis or project topic
+    papers_read: list[str] = []         # papers the student said they have read or are using
+    preferences: list[str] = []         # e.g. "cite in APA", "short answers"
+
+
+extractor = model.with_structured_output(Profile)
+PROFILE_NAMESPACE = "students"
+
+
+def _user_id(runtime) -> str | None:
+    """The user from the runtime context; None when the app passed no context (anonymous run)."""
+    return getattr(getattr(runtime, "context", None), "user_id", None)
+
+
+def profile_note(state: State) -> str:
+    """Text added to a system prompt when the store knows something about the student."""
+    profile = {k: v for k, v in (state.get("profile") or {}).items() if v}
+    if not profile:
+        return ""
+    return ("\nKnown about this student from earlier conversations (use it; do not ask again; "
+            f"do not repeat it unless relevant): {profile}")
+
+
+def load_profile(state: State, runtime: Runtime[Context]) -> dict:
+    """First node of every run: read this user's profile from the store into the state, and
+    record the thread's owner so the application can refuse to resume it as someone else."""
+    user_id = _user_id(runtime)
+    if not user_id or runtime.store is None:
+        return {"profile": {}}
+    item = runtime.store.get((PROFILE_NAMESPACE, user_id), "profile")
+    return {"profile": item.value if item else {}, "user_id": user_id}
+
+
+def merge_profile(old: dict, new: dict) -> dict:
+    """Field-wise merge: a non-empty new value replaces the old one (a correction), an empty new
+    value keeps the old one, so an extraction that omits a fact cannot erase it."""
+    merged = dict(old)
+    for key, value in new.items():
+        if value not in (None, "", []):
+            merged[key] = value
+    return merged
+
+
+def remember(state: State, runtime: Runtime[Context]) -> dict:
+    """Last node of every run: update the profile with facts the student stated. Memory is
+    best-effort: the extractor sees only the student's own recent messages (never tool output),
+    its failures are logged and ignored, and the store is written only when something changed
+    and the result is not empty."""
+    user_id = _user_id(runtime)
+    if not user_id or runtime.store is None:
+        return {}
+    namespace = (PROFILE_NAMESPACE, user_id)
+    old = runtime.store.get(namespace, "profile")
+    old_value = old.value if old else {}
+    said = [m for m in recent(state["messages"]) if isinstance(m, HumanMessage)][-3:]
+    if not said:
+        return {}
+    instructions = SystemMessage(
+        f"Current profile of the student: {old_value}. Update it with any new facts the student "
+        "stated about themselves in their messages below: their name, their thesis or project "
+        "topic, papers they said they have read or are using, and preferences about answers. "
+        "Keep existing facts unless the student corrected them; a correction replaces the old "
+        "value. Do not add facts about other people, and do not add papers that were merely "
+        "asked about. Return the full updated profile."
+    )
+    try:
+        new = extractor.invoke([instructions] + said)
+    except Exception as exc:                              # API error, refusal, validation: skip this turn
+        print(f"[remember] profile not updated: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {}
+    if new is None:
+        return {}
+    new_value = merge_profile(old_value, new.model_dump())
+    if new_value != old_value and any(v not in (None, "", []) for v in new_value.values()):
+        runtime.store.put(namespace, "profile", new_value)
+    return {}

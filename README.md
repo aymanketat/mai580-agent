@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–6 are complete** (tags `stage-01`
-to `stage-06`). Stages 7–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`,
+grown stage by stage following the course tutorial; **Stages 1–7 are complete** (tags `stage-01`
+to `stage-07`). Stages 8–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`,
 `app/rag.py` and `app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–6)
+## What is implemented (Stages 1–7)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -17,6 +17,7 @@ to `stage-06`). Stages 7–16 are not started: `app/guards.py`, `app/monitor.py`
 | 4 | router + `agent → tools → final_answer` | tools `search_papers`, `get_paper`, `format_citation` (one tool round) |
 | 5 | router + `agent ⇄ tools` | the ReAct loop with `recursion_limit = 12`; tools `get_citation_count`, `check_citation` |
 | 6 | same graph + checkpointer | threads (`thread_id`), SQLite persistence in `run.py`, message trimming before the model |
+| 7 | `load_profile` → … → `remember` + store | a profile per user (`name`, `topic`, `papers_read`, `preferences`) in a store keyed by the `user_id` from the runtime context; SQLite store in `run.py`, `/profile`, `/forget` |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`,
 `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
@@ -51,6 +52,14 @@ fresh thread and `/state` prints what the checkpoint holds (including a pending 
 stopped by the budget). The model sees at most the last `MAX_HISTORY_MESSAGES` messages (default 20;
 `0` disables trimming), cut back to start on a user message and never inside the current turn; the
 full history stays in the checkpoint.
+
+Stage 7: `run.py` asks for a user id at start-up and keeps a profile per user in `profiles.db`
+(gitignored) across threads; `/profile` shows it and `/forget` deletes it and starts a fresh thread
+(the old thread's messages could otherwise re-create it). The user id is runtime context passed by
+the application, never something the model reads from the chat; a thread belongs to the user who
+started it and is not resumed as someone else. Pressing Enter at the id prompt runs anonymously:
+no profile is read or written, as for scripts and tests that pass no context. The step budget is
+14 since Stage 7 (two steps for the memory nodes plus up to four tool rounds).
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three
@@ -97,9 +106,10 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 ## Known limitations
 
 - `search_papers` is lexical: off-topic hits for conceptual queries (Stage 8 adds retrieval).
-- Memory lives in one thread: a new thread knows nothing about the user, and the 20-message window
-  forgets facts from early turns (the user's name and topic) in long conversations (Stage 7 adds a
-  per-user store).
+- The profile is extracted by the model on every turn from the student's own messages: it can
+  still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),
+  and the extra call costs about 250 input tokens per turn. The 20-message window still forgets
+  conversation details (not profile facts) from early turns of a long thread.
 - The experiment runner logs tool calls but not tool results, so some historical answers (for
   example citation counts) cannot be audited after the fact (Stage 12 adds run logging).
 - Semantic Scholar rate-limits readily; counts are reported with their retrieval date and may be
