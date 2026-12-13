@@ -9,6 +9,7 @@ the node sequence, and the tool calls made. Used by the experiments in every sta
 import json
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -29,7 +30,8 @@ def run_one(graph, text: str) -> dict:
     final, budget_exceeded = None, False
     try:
         for update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates",
-                                   config={"callbacks": [usage_cb], "recursion_limit": RECURSION_LIMIT}):
+                                   config={"callbacks": [usage_cb], "recursion_limit": RECURSION_LIMIT,
+                                           "configurable": {"thread_id": uuid.uuid4().hex}}):   # Stage 6: a fresh thread per question
             node, payload = next(iter(update.items()))
             nodes.append(node)
             for m in (payload or {}).get("messages", []):

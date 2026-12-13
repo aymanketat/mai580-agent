@@ -8,6 +8,7 @@ reaches RECURSION_LIMIT, the run stops and the fallback message is shown instead
 """
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -24,7 +25,8 @@ def stream_run(graph, question: str, recursion_limit: int = RECURSION_LIMIT, out
     t0 = time.perf_counter()
     try:
         for update in graph.stream({"messages": [HumanMessage(question)]}, stream_mode="updates",
-                                   config={"recursion_limit": recursion_limit}):
+                                   config={"recursion_limit": recursion_limit,
+                                           "configurable": {"thread_id": uuid.uuid4().hex}}):   # Stage 6: one thread per run
             steps += 1
             node, payload = next(iter(update.items()))
             out(f"\n--- {node} ---")

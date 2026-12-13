@@ -10,7 +10,7 @@ from app.tools import TOOLS, check_citation, get_citation_count
 def test_loop_uses_two_tools():
     out = build_graph().invoke(
         {"messages": [HumanMessage("Find the paper that introduced Sentence-BERT and give me its BibTeX entry.")]},
-        {"recursion_limit": RECURSION_LIMIT})
+        {"recursion_limit": RECURSION_LIMIT, "configurable": {"thread_id": "stage05-loop"}})
     called = [c["name"] for m in out["messages"] for c in getattr(m, "tool_calls", [])]
     assert "search_papers" in called and "format_citation" in called
 

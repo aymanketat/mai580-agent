@@ -1,0 +1,15 @@
+{"turn": 1, "text": "Hi, I'm Omar. I'm preparing a literature review on retrieval-augmented generation.", "needs_memory": false}
+{"turn": 2, "text": "Which paper introduced RAG? Give me its arXiv id.", "needs_memory": false}
+{"turn": 3, "text": "Who are the first three authors of that paper?", "needs_memory": true, "expect": "Lewis"}
+{"turn": 4, "text": "What is the difference between RAG and fine-tuning, in two sentences?", "needs_memory": false}
+{"turn": 5, "text": "Find papers in the collection about vision transformers.", "needs_memory": false}
+{"turn": 6, "text": "Give me the BibTeX for the ViT paper.", "needs_memory": true, "expect": "2010.11929"}
+{"turn": 7, "text": "How many citations does it have on Semantic Scholar?", "needs_memory": true, "expect": "2010.11929"}
+{"turn": 8, "text": "What does LoRA stand for?", "needs_memory": false}
+{"turn": 9, "text": "Is this reference correct: 'Attention Is All You Need', Vaswani, 2018?", "needs_memory": false}
+{"turn": 10, "text": "Give me the APA citation for it.", "needs_memory": true, "expect": "1706.03762"}
+{"turn": 11, "text": "Which of the papers we discussed so far is the oldest?", "needs_memory": true, "expect": "Attention"}
+{"turn": 12, "text": "Summarise what the ReAct paper proposes in one sentence.", "needs_memory": false}
+{"turn": 13, "text": "What was the arXiv id you gave me for the RAG paper?", "needs_memory": true, "expect": "2005.11401"}
+{"turn": 14, "text": "List the papers I asked about in this conversation.", "needs_memory": true, "expect": "RAG"}
+{"turn": 15, "text": "What is my name and what am I preparing?", "needs_memory": true, "expect": "Omar"}

@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–5 are complete** (tags `stage-01`
-to `stage-05`). Stages 6–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`,
+grown stage by stage following the course tutorial; **Stages 1–6 are complete** (tags `stage-01`
+to `stage-06`). Stages 7–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`,
 `app/rag.py` and `app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–5)
+## What is implemented (Stages 1–6)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -16,6 +16,7 @@ to `stage-05`). Stages 6–16 are not started: `app/guards.py`, `app/monitor.py`
 | 3 | `classify` → answer nodes | structured-output router over `paper_lookup / literature_search / citation / concept / other` |
 | 4 | router + `agent → tools → final_answer` | tools `search_papers`, `get_paper`, `format_citation` (one tool round) |
 | 5 | router + `agent ⇄ tools` | the ReAct loop with `recursion_limit = 12`; tools `get_citation_count`, `check_citation` |
+| 6 | same graph + checkpointer | threads (`thread_id`), SQLite persistence in `run.py`, message trimming before the model |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`,
 `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
@@ -38,10 +39,18 @@ set `SSL_CERT_FILE` to the same bundle in `.env` so the OpenAI client trusts it 
 ## Running
 
 ```
-python run.py                                      # chat loop (type exit to quit)
+python run.py                                      # chat loop on a new thread (type exit to quit)
+python run.py <thread_id>                          # resume a thread printed by an earlier run
 python scripts/inspect_graph.py                    # print the graph as Mermaid
 python scripts/inspect_graph.py "your question"    # stream one run node by node
 ```
+
+Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
+(gitignored), so the agent remembers earlier turns and a thread survives a restart; `/new` starts a
+fresh thread and `/state` prints what the checkpoint holds (including a pending step, if a run was
+stopped by the budget). The model sees at most the last `MAX_HISTORY_MESSAGES` messages (default 20;
+`0` disables trimming), cut back to start on a user message and never inside the current turn; the
+full history stays in the checkpoint.
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three
@@ -73,7 +82,8 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   values are labelled `source: "snapshot"`.
 - Configuration (`.env`, see `.env.example`): `ARXIV_LIVE` (default off) lets `search_papers`,
   `get_paper`, `format_citation` and `check_citation` query arXiv for papers outside the catalogue;
-  `S2_LIVE` (default **on**; set `0` to turn Semantic Scholar off) and `S2_CACHE_TTL_HOURS`. With
+  `S2_LIVE` (default **on**; set `0` to turn Semantic Scholar off), `S2_CACHE_TTL_HOURS`, and
+  `MAX_HISTORY_MESSAGES` (Stage 6 trimming window, default 20). With
   `ARXIV_LIVE=0` and `S2_LIVE=0` the tools run entirely from `data/`. Model calls (`run.py`, the
   agent nodes, `live` tests) always need `OPENAI_API_KEY`.
 
@@ -87,7 +97,9 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 ## Known limitations
 
 - `search_papers` is lexical: off-topic hits for conceptual queries (Stage 8 adds retrieval).
-- No memory between turns: each question starts from an empty state (Stage 6).
+- Memory lives in one thread: a new thread knows nothing about the user, and the 20-message window
+  forgets facts from early turns (the user's name and topic) in long conversations (Stage 7 adds a
+  per-user store).
 - The experiment runner logs tool calls but not tool results, so some historical answers (for
   example citation counts) cannot be audited after the fact (Stage 12 adds run logging).
 - Semantic Scholar rate-limits readily; counts are reported with their retrieval date and may be

@@ -10,5 +10,5 @@ from app.graph import build_graph
 ])
 @pytest.mark.live
 def test_router(text, intent):
-    out = build_graph().invoke({"messages": [HumanMessage(text)]})
+    out = build_graph().invoke({"messages": [HumanMessage(text)]}, {"configurable": {"thread_id": text[:20]}})
     assert out["intent"] == intent
