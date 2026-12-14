@@ -42,11 +42,15 @@ class CallCounter(BaseCallbackHandler):
 def stream_run(graph, text: str, recursion_limit: int) -> dict:
     usage, counter = UsageMetadataCallbackHandler(), CallCounter()
     nodes, tool_calls, plans, steps, final, error = [], [], [], [], None, None
+    approvals = 0                                         # Stage 11: approval requests seen (nobody decides here)
     t0 = time.perf_counter()
     try:
         for namespace, update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates", subgraphs=True,
                                               config={"callbacks": [usage, counter], "recursion_limit": recursion_limit}):
             node, payload = next(iter(update.items()))
+            if node == "__interrupt__":                   # Stage 11: an approval request, not a node update
+                approvals += not namespace                # (emitted once per namespace level; count the top one)
+                continue
             path = "/".join([ns.split(":")[0] for ns in namespace] + [node])
             nodes.append(path)
             payload = payload or {}
@@ -64,7 +68,7 @@ def stream_run(graph, text: str, recursion_limit: int) -> dict:
     except Exception as exc:                              # one failed run must not stop the set
         error = f"{type(exc).__name__}: {exc}"
     u = usage.usage_metadata.values()
-    return {"answer": final, "error": error, "nodes": nodes, "tool_calls": tool_calls, "n_tool_calls": len(tool_calls),
+    return {"answer": final, "error": error, "approvals": approvals, "nodes": nodes, "tool_calls": tool_calls, "n_tool_calls": len(tool_calls),
             "model_calls": counter.calls, "input_tokens": sum(x["input_tokens"] for x in u),
             "output_tokens": sum(x["output_tokens"] for x in u), "latency_s": round(time.perf_counter() - t0, 2),
             "plans": plans, "steps": steps}
@@ -93,6 +97,10 @@ def trace(text: str):
         for namespace, update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates", subgraphs=True,
                                               config={"recursion_limit": RECURSION_LIMIT}):
             node, payload = next(iter(update.items()))
+            if node == "__interrupt__":                   # Stage 11: an approval request, not a node update
+                if not namespace:
+                    lines.append("\n**APPROVAL REQUESTED** (the trace runs without a checkpointer: nobody decides, the run ends here)\n")
+                continue
             depth = len(namespace)
             path = "/".join([ns.split(":")[0] for ns in namespace] + [node])
             lines.append(f"\n{'#' * (depth + 2)} {path}\n")

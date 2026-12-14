@@ -3,11 +3,14 @@
     planner -> executor -> replanner -> (executor | END)
 
 The planner writes an ordered list of steps for the request. The executor runs ONE step with the
-Stage 5 agent loop (agent <-> tools, compiled on its own, no checkpointer) and appends
+Stage 5 agent loop (agent <-> approval -> tools, compiled on its own, inheriting the main graph's
+checkpointer since Stage 11) and appends
 (step, result) to past_steps. The replanner reads the request, the plan and the results so far and
 either finishes — writing the final answer — or revises the remaining steps (a paper was not
 found, a reference was wrong, a count was unavailable). Everything is bounded: at most MAX_STEPS
 steps per request, and EXECUTOR_LIMIT graph steps (three tool rounds) per executor run.
+# Stage 11: like AGENT_LIMIT this bounds each segment between approval pauses, not the step as a whole
+# (a resumed run counts from the resumed checkpoint); every extension needs a human decision.
 
 The loop is compiled as a graph of its own (build_planner_graph) and invoked inside one node of
 the main graph (plan_execute) with a fresh state for every request, so past_steps never carries
@@ -20,11 +23,12 @@ import sys
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel, Field
 
 from app.llm import model
-from app.nodes import AGENT_PROMPT, ASSISTANT, _text, agent, model_with_tools, profile_note, recent
+from app.nodes import AGENT_PROMPT, ASSISTANT, _text, agent, approval, model_with_tools, profile_note, recent, route_after_agent
+from app.nodes import REJECTED_PREFIX  # noqa: E402  (Stage 11: a rejected step is final)
 from app.state import State
 from app.tools import TOOLS
 
@@ -40,6 +44,9 @@ STEP_FAILED = "This step was not completed within its tool budget."
 STEP_EMPTY = "The step produced no answer."
 RETRY_PREFIX = "Retry with a single tool call: "
 TOOLS_USED = re.compile(r"\[tools used: ([^\]]*)\]\s*$")      # the marker a completed step's result ends with
+REJECTED_MARKER = "[rejected by the user:"                     # Stage 11: a step whose action the user refused
+ACTION_STEP = re.compile(r"save_to_library|remove_from_library|export_bibliography|"
+                         r"\b(save|saving|remove|removing|delete|deleting|export|exporting)\b|\badd\w*\b.*\blibrary\b", re.I)
 
 TOOL_SUMMARY = (
     "search_papers(query) finds papers in the collection by title, author or keyword and returns each hit's "
@@ -47,7 +54,10 @@ TOOL_SUMMARY = (
     "gives a paper's full metadata (all authors, in order) and abstract; format_citation(arxiv_id, style) writes an APA, BibTeX or "
     "IEEE entry; get_citation_count(arxiv_id) gives the Semantic Scholar count; check_citation(title, "
     "first_author, year) verifies a reference the student has; search_abstracts(query) finds papers by "
-    "the meaning of their abstracts."
+    "the meaning of their abstracts; list_library() shows the student's saved papers; save_to_library(arxiv_id, "
+    "tags), remove_from_library(arxiv_id) and export_bibliography(arxiv_ids, filename) change the student's "
+    "library or files and each needs the student's approval when it runs (a rejected action is final: it is "
+    "reported as not done, never planned again)."
 )
 
 PLANNER_PROMPT = (
@@ -132,13 +142,18 @@ def build_react_graph(node=agent):
     function: the plain Stage 5 agent for the baseline, step_agent for an executor run."""
     builder = StateGraph(State)
     builder.add_node("agent", node)
+    builder.add_node("approval", approval, destinations=("tools", "agent"))   # Stage 11: pause before a write tool
     builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", tools_condition)
+    builder.add_conditional_edges("agent", route_after_agent, {"approval": "approval", "tools": "tools", END: END})
     builder.add_edge("tools", "agent")
-    # checkpointer=False: a graph compiled with the default would inherit the main graph's saver
-    # when invoked inside a node and write its own checkpoints on every turn.
-    return builder.compile(checkpointer=False)
+    # Stage 11: compiled with the default checkpointer (None), so when the loop runs inside a node of
+    # the main graph it inherits that graph's saver and writes its own checkpoints under a namespace of
+    # the thread. Stages 9-10 compiled it with checkpointer=False to avoid those writes; a pause at the
+    # approval node can only be resumed from the loop's own saved state: with checkpointer=False the
+    # agent node runs again on resume (a new model call, possibly other actions) before the decision
+    # reaches the approval node (measured in tests/test_stage11.py).
+    return builder.compile()
 
 
 def step_message(request: str, past_steps: list, step: str) -> str:
@@ -155,16 +170,25 @@ def step_message(request: str, past_steps: list, step: str) -> str:
 
 
 def make_executor(react_graph):
-    def executor(state: State) -> dict:
+    def executor(state: State, config=None) -> dict:
         step = state["plan"][0]
         request = latest_request(state["messages"])
         message = HumanMessage(step_message(request, state.get("past_steps") or [], step))
         inputs = {"messages": [message], "profile": state.get("profile") or {}}
+        earlier = [s for s, r in (state.get("past_steps") or []) if REJECTED_MARKER in r]
+        if earlier:                                       # Stage 11: a step's rejection is final for the whole request; the
+            inputs["rejected_reason"] = f"an action was rejected earlier in this request ({earlier[0]})"   # approval node refuses further writes without asking
         last = inputs
         try:
-            for last in react_graph.stream(inputs, {"recursion_limit": EXECUTOR_LIMIT}, stream_mode="values"):
+            # Stage 11: the parent's config is passed down so an approval pause inside a step resumes
+            # from the step's own checkpoint (config is injected by LangGraph when the node runs).
+            for last in react_graph.stream(inputs, {**(config or {}), "recursion_limit": EXECUTOR_LIMIT}, stream_mode="values"):
                 pass                                      # keep the latest state: it survives a budget error
             result = _text(last["messages"][-1].content).strip() or STEP_EMPTY
+            rejected = [m for m in last["messages"] if isinstance(m, ToolMessage) and _text(m.content).startswith(REJECTED_PREFIX)]
+            if rejected:                                  # Stage 11: a rejected action is final, not a pending part
+                reasons = sorted({_text(m.content).split(": ", 1)[1].split(". This action", 1)[0] for m in rejected})
+                result += f"\n{REJECTED_MARKER} {'; '.join(reasons)}; final, do not plan it again]"
             marker = "tools used"
         except GraphRecursionError:                       # the step's own tool budget ran out
             notes = [f"{m.name}: {_text(m.content)[:200]}" if isinstance(m, ToolMessage) else _text(m.content)[:200]
@@ -281,7 +305,8 @@ def replanner(state: State) -> dict:
         f"COMPLETED STEPS AND RESULTS:\n{_progress(past)}\n\n{budget_note}\n"
         "First list every part of the request that no completed result covers (parts_pending). A part "
         "is covered only by a result above, never by what you know yourself: a citation entry, a count "
-        "or a reference check that no step produced is pending. If nothing is pending, set done=true "
+        "or a reference check that no step produced is pending. An action the user rejected (a result "
+        "marked 'rejected by the user') is covered: report it as not done; never plan it again. If nothing is pending, set done=true "
         "and write the final answer to the student: complete, organised by the parts of the request, "
         "copying ids, numbers, author lists and citation entries verbatim from the results, and stating "
         "plainly any part that could not be completed. Otherwise set done=false and list ONLY the "
@@ -301,9 +326,13 @@ def replanner(state: State) -> dict:
 
     # a step that failed once is retried as one tool call; one that failed twice is given up and reported
     failed = {step for step, result in past if result.startswith(STEP_FAILED)}
-    kept, given_up = [], []
+    rejected = {step.strip().lower() for step, result in past if REJECTED_MARKER in result}   # Stage 11
+    kept, given_up, refused_steps = [], [], []
     for step in remaining:
         base = step.removeprefix(RETRY_PREFIX)
+        if rejected and (base.strip().lower() in rejected or ACTION_STEP.search(base)):   # the user said no: no
+            refused_steps.append(base)                    # action-like step is planned again in this request
+            continue
         if RETRY_PREFIX + base in failed:
             given_up.append(base)
         elif base in failed:
@@ -312,6 +341,7 @@ def replanner(state: State) -> dict:
             kept.append(step)
     remaining = kept
     pending += [f"a step failed twice and was abandoned: {g}" for g in given_up]
+    pending += [f"not attempted after an earlier rejection in this request: {s}" for s in refused_steps if s.strip().lower() not in rejected]
 
     # the provenance guard, enforced: pending even when no step is left; a step when there is one
     guard = [g for g in missing_provenance(request, past)
@@ -330,9 +360,14 @@ def replanner(state: State) -> dict:
         final = (decision.final_answer.strip() or _write_final(request, past).strip()
                  or "I could not write the answer from the results.")
         final = strip_untraceable_entries(final, past)
-        if (pending or guard_tools) and "not completed" not in final.lower():
-            reason = "within the step budget" if steps_left <= 0 else "(no step could do it)"
-            note = f"Not completed {reason}" + (": " + "; ".join(pending) if pending else "") + "."
+        refused = [step for step, result in past if REJECTED_MARKER in result] if "reject" not in final.lower() else []
+        if (pending or guard_tools or refused) and "not completed" not in final.lower():
+            if refused and not pending and not guard_tools:
+                reason = "(the user rejected the action)"
+            else:
+                reason = "within the step budget" if steps_left <= 0 else "(no step could do it)"
+            parts = pending + [f"rejected by the user, not done: {s}" for s in refused]   # pending already names the steps dropped after it
+            note = f"Not completed {reason}" + (": " + "; ".join(parts) if parts else "") + "."
             if guard_tools:
                 note += (f" No step used {', '.join(guard_tools)}, so any citation entry, count or reference "
                          f"verdict above of that kind was not produced by the tool.")
@@ -412,18 +447,18 @@ def build_planner_graph(react_graph=None):
     builder.add_edge("planner", "executor")
     builder.add_edge("executor", "replanner")
     builder.add_conditional_edges("replanner", should_continue, {"executor": "executor", END: END})
-    return builder.compile(checkpointer=False)            # see build_react_graph
+    return builder.compile()                              # Stage 11: inherits the checkpointer, see build_react_graph
 
 
 def make_plan_execute(planner_graph):
     """The main-graph node: run the plan-then-execute loop on a fresh state for this request and
     hand back only the final answer, so past_steps never accumulates across turns of a thread."""
-    def plan_execute(state: State) -> dict:
+    def plan_execute(state: State, config=None) -> dict:
         from app.graph import STEP_BUDGET_MESSAGE         # here, not at import: graph.py imports this module
         try:
             out = planner_graph.invoke(
                 {"messages": recent(state["messages"]), "plan": [], "past_steps": [], "profile": state.get("profile") or {}},
-                {"recursion_limit": PLANNER_LIMIT})
+                {**(config or {}), "recursion_limit": PLANNER_LIMIT})   # Stage 11: config passed down for approvals
             return {"messages": [out["messages"][-1]]}
         except GraphRecursionError:                       # the planner graph's own budget, not the main graph's
             return {"messages": [AIMessage(STEP_BUDGET_MESSAGE)]}

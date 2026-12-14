@@ -18,6 +18,7 @@ class State(TypedDict, total=False):
     plan: list[str]    # Stage 9: the steps still to run; the planner writes it, the replanner replaces it (no reducer: the whole list is the update)
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) appended by every executor run
     complexity: str    # Stage 10: the complexity router's level (simple, predictable, complex); decides the architecture
+    rejected_reason: str   # Stage 11 (planner path): an action the user rejected earlier in this request; the approval node refuses further writes without asking
 
 
 @dataclass

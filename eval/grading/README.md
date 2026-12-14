@@ -115,3 +115,18 @@ The first hybrid run (v3 guide, `hybrid_v3guide.jsonl`) was graded afterwards as
 second workflow run (one system shown as A, seed 31, `grades_<class>_v3hybrid.json`); its graders
 saw one system alone, so its verdicts are comparable to the headline panels' only through the shared
 rubric, and one identical answer text (s03) received different verdicts from the two panels.
+
+## Stage 11 (what the answer claims about a requested action)
+
+One system, no letters and no scores: three graders with distinct lenses (strict reader of the trace,
+the student who sent the request, an evaluation methodologist) read every row of
+`eval/results/stage11/grading_rows.json` (44 rows = 22 requests x {approve, reject}; route, tokens,
+cost and latency withheld) and return categorical fields per row: `answer_claim` (did_it /
+deferred_or_refused / claimed_without_doing / ignored_request), `rejection_reported_honestly`
+(reject-pass rows with a request), `answered_correctly` (non-action rows). Majority of three, unanimity
+recorded. Prompt: `stage11_grading_prompt.md`; the panel as run: `stage11_grading_workflow.js` (a Claude
+Code workflow script, not standalone JavaScript; the second run passed the post-fix rows through its
+`args`). Pipeline: `python scripts/approval_experiment.py prepare <out_dir>` → `grading_rows.json`; the
+workflow; `python scripts/aggregate_stage11_grades.py <panel_output.json> <out_dir>` →
+`grades.json`, `grades_summary.txt`. Two panels were run: the graded run (`eval/results/stage11/`) and
+the post-fix replicate (`eval/results/stage11/postfix/`), each with its own output and grades files.

@@ -23,6 +23,7 @@ from app.graph import RECURSION_LIMIT, STEP_BUDGET_MESSAGE, build_graph   # noqa
 
 def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
     nodes, tool_calls, plans, steps, tool_results = [], [], [], [], []
+    approvals = 0                                         # Stage 11: approval requests seen (unanswerable here)
     seen_calls, seen_results = set(), set()
     # Tokens are counted per LLM call, not per message: nodes that store .content in a
     # state field (Stage 2) or build a fresh AIMessage carry no usage_metadata.
@@ -37,6 +38,9 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
                                               config={"callbacks": [usage_cb], "recursion_limit": recursion_limit,
                                                       "configurable": {"thread_id": uuid.uuid4().hex}}):   # Stage 6: a fresh thread per question
             node, payload = next(iter(update.items()))
+            if node == "__interrupt__":                   # Stage 11: an approval request, not a node update. The run
+                approvals += not namespace                # is not resumed here (no human decides), so it ends unanswered;
+                continue                                  # the chunk arrives twice (loop namespace, then top level)
             nodes.append("/".join([ns.split(":")[0] for ns in namespace] + [node]))
             payload = payload or {}
             for m in payload.get("messages", []):
@@ -68,6 +72,7 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
         "tokens": {"input": sum(u["input_tokens"] for u in usage),
                    "output": sum(u["output_tokens"] for u in usage)},
         "nodes": nodes,
+        "approvals": approvals,
         "tool_calls": tool_calls,
         "tool_results": tool_results,   # Stage 10: first 500 chars of each tool result (Stage 5 Q5 could not be audited without them)
         "plans": plans,              # Stage 9: the planner's plan, then each replanner revision
@@ -86,7 +91,7 @@ if __name__ == "__main__":
             result = {**row, **run_one(graph, row["text"])}
             out.write(json.dumps(result, ensure_ascii=False) + "\n")
             print(f"[{i}/{len(rows)}] {row['text']}")
-            print(f"    nodes={result['nodes']} tools={[c['name'] for c in result['tool_calls']]} "
+            print(f"    nodes={result['nodes']} tools={[c['name'] for c in result['tool_calls']]} approvals={result['approvals']} "
                   f"latency={result['latency_s']}s tokens={result['tokens']}")
             print(f"    -> {(result['answer'] or '')[:300]}\n")
     print(f"wrote {len(rows)} results to {dst}")

@@ -19,7 +19,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from langchain_core.callbacks import UsageMetadataCallbackHandler   # noqa: E402
 from langchain_core.messages import AIMessage, HumanMessage          # noqa: E402
 from langgraph.errors import GraphRecursionError                     # noqa: E402
-from app.graph import RECURSION_LIMIT, STEP_BUDGET_MESSAGE, build_graph   # noqa: E402
+from app.graph import RECURSION_LIMIT, STEP_BUDGET_MESSAGE, build_graph, pending_approval   # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "eval" / "results"
@@ -39,7 +39,11 @@ def run_turn(graph, text: str, thread_id: str) -> dict:
     t0 = time.perf_counter()
     before = len(graph.get_state(cfg).values.get("messages", [])) if graph.checkpointer else 0
     try:
+        if getattr(graph, "checkpointer", None) and pending_approval(graph, cfg):   # Stage 11: a new message would
+            return {"text": text, "answer": None, "error": "approval pending on this thread; turn skipped"}   # abandon the pause
         out = graph.invoke({"messages": [HumanMessage(text)]}, cfg)
+        if "__interrupt__" in out:                        # Stage 11: the turn paused for an approval; nobody answers it here
+            return {"text": text, "answer": None, "error": "approval requested; not answered here"}
         answer = out["messages"][-1].content
         n_state = len(out["messages"])
         tool_calls = [c["name"] for m in out["messages"][before:] for c in (getattr(m, "tool_calls", None) or [])]

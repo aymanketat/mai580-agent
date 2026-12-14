@@ -18,7 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from langchain_core.callbacks import UsageMetadataCallbackHandler   # noqa: E402
 from langchain_core.messages import HumanMessage                     # noqa: E402
 from langgraph.store.memory import InMemoryStore                     # noqa: E402
-from app.graph import RECURSION_LIMIT, build_graph                   # noqa: E402
+from app.graph import RECURSION_LIMIT, build_graph, pending_approval   # noqa: E402
 from app.nodes import PROFILE_NAMESPACE                              # noqa: E402
 from app.state import Context                                        # noqa: E402
 
@@ -36,7 +36,11 @@ def turn(graph, store, user: str, thread_id: str, text: str, expect=(), absent=(
     cb = UsageMetadataCallbackHandler()
     cfg = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT, "callbacks": [cb]}
     t0 = time.perf_counter()
+    if getattr(graph, "checkpointer", None) and pending_approval(graph, cfg):   # Stage 11: a new message would abandon the pause
+        return {"user": user, "text": text, "answer": None, "error": "approval pending on this thread; turn skipped"}
     out = graph.invoke({"messages": [HumanMessage(text)]}, cfg, context=Context(user_id=user))
+    if "__interrupt__" in out:                            # Stage 11: the turn paused for an approval; nobody answers it here
+        return {"user": user, "text": text, "answer": None, "error": "approval requested; not answered here"}
     answer = out["messages"][-1].content
     low = answer.lower()
     usage = cb.usage_metadata.values()

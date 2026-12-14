@@ -1,0 +1,36 @@
+# run.py restart proof (Stage 11), re-recorded 2026-12-14 on the code tagged stage-11
+# Two separate processes of run.py on the same memory.db and thread. Input lines were piped; LIBRARY_PATH pointed at a
+# temporary library (empty at the start). The profile shown for user 'sara' was left by the first recording of this
+# proof earlier the same day (profiles.db is runtime data), which is why it is not empty.
+# Process 1 input: user id 'sara'; 'Save the LoRA paper to my library, tagged peft.'; 'later'
+# Process 2 input (python run.py 8ec8becb-7e90-4ed0-a234-9660202fe5e2): user id 'sara'; 'approve'; '/state'; 'exit'
+# Checkpoint counts: run.py's describe() counts graph.checkpointer.list(thread) across namespaces ("N parent + M loop").
+# After process 2 the SQL row count by namespace in memory.db was parent 6, loop ('agent:<task id>') 6, and list()
+# returned 12 entries: the two countings agree. This run's loop paused after 3 rows (the model called save_to_library
+# in its first round); the restart demo's first thread (restart_demo.txt) paused after 5 because its model ran a
+# search_papers round before the save (two more rows: tools, agent).
+
+### process 1
+user id (Enter = anonymous, no profile)> new thread 8ec8becb-7e90-4ed0-a234-9660202fe5e2 in memory.db
+user sara: profile {'papers_read': ['LoRA'], 'preferences': ['tagged peft']}
+(/new = fresh thread, /state = checkpoint, /profile, /forget, exit)
+you> approval: 1 action(s) awaiting a decision
+APPROVAL NEEDED: Approve these actions? (the library is shared by every user of this installation)
+  1. save 2106.09685 (LoRA: Low-Rank Adaptation of Large Language Models) to the library with tags ['peft']
+approve / reject [reason] / edit / later> left pending; resume with: python run.py 8ec8becb-7e90-4ed0-a234-9660202fe5e2
+
+### process 2 (new process, same thread)
+user id (Enter = anonymous, no profile)> resumed thread 8ec8becb-7e90-4ed0-a234-9660202fe5e2 from memory.db: 1 messages, intent='action', complexity='complex', 4 parent + 3 loop checkpoints, next=('agent',), pending approval: 1 action(s)
+user sara: profile {'papers_read': ['LoRA'], 'preferences': ['tagged peft']}
+(/new = fresh thread, /state = checkpoint, /profile, /forget, exit)
+this thread has an approval waiting from an earlier session (thread 8ec8becb-7e90-4ed0-a234-9660202fe5e2, saved 2026-12-14T13:14:07.053319+00:00):
+  your request was: 'Save the LoRA paper to my library, tagged peft.'
+APPROVAL NEEDED: Approve these actions? (the library is shared by every user of this installation)
+  1. save 2106.09685 (LoRA: Low-Rank Adaptation of Large Language Models) to the library with tags ['peft']
+approve / reject [reason] / edit / later> approval: 1 action(s) awaiting a decision
+agent> The LoRA paper has been saved to your library with the tag "peft." If you need anything else, just let me know!
+you> checkpoint: 4 messages, intent='action', complexity='complex', 6 parent + 6 loop checkpoints
+you>
+
+### the temporary library after process 2
+{"arxiv_id": "2106.09685", "title": "LoRA: Low-Rank Adaptation of Large Language Models", "year": 2021, "tags": ["peft"], "added_at": "2026-12-14T13:14:19Z"}

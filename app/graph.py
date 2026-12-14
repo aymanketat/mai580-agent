@@ -43,6 +43,11 @@ AGENT_LIMIT = 2 + 2 * AGENT_ROUNDS      # 12: __start__ + agent + 5 x (tools, ag
 # rounds when the limit trips (the sixth round's tool results arrive before the error, measured in
 # tests/test_stage10.py), so a budget-stopped run costs six calls and its sixth round's results reach
 # only the budget message, never the model.
+# Stage 11: the limit bounds each SEGMENT between pauses, not the turn. A run resumed after an
+# approval decision counts its steps from the resumed checkpoint (langgraph 1.2.12 pregel loop:
+# stop = resumed step + recursion_limit), so one approved write round lets the loop run up to five
+# more rounds (measured: tests/test_stage11.py). Every extension needs a human decision, so a turn
+# is bounded by (approvals + 1) x AGENT_ROUNDS; this is accepted and documented, not corrected.
 RECURSION_LIMIT = 14
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
@@ -67,6 +72,32 @@ def repair_after_budget(graph, thread: dict):
     final_node = "remember" if "remember" in graph.nodes else "agent"
     graph.update_state(thread, {"messages": repairs + [fallback]}, as_node=final_node)
     return fallback
+
+
+def pending_approval(graph, thread: dict) -> dict | None:
+    """Stage 11: the approval request waiting on this thread (the interrupt payload: question,
+    actions, tool_calls), or None. Check it before resuming: Command(resume=...) sent to a thread
+    with nothing pending starts a new run from the beginning (measured in tests/test_stage11.py),
+    and a new question sent while a request is pending abandons it and asks again."""
+    snapshot = graph.get_state(thread, subgraphs=True)
+    if snapshot.interrupts:                               # the parent-level view of the pause
+        return _leaf_interrupt(snapshot)
+    return None
+
+
+def _leaf_interrupt(snapshot):
+    """The payload of the pause as the innermost (leaf) task sees it: a stale parent-level interrupt
+    whose inner task no longer waits (the loop finished after a crash) must not be re-asked."""
+    for task in snapshot.tasks:
+        inner = getattr(task, "state", None)
+        if inner is not None and hasattr(inner, "tasks"):   # a nested snapshot: look inside
+            found = _leaf_interrupt(inner)
+            if found is not None:
+                return found
+            continue
+        for intr in task.interrupts:
+            return intr.value
+    return None
 
 
 # ---------------------------------------------------------------- the architectures (Stage 10 builders)
@@ -153,16 +184,28 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
     GraphRecursionError aborts the run before remember; the wrapper decouples the budget from the
     parent and turns the error into the budget message plus what the tools had found, so remember
     always runs and the thread never holds an unanswered tool call."""
-    def run_agent(state: State) -> dict:
+    def run_agent(state: State, config=None) -> dict:
         window = recent(state["messages"])
         inputs = {"messages": window, "profile": state.get("profile") or {}}
+        seen = {m.id for m in state["messages"] if m.id}  # through add_messages every parent message carries an id
+
+        def fresh(messages):                              # the loop's messages the parent does not hold yet
+            if len(seen) == len(state["messages"]):
+                return [m for m in messages if m.id not in seen]
+            return messages[len(window):]                 # id-less messages (a node called directly): the old slice
         last = inputs
         try:
-            for last in agent_graph.stream(inputs, {"recursion_limit": limit}, stream_mode="values"):
+            # Stage 11: the parent's config (thread, checkpoint namespace, callbacks) is passed down, so a
+            # pause at the loop's approval node is saved under this thread and resumes from the loop's own
+            # checkpoint when this node runs again with Command(resume=...).
+            for last in agent_graph.stream(inputs, {**(config or {}), "recursion_limit": limit}, stream_mode="values"):
                 pass                                      # keep the latest state: it survives a budget error
-            return {"messages": last["messages"][len(window):]}
+            # the NEW messages are those the parent does not hold yet, by id: a resumed run may recompute a
+            # different window (MAX_HISTORY_MESSAGES changed between the pause and the resume), so a slice
+            # by the window's length would drop the trace or the answer
+            return {"messages": fresh(last["messages"])}
         except GraphRecursionError:                       # the loop's own budget ran out
-            new = last["messages"][len(window):]
+            new = fresh(last["messages"])
             found = [f"{m.name}: {_text(m.content)[:200]}" for m in new
                      if isinstance(m, ToolMessage) and not _tool_result_is_error(m)]
             note = STEP_BUDGET_MESSAGE
@@ -257,7 +300,10 @@ VERSIONS = {"direct": "direct_answer", "workflow": "workflow", "agent": "agent",
 
 def build_version(name: str):
     """The Stage 10 experiment's systems: direct, workflow, agent, planner (one architecture each,
-    no memory nodes) and hybrid (classifier + the three default architectures, no memory nodes)."""
+    no memory nodes) and hybrid (classifier + the three default architectures, no memory nodes).
+    Stage 11: these versions have no checkpointer, so a write tool's approval pause cannot be resumed: the run ends with
+    '__interrupt__' in the result, no answer and nothing written (tests/test_stage11.py). The Stage 10 request
+    sets contain no action requests."""
     if name == "hybrid":
         return build_hybrid(memory=False)
     if name in VERSIONS:

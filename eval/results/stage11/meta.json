@@ -1,0 +1,24 @@
+{
+ "request_set": "eval\\stage11_requests.jsonl",
+ "n_requests": 22,
+ "policies": [
+  "approve",
+  "reject"
+ ],
+ "seed_library": [
+  "1706.03762",
+  "2106.09685"
+ ],
+ "reject_reason": "not now",
+ "model": "gpt-4.1-mini (temperature 0)",
+ "price_date": "2026-12-14",
+ "git_commit": "15aebc0",
+ "started_at": "2026-12-14T12:24:28+00:00",
+ "env": {
+  "ARXIV_LIVE": "0",
+  "S2_LIVE": "0",
+  "MAX_HISTORY_MESSAGES": null
+ },
+ "max_resumes": 3,
+ "note": "each request on a fresh thread with its own seeded temporary library; graph = build_graph() with InMemorySaver and InMemoryStore, no user context"
+}

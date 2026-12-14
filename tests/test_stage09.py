@@ -299,9 +299,12 @@ def test_plan_execute_turns_its_own_budget_error_into_the_budget_message():
     assert "step budget" in out["messages"][0].content
 
 
-def test_inner_graphs_do_not_checkpoint():
-    assert build_planner_graph(StubReact()).checkpointer is False
-    assert planning.build_react_graph().checkpointer is False
+def test_inner_graphs_inherit_the_checkpointer():
+    """Stages 9-10 pinned checkpointer=False here (no subgraph checkpoints per turn). Stage 11 reverses
+    it: the loop and the planner inherit the main graph's saver so a pause at the approval node resumes
+    from their own saved state (tests/test_stage11.py measures why False would be unsafe)."""
+    assert build_planner_graph(StubReact()).checkpointer is None
+    assert planning.build_react_graph().checkpointer is None
 
 
 def test_long_results_are_cut_in_prompts():

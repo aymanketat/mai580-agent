@@ -65,11 +65,16 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
     seen_calls, seen_results = set(), set()
     predicted = {}
     final, budget_stop, error = None, False, None
+    approval_requested = None                             # Stage 11: these versions have no checkpointer, so a
+                                                          # pause ends the run with no answer and nothing written
     t0 = time.perf_counter()
     try:
         for namespace, update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates", subgraphs=True,
                                               config={"callbacks": [usage_cb, counter], "recursion_limit": recursion_limit}):
             node, payload = next(iter(update.items()))
+            if node == "__interrupt__":                   # Stage 11: a write tool asked for approval (the chunk's
+                approval_requested = [i.value.get("actions") for i in payload]   # payload is a tuple of Interrupts)
+                continue                                  # these versions have no checkpointer: the run ends here
             payload = payload or {}
             nodes.append("/".join([ns.split(":")[0] for ns in namespace] + [node]))
             for m in payload.get("messages", []) or []:
@@ -105,6 +110,7 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
         "model_calls": counter.calls, "tokens": {"input": tokens_in, "output": tokens_out, "cache_read": cache_read},
         "embedding_tokens": embed_tokens, "cost_usd": cost_usd(tokens_in, tokens_out, embed_tokens),
         "latency_s": latency, "budget_stop": budget_stop, "error": error,
+        "approval_requested": approval_requested,
     }
 
 

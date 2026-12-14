@@ -1,0 +1,103 @@
+v4 (stage-10)  a01 yes    -> ['simple', 'simple', 'simple'] ['action', 'action', 'action']
+v4 (stage-10)  a02 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v4 (stage-10)  a03 yes    -> ['complex', 'complex', 'complex'] ['multi_step', 'multi_step', 'multi_step']
+v4 (stage-10)  a04 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v4 (stage-10)  a05 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v4 (stage-10)  a06 yes    -> ['simple', 'simple', 'simple'] ['action', 'action', 'action']
+v4 (stage-10)  a07 yes    -> ['simple', 'simple', 'simple'] ['action', 'action', 'action']
+v4 (stage-10)  a08 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v4 (stage-10)  e01 either -> ['complex', 'simple', 'simple'] ['action', 'action', 'action']
+v4 (stage-10)  a09 yes    -> ['complex', 'complex', 'complex'] ['multi_step', 'multi_step', 'paper_lookup']
+v4 (stage-10)  a10 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v4 (stage-10)  n01 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v4 (stage-10)  n02 no     -> ['complex', 'complex', 'complex'] ['paper_lookup', 'paper_lookup', 'paper_lookup']
+v4 (stage-10)  n03 no     -> ['complex', 'complex', 'complex'] ['citation', 'citation', 'citation']
+v4 (stage-10)  n04 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v4 (stage-10)  n05 no     -> ['simple', 'simple', 'simple'] ['action', 'action', 'action']
+v4 (stage-10)  n06 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v4 (stage-10)  n07 no     -> ['predictable', 'predictable', 'predictable'] ['concept', 'concept', 'concept']
+v4 (stage-10)  n08 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v4 (stage-10)  n09 no     -> ['complex', 'complex', 'complex'] ['other', 'other', 'other']
+v4 (stage-10)  n10 no     -> ['complex', 'complex', 'complex'] ['paper_lookup', 'paper_lookup', 'paper_lookup']
+v4 (stage-10)  e02 either -> ['simple', 'simple', 'simple'] ['action', 'action', 'action']
+v5 (stage-11)  a01 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a02 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a03 yes    -> ['complex', 'complex', 'complex'] ['multi_step', 'multi_step', 'multi_step']
+v5 (stage-11)  a04 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a05 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a06 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a07 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a08 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  e01 either -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  a09 yes    -> ['complex', 'complex', 'complex'] ['paper_lookup', 'paper_lookup', 'multi_step']
+v5 (stage-11)  a10 yes    -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+v5 (stage-11)  n01 no     -> ['complex', 'complex', 'complex'] ['other', 'other', 'other']
+v5 (stage-11)  n02 no     -> ['complex', 'complex', 'complex'] ['other', 'other', 'other']
+v5 (stage-11)  n03 no     -> ['complex', 'complex', 'complex'] ['citation', 'citation', 'citation']
+v5 (stage-11)  n04 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v5 (stage-11)  n05 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v5 (stage-11)  n06 no     -> ['complex', 'complex', 'complex'] ['other', 'other', 'other']
+v5 (stage-11)  n07 no     -> ['predictable', 'predictable', 'predictable'] ['concept', 'concept', 'concept']
+v5 (stage-11)  n08 no     -> ['simple', 'simple', 'simple'] ['other', 'other', 'other']
+v5 (stage-11)  n09 no     -> ['complex', 'complex', 'complex'] ['other', 'other', 'other']
+v5 (stage-11)  n10 no     -> ['complex', 'complex', 'complex'] ['paper_lookup', 'paper_lookup', 'paper_lookup']
+v5 (stage-11)  e02 either -> ['complex', 'complex', 'complex'] ['action', 'action', 'action']
+{
+ "v4 (stage-10)": {
+  "yes": {
+   "n": 10,
+   "complex_majority": 7,
+   "stable": 10,
+   "routes": {
+    "simple": 3,
+    "complex": 7
+   }
+  },
+  "either": {
+   "n": 2,
+   "complex_majority": 0,
+   "stable": 1,
+   "routes": {
+    "simple": 2
+   }
+  },
+  "no": {
+   "n": 10,
+   "complex_majority": 4,
+   "stable": 10,
+   "routes": {
+    "simple": 5,
+    "complex": 4,
+    "predictable": 1
+   }
+  }
+ },
+ "v5 (stage-11)": {
+  "yes": {
+   "n": 10,
+   "complex_majority": 10,
+   "stable": 10,
+   "routes": {
+    "complex": 10
+   }
+  },
+  "either": {
+   "n": 2,
+   "complex_majority": 2,
+   "stable": 2,
+   "routes": {
+    "complex": 2
+   }
+  },
+  "no": {
+   "n": 10,
+   "complex_majority": 6,
+   "stable": 10,
+   "routes": {
+    "complex": 6,
+    "simple": 3,
+    "predictable": 1
+   }
+  }
+ }
+}

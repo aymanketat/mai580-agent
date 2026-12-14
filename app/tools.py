@@ -11,6 +11,7 @@ handle_tool_errors=True as a safety net for anything that still escapes.
 """
 import difflib
 import email.utils
+import contextlib
 import json
 import os
 import re
@@ -147,6 +148,17 @@ def _apa_authors(names: list[str]) -> str:
     return ", ".join(fmt[:-1]) + ", & " + fmt[-1]
 
 
+def _bibtex(p: dict, bare: str) -> str:
+    """The BibTeX entry for a catalogue record (format_citation and export_bibliography share it)."""
+    first_surname, _ = _surname_initials(p["authors"][0])
+    words = [t for t in re.split(r"[^a-z0-9]+", p["title"].lower()) if t and t not in STOPWORDS]
+    key = re.sub(r"[^a-z0-9]", "", f"{first_surname.lower()}{p['year']}{words[0] if words else 'paper'}")
+    return (f"@article{{{key},\n  title={{{p['title']}}},\n"
+            f"  author={{{' and '.join(p['authors'])}}},\n"
+            f"  journal={{arXiv preprint arXiv:{bare}}},\n  year={{{p['year']}}},\n"
+            f"  url={{{p['url']}}}\n}}")
+
+
 @tool
 def format_citation(arxiv_id: str, style: Literal["apa", "bibtex", "ieee"] = "apa") -> dict:
     """Build a reference for ONE paper identified by arXiv id, in APA 7, BibTeX or IEEE style.
@@ -160,12 +172,7 @@ def format_citation(arxiv_id: str, style: Literal["apa", "bibtex", "ieee"] = "ap
         return p or {"error": f"No paper {bare} in the catalogue"}
     first_surname, _ = _surname_initials(p["authors"][0])
     if style == "bibtex":
-        words = [t for t in re.split(r"[^a-z0-9]+", p["title"].lower()) if t and t not in STOPWORDS]
-        key = re.sub(r"[^a-z0-9]", "", f"{first_surname.lower()}{p['year']}{words[0] if words else 'paper'}")
-        citation = (f"@article{{{key},\n  title={{{p['title']}}},\n"
-                    f"  author={{{' and '.join(p['authors'])}}},\n"
-                    f"  journal={{arXiv preprint arXiv:{bare}}},\n  year={{{p['year']}}},\n"
-                    f"  url={{{p['url']}}}\n}}")
+        citation = _bibtex(p, bare)
     elif style == "ieee":
         names = [f"{i} {s}".strip() for s, i in map(_surname_initials, p["authors"])]
         authors = ", ".join(names[:6]) + (" et al." if len(names) > 6 else "")
@@ -510,6 +517,285 @@ def check_citation(title: str, first_author: str | None = None, year: int | None
                      "different": "title differs from the candidate's; see mismatches"}[match]}
 
 
+# ---------------------------------------------------------------- Stage 11: the student's library (write tools)
+# These tools CHANGE something outside the conversation (a library file, an exported .bib file), so the
+# graph pauses for a human decision before any of them runs (app.nodes.approval). The set is decided
+# here, in code, by the developer, never by the model: a tool is a write tool because WRITE_TOOLS says
+# so, and tests/test_stage11.py checks that every tool whose docstring starts with "WRITES:" is listed
+# and vice versa. The library is one file for the installation, not per user (Stage 14 scopes tools
+# by user); it is runtime data (gitignored) and tests redirect it to a temporary directory.
+LIBRARY_PATH = Path(os.getenv("LIBRARY_PATH") or ROOT / "data" / "library.jsonl")
+EXPORT_DIR = Path(os.getenv("EXPORT_DIR") or ROOT / "data" / "exports")
+MAX_TAGS = 10
+_LIBRARY_LOCK = threading.Lock()
+
+
+class LibraryBusy(RuntimeError):
+    """Another process holds the library's lock for longer than the timeout."""
+
+
+def _library_load() -> tuple[list[dict], str | None]:
+    """The library entries on disk and a problem description (None when the file is sound). A missing
+    file is an empty library. An unreadable file (not UTF-8, locked, a directory) or a damaged line
+    is reported, never raised: the write tools then refuse to rewrite the file, so a damaged entry is
+    not erased by the next save. A UTF-8 BOM (an editor re-save) is accepted."""
+    try:
+        text = LIBRARY_PATH.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return [], None
+    except (UnicodeDecodeError, OSError) as exc:
+        return [], f"library file unreadable ({type(exc).__name__}: {str(exc)[:120]}); nothing will be written to it"
+    entries, dropped = [], 0
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            dropped += 1
+            continue
+        if isinstance(rec, dict) and rec.get("arxiv_id"):
+            entries.append(rec)
+        else:
+            dropped += 1
+    problem = f"library file damaged ({dropped} unreadable line(s)); nothing will be written to it" if dropped else None
+    return entries, problem
+
+
+def _library_read() -> list[dict]:
+    """The readable library entries on disk (see _library_load for what is skipped)."""
+    return _library_load()[0]
+
+
+@contextlib.contextmanager
+def _library_lock(timeout: float | None = None):
+    """The read-modify-write of the library file is exclusive across THREADS (_LIBRARY_LOCK) and across
+    PROCESSES (an OS lock on a sidecar file): two run.py sessions on one installation share the file.
+    Raises LibraryBusy after the timeout (LIBRARY_LOCK_TIMEOUT seconds, default 30)."""
+    if timeout is None:
+        timeout = float(os.getenv("LIBRARY_LOCK_TIMEOUT") or 30)
+    with _LIBRARY_LOCK:
+        LIBRARY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = LIBRARY_PATH.with_name(LIBRARY_PATH.name + ".lock")
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT)
+        locked = False
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    if os.name == "nt":
+                        import msvcrt
+                        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
+                    break
+                except OSError:
+                    if time.monotonic() > deadline:
+                        raise LibraryBusy("the library is being written by another session; try again in a moment") from None
+                    time.sleep(0.05)
+            yield
+        finally:
+            if locked:
+                try:
+                    if os.name == "nt":
+                        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                    else:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                except OSError:
+                    pass
+            os.close(fd)
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    """Temp file + os.replace, retried on Windows when a reader holds the file (as the S2 cache does)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        for attempt in range(3):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if attempt == 2:
+                    raise
+                time.sleep(0.05)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _library_write(entries: list[dict]) -> None:
+    _atomic_write(LIBRARY_PATH, "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries))
+
+
+def _clean_tags(tags) -> list[str]:
+    if isinstance(tags, str):
+        tags = [tags]
+    return sorted({str(t).strip().lower() for t in (tags or []) if str(t).strip()})[:MAX_TAGS]
+
+
+def _export_name(filename: str) -> str:
+    """A safe file name inside EXPORT_DIR: the base name only (no directories), unsafe characters
+    replaced, '.bib' enforced; empty or dot-only names become references.bib."""
+    name = Path(str(filename or "")).name.strip()
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")[:100]
+    if name.lower().endswith(".bib"):
+        name = name[:-4]
+    stem = name.split(".", 1)[0].upper()                  # Windows device names (CON, NUL, COM1 ...) are not files
+    if not name or stem in _RESERVED_NAMES:
+        name = "references"
+    return name + ".bib"
+
+
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+@tool
+def list_library() -> dict:
+    """List the papers saved in the student's library: arXiv id, title, year, tags and when each was
+    added. Read-only: it changes nothing and needs no approval."""
+    entries, problem = _library_load()
+    out = {"count": len(entries), "entries": entries}
+    if problem:
+        out["warning"] = problem                          # the write tools will refuse until the file is repaired
+    return out
+
+
+@tool
+def save_to_library(arxiv_id: str, tags: list[str] | None = None) -> dict:
+    """WRITES: add ONE paper to the student's library, with optional tags. Call it only when the
+    student asks to save, add or keep a paper; the user approves the call before it runs. Find the
+    arXiv id first (search_papers) if you only know a title. A paper already in the library is left
+    as it is."""
+    bare = normalize_id(arxiv_id)
+    if bare is None:
+        return {"error": f"'{arxiv_id}' is not an arXiv id", "hint": "use search_papers to find the id first"}
+    p = _record(bare)
+    if p is None or "error" in p:
+        return p or {"error": f"No paper {bare} in the catalogue"}
+    try:
+        with _library_lock():
+            entries, problem = _library_load()
+            for e in entries:
+                if e["arxiv_id"] == bare:
+                    return {"status": "already in library", "arxiv_id": bare, "title": e.get("title", p["title"]),
+                            "tags": e.get("tags", []), "library_size": len(entries)}
+            if problem:                                   # never rewrite a damaged file: a later save would erase the damaged entry
+                return {"error": problem, "path": str(LIBRARY_PATH)}
+            entry = {"arxiv_id": bare, "title": p["title"], "year": p["year"], "tags": _clean_tags(tags),
+                     "added_at": _iso(_now())}
+            _library_write(entries + [entry])
+    except LibraryBusy as exc:
+        return {"error": str(exc)}
+    return {"status": "saved", **entry, "library_size": len(entries) + 1}
+
+
+@tool
+def remove_from_library(arxiv_id: str) -> dict:
+    """WRITES: remove ONE paper from the student's library. Call it only when the student asks to
+    remove or delete a paper from the library; the user approves the call before it runs. A paper
+    that is not in the library is reported as such and nothing changes."""
+    bare = normalize_id(arxiv_id)
+    if bare is None:
+        return {"error": f"'{arxiv_id}' is not an arXiv id", "hint": "use list_library to see the ids"}
+    try:
+        with _library_lock():
+            entries, problem = _library_load()
+            kept = [e for e in entries if e["arxiv_id"] != bare]
+            if len(kept) == len(entries):
+                return {"status": "not in library", "arxiv_id": bare, "library_size": len(entries)}
+            if problem:
+                return {"error": problem, "path": str(LIBRARY_PATH)}
+            removed = next(e for e in entries if e["arxiv_id"] == bare)
+            _library_write(kept)
+    except LibraryBusy as exc:
+        return {"error": str(exc)}
+    return {"status": "removed", "arxiv_id": bare, "title": removed.get("title"), "library_size": len(kept)}
+
+
+@tool
+def export_bibliography(arxiv_ids: list[str], filename: str = "references.bib") -> dict:
+    """WRITES: write a BibTeX file with one entry per arXiv id (the entries format_citation builds)
+    into the exports folder. Call it only when the student asks to export, write out or download a
+    bibliography file; the user approves the call before it runs. To export the whole library, call
+    list_library first and pass its ids. A file of the same name is replaced. Ids that are not in the
+    catalogue are reported as missing and left out."""
+    if isinstance(arxiv_ids, str):
+        arxiv_ids = [arxiv_ids]
+    entries, exported, missing, seen = [], [], [], set()
+    for raw in arxiv_ids or []:
+        bare = normalize_id(str(raw))
+        if bare is None or bare in seen:
+            if bare is None:
+                missing.append(str(raw))
+            continue
+        seen.add(bare)
+        p = _record(bare)
+        if p is None or "error" in p:
+            missing.append(bare)
+            continue
+        entries.append(_bibtex(p, bare))
+        exported.append(bare)
+    if not entries:
+        return {"error": "none of the ids is in the catalogue; nothing was written", "missing": missing}
+    name = _export_name(filename)
+    path = EXPORT_DIR / name
+    with _LIBRARY_LOCK:
+        _atomic_write(path, "\n\n".join(entries) + "\n")
+    return {"status": "exported", "filename": name, "path": str(path), "entries": len(entries),
+            "exported_ids": exported, "missing": missing}
+
+
+WRITE_TOOLS = frozenset({"save_to_library", "remove_from_library", "export_bibliography"})
+
+
+def is_write_call(call: dict) -> bool:
+    return call.get("name") in WRITE_TOOLS
+
+
+def describe_action(call: dict) -> str:
+    """One line a human can decide on, for the approval request (titles from the catalogue)."""
+    name, args = call.get("name", "?"), call.get("args") or {}
+
+    def paper(raw) -> str:
+        bare = normalize_id(str(raw or ""))
+        rec = (CATALOGUE.get(bare) or _LIVE.get(bare)) if bare else None
+        if rec:
+            return f"{bare} ({rec['title']})"
+        return f"{bare or raw!s} (not in the catalogue" + ("; would be fetched from arXiv)" if _live() else ")")
+
+    entries, problem = _library_load()                   # read-only: the request must stay side-effect free
+    in_library = {e["arxiv_id"] for e in entries}
+    warn = f" (WARNING: {problem})" if problem else ""     # the human sees that the write would be refused
+
+    if name == "save_to_library":
+        tags = _clean_tags(args.get("tags"))
+        bare = normalize_id(str(args.get("arxiv_id") or ""))
+        return (f"save {paper(args.get('arxiv_id'))} to the library" + (f" with tags {tags}" if tags else "")
+                + (" (already in the library: no change)" if bare in in_library else "") + warn)
+    if name == "remove_from_library":
+        bare = normalize_id(str(args.get("arxiv_id") or ""))
+        return (f"remove {paper(args.get('arxiv_id'))} from the library"
+                + ("" if bare in in_library else " (not in the library: no change)") + warn)
+    if name == "export_bibliography":
+        ids = args.get("arxiv_ids") or []
+        ids = [ids] if isinstance(ids, str) else list(ids)
+        path = EXPORT_DIR / _export_name(args.get("filename") or "references.bib")
+        existing = f" (replaces the existing file, {len(ID_IN_BIB.findall(path.read_text(encoding='utf-8', errors='replace')))} entries)" if path.exists() else ""
+        return (f"write the BibTeX file {path}{existing} with {len(ids)} entr{'y' if len(ids) == 1 else 'ies'}: "
+                + ", ".join(paper(i) for i in ids))
+    return f"(read-only) {name}({json.dumps(args, ensure_ascii=False)})"
+
+
+ID_IN_BIB = re.compile(r"^@\w+\{", re.M)
+
+
 from app.rag import search_abstracts  # noqa: E402  (Stage 8: agentic RAG; builds its index on first call)
 
-TOOLS = [search_papers, get_paper, format_citation, get_citation_count, check_citation, search_abstracts]
+TOOLS = [search_papers, get_paper, format_citation, get_citation_count, check_citation, search_abstracts,
+         list_library, save_to_library, remove_from_library, export_bibliography]   # Stage 11: + the library

@@ -45,3 +45,23 @@ end-to-end run with a budget stop, subgraphs write back once; 1 live test, 3 par
 Current working tree (2026-12-14, Stage 10, before the experiment run): `pytest -m "not live"` → 177 passed; `pytest -m live` → 16 passed.
 After the experiment run, the grading and the report (2026-12-14; `app/` as at `6e0a27a` = `5dbfc29` plus the v4 complexity guide, scripts added): `pytest -m "not live"` → 177 passed; `pytest -m live` → 16 passed.
 After the Stage 10 review fixes (2026-12-14, the commit tagged `stage-10`: subgraph output schema, error-payload filter in the budget note, budget detection in the scripts, two new offline tests and two extended ones): `pytest -m "not live"` → 179 passed; `pytest -m live` → 16 passed.
+
+## Stage 11 (human oversight)
+
+Two earlier tests pinned a contract Stage 11 reverses, and were rewritten rather than deleted:
+
+| test | pinned before | pinned now | why |
+|---|---|---|---|
+| `test_stage09::test_inner_graphs_do_not_checkpoint` → `test_inner_graphs_inherit_the_checkpointer` | `build_react_graph().checkpointer is False`, idem the planner graph | both `is None` (inherit the main graph's saver) | a pause at the approval node can only be resumed from the loop's own saved state; with `False` the agent node runs again on resume (`test_stage11::test_without_the_checkpointer_the_agent_would_run_again_on_resume`) |
+| `test_stage10::test_subgraphs_never_checkpoint` → `test_subgraph_checkpointing_contract` | direct, RAG and agent graphs all `False` | direct and RAG `False`; the agent loop `None` | same reason; the direct and RAG subgraphs have no approval node |
+
+New: `tests/test_stage11.py` (write-tool registry and docstring convention, routing after the agent,
+the approval request and the edit validation, pause / approve / reject / edit / invalid decision, mixed
+batches, the node re-runs on resume while the agent does not, why `checkpointer=False` would be unsafe,
+a new question during a pause, a resume with nothing pending, the budget counter after an approval,
+a pending approval across two SQLite savers, experiment versions without a checkpointer, the deployed
+graph with a stubbed router and model, the planner path, the library tools; 1 live test = the
+tutorial's).
+
+Working tree on 2026-12-14 after the design review and before the experiment run: `pytest -m "not live"` → 210 passed (17 deselected); `pytest -m live` → 17 passed. After the adversarial review's fixes (eight regression tests added, one rewritten so its no-context half can fail): `pytest -m "not live"` → 218 passed; `pytest -m live` → 17 passed. The tutorial's live test failed 1 of 2 runs before the "never ask for confirmation" sentence was added to `AGENT_PROMPT` (the model asked in text instead of calling the tool) and passed 2 of 2 after it.
+

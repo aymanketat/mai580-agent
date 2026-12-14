@@ -41,6 +41,8 @@ def isolated_citation_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "S2_SNAPSHOT_PATH", tmp_path / "no_snapshot.json")
     monkeypatch.setattr(tools, "_SNAPSHOT", None)
     monkeypatch.setattr(rag, "VECTOR_CACHE_DIR", tmp_path / "vectors")   # Stage 8: never touch data/cache
+    monkeypatch.setattr(tools, "LIBRARY_PATH", tmp_path / "library.jsonl")   # Stage 11: never touch data/library.jsonl
+    monkeypatch.setattr(tools, "EXPORT_DIR", tmp_path / "exports")
     tools._S2_CACHE.clear()
     rag._stores.clear()
     yield

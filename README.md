@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–10 are complete** (tags `stage-01`
-to `stage-10`). Stages 11–16 are not started: `app/guards.py`, `app/monitor.py` and
+grown stage by stage following the course tutorial; **Stages 1–11 are complete** (tags `stage-01`
+to `stage-11`). Stages 12–16 are not started: `app/guards.py`, `app/monitor.py` and
 `app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–10)
+## What is implemented (Stages 1–11)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -21,6 +21,7 @@ to `stage-10`). Stages 11–16 are not started: `app/guards.py`, `app/monitor.py
 | 8 | `concept` → `retrieve` → `grounded_answer` | retrieval over the paper corpus (`data/papers/*.md`, embeddings `text-embedding-3-small`, in-memory vector store cached on disk); answers cite `[arxiv_id]` or say the collection does not cover it; `search_abstracts` tool for the agent (agentic RAG) |
 | 9 | `multi_step` → `plan_execute` (`planner → executor → replanner`) | plan-then-execute for long requests: the planner writes at most 5 steps, each step runs the Stage 5 loop on its own (3 tool rounds), the replanner lists uncovered parts and finishes or revises the plan; a provenance guard re-adds a skipped `format_citation` / `get_citation_count` / `check_citation` step; the planner graph runs inside one node on a fresh state per request |
 | 10 | `load_profile → classify_complexity → {direct_answer \| workflow \| agent} → remember` | a complexity router replaces the intent router: one structured-output call returns the intent (kept for the record) and a level — `simple` (one model call), `predictable` (Stage 8 retrieve → grounded answer), `complex` (the Stage 5 loop, six tools, five rounds; or the Stage 9 planner with `build_graph(complex_route="planner")`). Each architecture is a compiled subgraph over the one `State`; the loop runs inside a wrapper node with its own budget (`AGENT_LIMIT = 12`) so a budget stop never aborts the run. `build_version(name)` builds the experiment's systems (direct, workflow, agent, planner, hybrid) without memory nodes |
+| 11 | loop: `agent → approval → tools` | human oversight: three write tools (`save_to_library`, `remove_from_library`, `export_bibliography`; `list_library` reads) listed in `WRITE_TOOLS`; `route_after_agent` sends any batch with a write call to the `approval` node, which pauses the graph with `interrupt()` and resumes on `Command(resume={"action": approve \| reject \| edit})`; the loop inherits the main graph's checkpointer so a pending approval survives a restart; `run.py` shows the actions and takes approve / reject / edit / later |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
 `planning.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
@@ -50,6 +51,11 @@ python scripts/inspect_graph.py "your question"    # stream one run node by node
 python scripts/plan_experiment.py trace "a long request"   # Stage 9: full plan trace -> notes/stage09_plan_trace.md
 python scripts/hybrid_experiment.py run eval/stage10_requests.jsonl eval/results/stage10   # Stage 10: four systems x 30 requests
 python scripts/eval_complexity.py run eval/stage10_dev_boundary.jsonl out.json             # Stage 10: classifier accuracy on a labelled set
+python scripts/approval_experiment.py run eval/stage11_requests.jsonl eval/results/stage11 # Stage 11: 22 requests x {approve, reject}
+python scripts/approval_experiment.py summarise eval/results/stage11                       # Stage 11: the deterministic measures
+python scripts/stage11_router_check.py eval/stage11_requests.jsonl out.json                # Stage 11: router v4 vs v5 on the set
+python scripts/approval_restart_demo.py demo.db t1 ask "Save the LoRA paper to my library."   # Stage 11: pause ...
+python scripts/approval_restart_demo.py demo.db t1 approve                                 # ... and resume in a new process
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -69,6 +75,15 @@ no profile is read or written, as for scripts and tests that pass no context.
 Stage 10: `/state` also shows the level the router chose (`complexity`). The agent loop's budget is
 `AGENT_LIMIT = 12` (five tool rounds) inside its wrapper node; the main graph's `RECURSION_LIMIT`
 (14) bounds only the outer nodes since Stage 10 and no longer changes how many rounds the loop gets.
+
+Stage 11: the agent can now change things: save a paper to the library (`data/library.jsonl`,
+gitignored; `LIBRARY_PATH` moves it), remove one, or export a BibTeX file to `data/exports/`
+(`EXPORT_DIR`). Before any of these tools runs the graph pauses and `run.py` prints the actions
+(`APPROVAL NEEDED`); answer `approve`, `reject <reason>` (the agent is told and reports the action
+as not done), `edit` (replace the arguments of each call as JSON, or `drop` a call) or `later`
+(quit with the approval pending: `python run.py <thread_id>` asks again, also after a restart,
+because the pause is saved in `memory.db`). The library is one file per installation, not per user
+(Stage 14). `scripts/inspect_graph.py` prints such requests and rejects them unless `--approve`.
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three
@@ -168,6 +183,13 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - The RAG branch declines any question the corpus does not cover, so a simple request misrouted to
   it is lost, not just dearer (two of ten simple requests in the Stage 10 headline run). The loop
   answers whatever it is sent, so a misroute upward into it costs tokens but keeps the answer.
+- Stage 11: the approval covers a whole tool batch; when the agent puts a read-only call in the
+  same batch as a write, both wait and a rejection cancels both (the agent may call the read again).
+  A resumed run counts its loop steps afresh, so each approved write round lets the loop run up to
+  five more rounds; every such extension needs a human decision. The library is one file per
+  installation: user A can see and remove user B's papers (the Stage 14 authorization work); two
+  sessions writing it at once are serialised by a lock file next to it (`LIBRARY_LOCK_TIMEOUT`), and
+  a damaged or non-UTF-8 library file is reported by the tools and never rewritten until repaired.
 - The Stage 10 experiment is one run per system, ten requests per class, graded once (the first
   hybrid run is kept and graded separately as a replicate); the loop's three complex-class runs (as
   the agent system and as the branch of the two hybrid runs) each solved 9 of 10 but not the same

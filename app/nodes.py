@@ -45,7 +45,7 @@ def review(state: State) -> dict:
 
 
 # ---------------------------------------------------------------- Stage 3
-Intent = Literal["paper_lookup", "literature_search", "citation", "concept", "multi_step", "other"]   # multi_step: Stage 9
+Intent = Literal["paper_lookup", "literature_search", "citation", "concept", "multi_step", "action", "other"]   # multi_step: Stage 9; action: Stage 11
 
 # v1 (90% on eval/routing.jsonl) described citation as "produce a BibTeX/APA citation, or
 # verify/correct a reference"; both misses were reference checks routed to paper_lookup.
@@ -62,6 +62,9 @@ INTENT_GUIDE = (
     "multi_step = one message that bundles three or more tasks to do in sequence (lookups, "
     "comparisons, reference checks, citations, finding related work) where later parts depend on "
     "earlier results; a request with one or two parts is NOT multi_step; "
+    "action = asks the assistant to DO something to the student's library or files: save, add, keep, "
+    "remove or delete a paper, or export or write out a bibliography file (a question about the library, "
+    "about citing, or whether to save something is NOT an action); "
     "other = anything else."
 )
 
@@ -108,8 +111,16 @@ answer_concept = _answer_node(
     ASSISTANT + "Explain the concept for a graduate student in under 200 words, with one concrete "
     "example and the canonical paper if you know it."
 )
+NO_TOOLS_NOTE = (" In this mode you have no tools: THIS reply cannot save, remove or export anything and cannot look "
+                 "anything up. The assistant as a whole can do these when the student asks for the action in a message "
+                 "(save a paper to the library, remove one, export BibTeX entries to a .bib file; each exported entry "
+                 "holds title, author, journal, year and url; every such action is shown to the student for approval "
+                 "before it runs), so never deny that capability. If asked to do one of them now, say that nothing was "
+                 "done yet and that the request can be sent as a plain action request, e.g. 'save the LoRA paper to my "
+                 "library'.")
 answer_general = _answer_node(
     ASSISTANT + "Answer briefly. If the request is outside papers and research, say what you can help with."
+    + NO_TOOLS_NOTE
 )
 
 
@@ -126,7 +137,13 @@ AGENT_PROMPT = SystemMessage(
     "describes an idea rather than a title; cite its passages as [arxiv_id]. Find the arxiv_id first, "
     "then call the tools that need it. Copy citations verbatim. If a tool returns an error, say what "
     "could not be retrieved instead of guessing. When you have what you need, answer; do not repeat a "
-    "call with the same arguments, and if two searches find nothing, say the collection has no such paper."
+    "call with the same arguments, and if two searches find nothing, say the collection has no such paper. "
+    "save_to_library, remove_from_library and export_bibliography change the student's library or files: "
+    "call them only when the student asks for that action, never on your own initiative, and a request "
+    "for a citation is not a request to export a file. The user approves every such call before it runs, so "
+    "never ask for confirmation in your answer: when the student asks for the action, make the call. "
+    "If a call is rejected, do not call that tool again for this request: say plainly that the action was "
+    "rejected and not performed, before anything else you add."
 )
 
 
@@ -288,7 +305,7 @@ def grounded_answer(state: State) -> dict:
     docs = state.get("retrieved_docs") or []
     context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in docs) or "(no sources retrieved)"
     # the grounding rule is the last instruction before the sources; the profile note comes first
-    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + "\n\nSOURCES:\n\n" + context)
+    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + NO_TOOLS_NOTE + "\n\nSOURCES:\n\n" + context)
     return {"messages": [model.invoke([system] + recent(state["messages"]))]}
 
 
@@ -313,9 +330,11 @@ COMPLEXITY_GUIDE = (
     "count of a paper (who wrote a paper and when it came out are metadata, so complex even when the "
     "paper is named by its title); a BibTeX, APA or IEEE entry; a citation count; checking or correcting a "
     "reference; finding, listing, comparing or ranking papers; any request quoting an arXiv id or "
-    "asking for a paper's abstract or record; or several tasks in one message. A request that mixes "
-    "an explanation with any lookup is complex. If unsure between simple and predictable choose "
-    "predictable; between predictable and complex choose complex."
+    "asking for a paper's abstract or record; or several tasks in one message; or any request to save, "
+    "add, remove or export something (an action on the student's library or files, which only the tools "
+    "can do; a question about the library is also complex because answering it needs list_library). A "
+    "request that mixes an explanation with any lookup is complex. If unsure between simple and "
+    "predictable choose predictable; between predictable and complex choose complex."
 )
 
 
@@ -355,3 +374,164 @@ def route_by_complexity(state: State) -> str:
     """Routing function, not a node: the level if it is one of the three, else complex (safest)."""
     level = state.get("complexity")
     return level if level in LEVELS else "complex"
+
+
+# ---------------------------------------------------------------- Stage 11
+from langgraph.graph import END                                  # noqa: E402
+from langgraph.types import Command, interrupt                   # noqa: E402
+from app.tools import WRITE_TOOLS, describe_action               # noqa: E402
+
+TOOL_BY_NAME = {t.name: t for t in TOOLS}
+
+
+def valid_args(name: str, args: dict) -> bool:
+    """Would ToolNode accept these arguments? (the tool's own input schema; unknown tool -> no)"""
+    t = TOOL_BY_NAME.get(name)
+    if t is None:
+        return False
+    try:
+        t.tool_call_schema.model_validate(args)
+        return True
+    except Exception:                                     # noqa: BLE001  pydantic ValidationError or a bad shape
+        return False
+
+APPROVAL_QUESTION = "Approve these actions?"
+REJECTED_PREFIX = "Rejected by the user"
+
+
+def route_after_agent(state: State) -> str:
+    """Routing function after the agent (replaces tools_condition): no tool calls -> end; a batch
+    with any call to a write tool -> the approval node (the whole batch waits, ToolNode runs a
+    batch as one); only read tools -> tools."""
+    last = state["messages"][-1]
+    calls = getattr(last, "tool_calls", None) or []
+    if not calls:
+        return END
+    if any(c["name"] in WRITE_TOOLS for c in calls):
+        return "approval"
+    return "tools"
+
+
+def approval_request(last: AIMessage) -> dict:
+    """What the human sees: one line per action plus the raw calls (pure: no side effects)."""
+    calls = getattr(last, "tool_calls", None) or []
+    return {"question": APPROVAL_QUESTION,
+            "actions": [describe_action(c) for c in calls],
+            "tool_calls": [{"id": c["id"], "name": c["name"], "args": dict(c.get("args") or {})} for c in calls]}
+
+
+def edited_calls(original: list[dict], edited) -> list[dict] | None:
+    """The user's edited batch, validated against the original: a list of {id, args} (name optional)
+    whose ids are the batch's own ids, each at most once, with dict args the tool's schema accepts;
+    the name stays the original call's (an edit changes arguments, not which tool runs) and calls left
+    out are dropped. None if any kept call has invalid arguments or nothing valid remains: the whole
+    edit is then refused (the approval node treats it as a rejection; run.py asks again first)."""
+    by_id = {c["id"]: c for c in original}
+    if not isinstance(edited, list):
+        return None
+    result, seen = [], set()
+    for item in edited:
+        if not isinstance(item, dict) or item.get("id") not in by_id or item["id"] in seen:
+            continue
+        args = item.get("args")
+        if not isinstance(args, dict):
+            return None
+        seen.add(item["id"])
+        orig = by_id[item["id"]]
+        if not valid_args(orig["name"], args):
+            return None
+        result.append({"id": orig["id"], "name": orig["name"], "args": args, "type": "tool_call"})
+    return result or None
+
+
+def rejected_in_this_turn(messages: list) -> str | None:
+    """The reason of a rejection already given since the student's last message, or None. A write call
+    the user dropped from an edited batch counts as rejected (the edited AI message records it)."""
+    for m in reversed(messages):
+        if isinstance(m, HumanMessage):
+            return None
+        if isinstance(m, ToolMessage) and _text(m.content).startswith(REJECTED_PREFIX + ":"):
+            return _text(m.content)[len(REJECTED_PREFIX) + 2:].split(". This action", 1)[0]
+        dropped = getattr(m, "additional_kwargs", {}).get("dropped_calls") if isinstance(m, AIMessage) else None
+        if dropped:
+            return f"the user dropped {', '.join(dropped)} from the edited batch"
+    return None
+
+
+def args_error(name: str, args) -> str | None:
+    """Why a tool call could not run (ToolNode would answer it with an error), or None when it is valid."""
+    tool = TOOL_BY_NAME.get(name)
+    if tool is None:
+        return f"unknown tool {name}"
+    if not isinstance(args, dict):
+        return "the arguments are not an object"
+    try:
+        tool.tool_call_schema.model_validate(args)
+    except Exception as exc:                              # noqa: BLE001  pydantic's message, first line
+        return str(exc).strip().splitlines()[0][:200]
+    return None
+
+
+def rejection_messages(calls: list[dict], reason: str) -> list[ToolMessage]:
+    """One error ToolMessage per call of the batch (ToolNode needs every call answered): the write
+    calls are marked rejected, the read-only calls in the same batch 'not run'."""
+    out = []
+    for c in calls:
+        if c["name"] in WRITE_TOOLS:
+            text = (f"{REJECTED_PREFIX}: {reason}. This action was not performed. Do not call {c['name']} again "
+                    f"for this request; tell the student it was not done.")
+        else:
+            text = (f"Not run: this read-only call was in the same batch as a write action the user rejected "
+                    f"({reason}). You may call {c['name']} again on its own.")
+        out.append(ToolMessage(text, tool_call_id=c["id"], name=c["name"], status="error"))
+    return out
+
+
+def approval(state: State) -> Command:
+    """Pause before any write tool runs. interrupt() saves the state and raises; the caller sees the
+    request under result["__interrupt__"] and resumes the thread with Command(resume=decision).
+    On resume this node runs AGAIN from its first line (the stderr line prints twice per pause),
+    which is why nothing above interrupt() may have a side effect (describe_action reads the library
+    and export files but writes nothing). One decision per turn: once the user has rejected an action
+    in this turn, a further write call is rejected here without asking again (the prompt tells the
+    model not to retry; this is the guarantee). Consequence: in a two-action request ("save X and
+    export it") rejecting the first also refuses the second in that turn; the student asks again."""
+    last = state["messages"][-1]
+    earlier = rejected_in_this_turn(state["messages"][:-1]) or state.get("rejected_reason")   # the planner path carries a step's rejection
+    if earlier:
+        print("approval: a further write call after a rejection in this turn; rejected without asking", file=sys.stderr)
+        return Command(goto="agent", update={"messages": rejection_messages(
+            last.tool_calls, f"an action was already rejected in this turn ({earlier}); the user is not asked again")})
+    invalid = [(c, args_error(c["name"], c["args"])) for c in last.tool_calls]
+    invalid = [(c, err) for c, err in invalid if err]
+    if invalid:                                           # ToolNode would refuse it: the human is not asked to approve a call that cannot run
+        print("approval: a call with invalid arguments; returned to the agent without asking", file=sys.stderr)
+        problems = "; ".join(f"{c['name']}: {err}" for c, err in invalid)
+        return Command(goto="agent", update={"messages": [
+            ToolMessage(f"Not run: the batch held a call with invalid arguments ({problems}). Nothing was asked of the "
+                        f"user and nothing was done; fix the arguments and call again.",
+                        tool_call_id=c["id"], name=c["name"], status="error") for c in last.tool_calls]})
+    request = approval_request(last)
+    writes = sum(1 for c in request["tool_calls"] if c["name"] in WRITE_TOOLS)
+    print(f"approval: {writes} action(s) awaiting a decision", file=sys.stderr)
+    decision = interrupt(request)                         # nothing with side effects above this line
+    decision = decision if isinstance(decision, dict) else {}
+    action = decision.get("action")
+    if action == "approve":
+        return Command(goto="tools")
+    if action == "edit":                                  # the user corrected the arguments
+        calls = edited_calls(last.tool_calls, decision.get("tool_calls"))
+        if calls:
+            extra = {k: v for k, v in last.additional_kwargs.items() if k != "tool_calls"}   # the provider payload held the old args
+            kept = {k["id"] for k in calls}
+            dropped = [c["name"] for c in last.tool_calls if c["name"] in WRITE_TOOLS and c["id"] not in kept]
+            if dropped:                                   # a write the user left out is this turn's decision (rejected_in_this_turn)
+                extra["dropped_calls"] = dropped          # kept on the message, not sent to the provider
+            edited = last.model_copy(update={"tool_calls": calls, "additional_kwargs": extra})   # same id: add_messages replaces the message
+            return Command(goto="tools", update={"messages": [edited]})
+        reason = "the edited actions were not valid, so nothing was run"
+    elif action == "reject":
+        reason = str(decision.get("reason") or "no reason given").strip()
+    else:
+        reason = f"unrecognised decision {decision!r}; nothing was run"
+    return Command(goto="agent", update={"messages": rejection_messages(last.tool_calls, reason)})

@@ -102,9 +102,12 @@ def test_versions_differ_from_the_hybrid_by_exactly_the_classifier():
         build_fixed("mystery")
 
 
-def test_subgraphs_never_checkpoint():
-    for builder in (build_direct_graph, build_rag_graph, build_agent_graph):
+def test_subgraph_checkpointing_contract():
+    """The direct and RAG subgraphs (used directly as nodes) never checkpoint; the agent loop inherits
+    the main graph's saver since Stage 11 so that an approval pause inside it can be resumed."""
+    for builder in (build_direct_graph, build_rag_graph):
         assert builder().checkpointer is False, builder.__name__
+    assert build_agent_graph().checkpointer is None
 
 
 # ---------------------------------------------------------------- the agent wrapper and its budget

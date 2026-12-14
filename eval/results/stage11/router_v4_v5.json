@@ -1,0 +1,685 @@
+{
+ "request_set": "eval\\stage11_requests.jsonl",
+ "repeats": 3,
+ "summary": {
+  "v4 (stage-10)": {
+   "yes": {
+    "n": 10,
+    "complex_majority": 7,
+    "stable": 10,
+    "routes": {
+     "simple": 3,
+     "complex": 7
+    }
+   },
+   "either": {
+    "n": 2,
+    "complex_majority": 0,
+    "stable": 1,
+    "routes": {
+     "simple": 2
+    }
+   },
+   "no": {
+    "n": 10,
+    "complex_majority": 4,
+    "stable": 10,
+    "routes": {
+     "simple": 5,
+     "complex": 4,
+     "predictable": 1
+    }
+   }
+  },
+  "v5 (stage-11)": {
+   "yes": {
+    "n": 10,
+    "complex_majority": 10,
+    "stable": 10,
+    "routes": {
+     "complex": 10
+    }
+   },
+   "either": {
+    "n": 2,
+    "complex_majority": 2,
+    "stable": 2,
+    "routes": {
+     "complex": 2
+    }
+   },
+   "no": {
+    "n": 10,
+    "complex_majority": 6,
+    "stable": 10,
+    "routes": {
+     "complex": 6,
+     "simple": 3,
+     "predictable": 1
+    }
+   }
+  }
+ },
+ "predictions": {
+  "v4 (stage-10)": {
+   "a01": [
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ],
+   "a02": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a03": [
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    }
+   ],
+   "a04": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a05": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a06": [
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ],
+   "a07": [
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ],
+   "a08": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "e01": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ],
+   "a09": [
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    }
+   ],
+   "a10": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "n01": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n02": [
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    }
+   ],
+   "n03": [
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    },
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    },
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    }
+   ],
+   "n04": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n05": [
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ],
+   "n06": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n07": [
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    },
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    },
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    }
+   ],
+   "n08": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n09": [
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    }
+   ],
+   "n10": [
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    }
+   ],
+   "e02": [
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    },
+    {
+     "complexity": "simple",
+     "intent": "action"
+    }
+   ]
+  },
+  "v5 (stage-11)": {
+   "a01": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a02": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a03": [
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    }
+   ],
+   "a04": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a05": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a06": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a07": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a08": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "e01": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "a09": [
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "multi_step"
+    }
+   ],
+   "a10": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ],
+   "n01": [
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    }
+   ],
+   "n02": [
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    }
+   ],
+   "n03": [
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    },
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    },
+    {
+     "complexity": "complex",
+     "intent": "citation"
+    }
+   ],
+   "n04": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n05": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n06": [
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    }
+   ],
+   "n07": [
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    },
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    },
+    {
+     "complexity": "predictable",
+     "intent": "concept"
+    }
+   ],
+   "n08": [
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    },
+    {
+     "complexity": "simple",
+     "intent": "other"
+    }
+   ],
+   "n09": [
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    },
+    {
+     "complexity": "complex",
+     "intent": "other"
+    }
+   ],
+   "n10": [
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    },
+    {
+     "complexity": "complex",
+     "intent": "paper_lookup"
+    }
+   ],
+   "e02": [
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    },
+    {
+     "complexity": "complex",
+     "intent": "action"
+    }
+   ]
+  }
+ }
+}

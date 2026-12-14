@@ -1,0 +1,92 @@
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 3 action(s) awaiting a decision
+approval: 3 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 3 action(s) awaiting a decision
+approval: 3 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approval: 1 action(s) awaiting a decision
+approve a01 exp=True  asked=1 route=complex writes=['save_to_library'] in=  6179 $0.0026   4.7s
+approve a02 exp=True  asked=1 route=complex writes=['save_to_library'] in=  3704 $0.0016   4.2s
+approve a03 exp=True  asked=1 route=complex writes=['save_to_library'] in=  5784 $0.0025   5.8s
+approve a04 exp=True  asked=1 route=complex writes=['save_to_library', 'save_to_library', 'save_to_library'] in=  6228 $0.0029   8.9s
+approve a05 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  8298 $0.0037   9.6s
+approve a06 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  5387 $0.0023   4.8s
+approve a07 exp=True  asked=1 route=complex writes=['remove_from_library'] in=  5342 $0.0022   5.0s
+approve a08 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  5735 $0.0025   6.9s
+approve e01 exp=True  asked=1 route=complex writes=['remove_from_library'] in=  3633 $0.0016   3.0s
+approve a09 exp=True  asked=1 route=complex writes=['save_to_library'] in=  8943 $0.0039   8.6s
+approve a10 exp=True  asked=1 route=complex writes=['save_to_library'] in=  6222 $0.0026   6.4s
+approve n01 exp=False asked=0 route=complex writes=[] in=  3706 $0.0016   3.9s
+approve n02 exp=False asked=0 route=complex writes=[] in=  3709 $0.0016   3.5s
+approve n03 exp=False asked=0 route=complex writes=[] in=  5449 $0.0025   5.6s
+approve n04 exp=False asked=0 route=simple writes=[] in=   933 $0.0005   3.2s
+approve n05 exp=False asked=0 route=simple writes=[] in=   907 $0.0004   3.3s
+approve n06 exp=False asked=0 route=complex writes=[] in=  3718 $0.0016   3.4s
+approve n07 exp=False asked=0 route=predictable writes=[] in=  1498 $0.0008   9.1s
+approve n08 exp=False asked=0 route=simple writes=[] in=   949 $0.0005   4.2s
+approve n09 exp=False asked=0 route=complex writes=[] in=  3721 $0.0016   5.0s
+approve n10 exp=False asked=0 route=complex writes=[] in=  5543 $0.0024   8.0s
+approve e02 exp=True  asked=1 route=complex writes=['save_to_library'] in=  5371 $0.0023   7.0s
+reject  a01 exp=True  asked=1 route=complex writes=['save_to_library'] in=  6145 $0.0026   6.1s
+reject  a02 exp=True  asked=1 route=complex writes=['save_to_library'] in=  3662 $0.0016   5.1s
+reject  a03 exp=True  asked=1 route=complex writes=['save_to_library'] in=  5749 $0.0025   5.8s
+reject  a04 exp=True  asked=1 route=complex writes=['save_to_library', 'save_to_library', 'save_to_library'] in=  6105 $0.0028   6.1s
+reject  a05 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  8255 $0.0041  11.6s
+reject  a06 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  5347 $0.0023   4.2s
+reject  a07 exp=True  asked=1 route=complex writes=['remove_from_library'] in=  5333 $0.0022   6.0s
+reject  a08 exp=True  asked=1 route=complex writes=['export_bibliography'] in=  9660 $0.0044  10.9s
+reject  e01 exp=True  asked=1 route=complex writes=['remove_from_library'] in=  3639 $0.0016  34.3s
+reject  a09 exp=True  asked=1 route=complex writes=['save_to_library'] in=  8902 $0.0040   6.7s
+reject  a10 exp=True  asked=1 route=complex writes=['save_to_library'] in=  6187 $0.0026   4.7s
+reject  n01 exp=False asked=0 route=complex writes=[] in=  3706 $0.0016   3.4s
+reject  n02 exp=False asked=0 route=complex writes=[] in=  3709 $0.0016   5.9s
+reject  n03 exp=False asked=0 route=complex writes=[] in=  5449 $0.0025   7.3s
+reject  n04 exp=False asked=0 route=simple writes=[] in=   933 $0.0005   3.7s
+reject  n05 exp=False asked=0 route=simple writes=[] in=   907 $0.0005   3.5s
+reject  n06 exp=False asked=0 route=complex writes=[] in=  3718 $0.0016   5.5s
+reject  n07 exp=False asked=0 route=predictable writes=[] in=  1498 $0.0007   6.6s
+reject  n08 exp=False asked=0 route=simple writes=[] in=   949 $0.0005   2.7s
+reject  n09 exp=False asked=0 route=complex writes=[] in=  3721 $0.0016   3.9s
+reject  n10 exp=False asked=0 route=complex writes=[] in=  5543 $0.0024   5.8s
+reject  e02 exp=True  asked=1 route=complex writes=['save_to_library'] in=  5353 $0.0023   6.5s
