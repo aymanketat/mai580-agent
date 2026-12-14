@@ -849,8 +849,8 @@ of the agent the same way, on the same cases, with a judge whose agreement with 
   graph: routes and calls read from the state, a budget stop and an error that keep the state
   reached, one user and one trace file per case, an approval pause resumed through `run_traced`,
   the approval limit, the inner loop read when a run was cut, the rescore step and its kept
-  scorings, the failure categories in order, the hand-grading sheet and agreement, the two fixes
-  below) and one live test (the judge accepts an answer that matches the reference and rejects one
+  scorings, the failure categories in order, the hand-grading sheet and agreement, the second
+  fix below) and one live test (the judge accepts an answer that matches the reference and rejects one
   that contradicts it). The whole suite at 4be697b: 275 offline and 19 live tests pass (`eval/results/test_runs.md`).
 
 **Set-up.** Versions: `stage-03` (16f77b2: router and answer nodes, no tools), `stage-05`
