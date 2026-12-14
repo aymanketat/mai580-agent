@@ -287,6 +287,12 @@ def rows_for_summary():
 def test_summary_finds_the_numbers_the_tutorial_and_the_experiment_ask_for():
     s = summarise(rows_for_summary())
     assert s["runs"] == 5 and s["errors"] == 1 and s["error_rate"] == 0.2 and s["status_counts"] == {"ok": 4, "budget": 1}
+    assert s["runs_with_tool_errors"] == 0
+    paused = summarise(rows_for_summary() + [{"run_id": "r6", "status": "interrupted", "latency_s": 1, "cost_usd": 0, "nodes": [],
+                                              "tool_runs": [{"name": "x", "status": "error"}], "events": []}])
+    assert paused["runs"] == 6 and paused["errors"] == 1 and paused["status_counts"]["interrupted"] == 1   # a pause is not a failure
+    assert paused["runs_with_tool_errors"] == 1 and paused["tool_failures"][0]["run_id"] == "r6"
+    assert "runs with a tool error (the run completed): 1" in format_summary(paused) and "tool x (error)" in format_summary(paused)
     assert s["latency_p50_s"] == 3.0 and s["latency_p95_s"] == 10.0
     assert s["cost_mean_usd"] == 0.006 and s["cost_total_usd"] == 0.03
     assert s["top_tools"][0] == ("search_papers", 4) and s["top_tools"][1] == ("get_paper", 3) and s["top_tools"][2] == ("get_citation_count", 1)
@@ -301,7 +307,7 @@ def test_summary_finds_the_numbers_the_tutorial_and_the_experiment_ask_for():
     assert f["status"] == "budget" and f["last_node"] == "agent/agent" and f["error"] == "GraphRecursionError"
     assert f["events"][0]["event"] == "budget_exhausted"
     text = format_summary(s)
-    for needle in ("runs: 5", "error rate 20.0%", "p50 3.00s", "p95 10.00s", "search_papers x4", "agent 4, workflow 1",
+    for needle in ("runs: 5", "error rate 20.0%", "runs with a tool error: 0", "p50 3.00s", "p95 10.00s", "search_papers x4", "agent 4, workflow 1",
                    "slowest node (single execution): agent/agent 9.50s in run r5", "most expensive request: $0.02000",
                    "failures: 1", "[budget] run r5 last node agent/agent"):
         assert needle in text, needle
@@ -328,6 +334,8 @@ def test_summary_command(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "skipped 1 damaged line(s)" in out and "runs: 5" in out and "most expensive request" in out
     assert cli.main([str(log), "--json"]) == 0 and json.loads(capsys.readouterr().out)["runs"] == 5
+    log.write_text(log.read_text(encoding="utf-8") + json.dumps({**rows_for_summary()[0], "run_id": "x", "label": "probe"}) + "\n", encoding="utf-8")
+    assert cli.main([str(log), "--label", "probe", "--json"]) == 0 and json.loads(capsys.readouterr().out)["runs"] == 1
     assert cli.main([str(tmp_path / "missing.jsonl")]) == 1
 
 

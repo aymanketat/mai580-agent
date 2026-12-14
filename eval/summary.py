@@ -2,6 +2,7 @@
 
     python eval/summary.py                      # eval/traces.jsonl (or TRACE_LOG)
     python eval/summary.py eval/results/stage12/traces.jsonl --top 5 --json
+    python eval/summary.py eval/results/stage12/traces.jsonl --label run1     # one experiment run of a shared log
 
 Prints: runs, error rate, p50/p95 latency, mean cost, the top tools, the route distribution,
 wall time per node, then the three things the Stage 12 experiment asks for, found from the records
@@ -22,6 +23,7 @@ def main(argv=None) -> int:
     ap.add_argument("log", nargs="?", default=None, help="trace log (default: eval/traces.jsonl or $TRACE_LOG)")
     ap.add_argument("--top", type=int, default=3, help="how many tools to list (default 3)")
     ap.add_argument("--json", action="store_true", help="print the summary as JSON instead of text")
+    ap.add_argument("--label", default=None, help="only records whose 'label' field is this (experiment runs)")
     args = ap.parse_args(argv)
     path = Path(args.log) if args.log else trace_log_path()
     if not path.exists():
@@ -29,11 +31,13 @@ def main(argv=None) -> int:
         return 1
     rows = read_traces(path)
     damaged = sum(1 for r in rows if r.get("_damaged"))
+    if args.label:
+        rows = [r for r in rows if r.get("label") == args.label]
     summary = summarise(rows, top=args.top)
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=1, default=str))
     else:
-        print(f"trace log: {path}")
+        print(f"trace log: {path}" + (f"  (label {args.label})" if args.label else ""))
         if damaged:
             print(f"skipped {damaged} damaged line(s)")
         print(format_summary(summary))

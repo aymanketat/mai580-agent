@@ -358,12 +358,15 @@ def _percentile(values: list[float], p: float) -> float | None:
 def summarise(rows: list[dict], top: int = 3) -> dict:
     """The numbers the tutorial asks for (runs, error rate, p50/p95 latency, mean cost, top tools,
     route distribution) and the three the experiment asks for: the slowest node, the most expensive
-    request and the failures, each found from the records alone."""
+    request and the failures, each found from the records alone. A failure is a run with status
+    budget or error; an interrupted run is a pause, not a failure, and is counted in status_counts.
+    Runs whose tools reported an error while the run itself completed are counted separately."""
     rows = [r for r in rows if not r.get("_damaged")]
     n = len(rows)
     if n == 0:
         return {"runs": 0}
-    failed = [r for r in rows if r.get("status") != "ok"]
+    failed = [r for r in rows if r.get("status") in ("budget", "error")]   # a pause (interrupted) is not a failure
+    tool_error_runs = [r for r in rows if any(t.get("status") != "ok" for t in r.get("tool_runs", []))]
     latencies = [r.get("latency_s", 0.0) for r in rows]
     costs = [r.get("cost_usd", 0.0) for r in rows]
     tools: dict = {}
@@ -395,6 +398,7 @@ def summarise(rows: list[dict], top: int = 3) -> dict:
         "runs": n,
         "errors": len(failed),
         "error_rate": round(len(failed) / n, 3),
+        "runs_with_tool_errors": len(tool_error_runs),
         "status_counts": {s: sum(1 for r in rows if r.get("status") == s) for s in STATUSES if any(r.get("status") == s for r in rows)},
         "latency_p50_s": _percentile(latencies, 50),
         "latency_p95_s": _percentile(latencies, 95),
@@ -417,6 +421,9 @@ def summarise(rows: list[dict], top: int = 3) -> dict:
                       "events": [e for e in r.get("events", []) if e.get("event") not in ("retrieval",)][-5:],
                       "tool_errors": [t for t in r.get("tool_runs", []) if t.get("status") != "ok"]}
                      for r in failed],
+        "tool_failures": [{"run_id": r.get("run_id"), "input": r.get("input"), "route": r.get("route"),
+                           "tool_errors": [t for t in r.get("tool_runs", []) if t.get("status") != "ok"]}
+                          for r in tool_error_runs],
     }
 
 
@@ -424,7 +431,8 @@ def format_summary(s: dict) -> str:
     if s.get("runs", 0) == 0:
         return "no runs in the log"
     lines = [
-        f"runs: {s['runs']}   errors: {s['errors']} (error rate {s['error_rate']:.1%}; statuses {s['status_counts']})",
+        f"runs: {s['runs']}   errors: {s['errors']} (error rate {s['error_rate']:.1%}; statuses {s['status_counts']}; "
+        f"runs with a tool error: {s['runs_with_tool_errors']})",
         f"latency: p50 {s['latency_p50_s']:.2f}s   p95 {s['latency_p95_s']:.2f}s",
         f"cost: mean ${s['cost_mean_usd']:.5f}   total ${s['cost_total_usd']:.4f}   "
         f"tokens in/out {s['tokens_in_total']} / {s['tokens_out_total']}",
@@ -454,4 +462,10 @@ def format_summary(s: dict) -> str:
             lines.append(f"    tool {t['name']} ({t['status']}): {t.get('error')}")
         for e in f["events"]:
             lines.append(f"    event @{e.get('t')}s: {clip({k: v for k, v in e.items() if k != 't'}, 200)}")
+    lines.append(f"runs with a tool error (the run completed): {len(s['tool_failures'])}")
+    for f in s["tool_failures"]:
+        lines.append(f"  run {f['run_id']} route {f['route']}")
+        lines.append(f"    request: {clip(f['input'] or '', 160)}")
+        for t in f["tool_errors"]:
+            lines.append(f"    tool {t['name']} ({t['status']}): {t.get('error')}")
     return "\n".join(lines)

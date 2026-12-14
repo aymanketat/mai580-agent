@@ -65,3 +65,14 @@ tutorial's).
 
 Working tree on 2026-12-14 after the design review and before the experiment run: `pytest -m "not live"` → 210 passed (17 deselected); `pytest -m live` → 17 passed. After the adversarial review's fixes (eight regression tests added, one rewritten so its no-context half can fail): `pytest -m "not live"` → 218 passed; `pytest -m live` → 17 passed. The tutorial's live test failed 1 of 2 runs before the "never ask for confirmation" sentence was added to `AGENT_PROMPT` (the model asked in text instead of calling the tool) and passed 2 of 2 after it.
 
+## Stage 12 (monitoring)
+
+No earlier test changed. New: `tests/test_stage12.py` (emit() outside a run, the trace record of a
+wrapped loop with a tool event, model-call attribution to the node that made it through a fake chat
+model and through the callback handler directly, tool errors returned vs raised, the four statuses,
+a pause and its resume as two runs, key-shaped strings masked in the log, the project's step budget as
+the default, the deployed graph with the Stage 10/11 stubs, the summary numbers, the eval/summary.py
+command; 1 live test = the tutorial's `test_trace_written` with a use-case-B question).
+
+Working tree on 2026-12-14 before the experiment run: `pytest -m "not live"` → 232 passed (18
+deselected); `pytest -m live tests/test_stage12.py` → 1 passed.

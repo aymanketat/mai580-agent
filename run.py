@@ -272,8 +272,8 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
                     if reply is not None:
                         print("agent>", reply)
                 except Exception as exc2:                 # noqa: BLE001
-                    print(f"agent> the action may have run; the turn could not be finished now ({exc2}) "
-                          f"and will be finished at the next start of this thread")
+                    print(f"agent> the turn could not be finished now ({exc2}); it will be finished at the next "
+                          f"start of this thread (if an approved action ran, it is reported then)")
             continue
         if reply is None:                                 # `later`: quit with the approval pending
             break

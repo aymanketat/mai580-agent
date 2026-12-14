@@ -1,0 +1,79 @@
+{
+ "runs": [
+  {
+   "label": "run1",
+   "started": "2026-12-14T18:39:46+00:00",
+   "commit": "ac71386",
+   "requests": "eval\\stage10_requests.jsonl",
+   "n": 30,
+   "user": "stage12",
+   "env": {
+    "ARXIV_LIVE": null,
+    "S2_LIVE": null,
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "model": "gpt-4.1-mini",
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "log": "eval\\results\\stage12\\traces.jsonl"
+  },
+  {
+   "label": "failure_model",
+   "started": "2026-12-14T18:43:52+00:00",
+   "commit": "ac71386+dirty",
+   "requests": "eval/stage12_probe.jsonl",
+   "n": 1,
+   "user": "stage12",
+   "env": {
+    "ARXIV_LIVE": null,
+    "S2_LIVE": null,
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "model": "gpt-4.1-mini-does-not-exist",
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "log": "eval\\results\\stage12\\traces.jsonl"
+  },
+  {
+   "label": "failure_offline",
+   "started": "2026-12-14T18:44:46+00:00",
+   "commit": "ac71386+dirty",
+   "requests": "eval/stage12_probe.jsonl",
+   "n": 1,
+   "user": "stage12",
+   "env": {
+    "ARXIV_LIVE": null,
+    "S2_LIVE": "0",
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "model": "gpt-4.1-mini",
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "log": "eval\\results\\stage12\\traces.jsonl"
+  }
+ ]
+}

@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–11 are complete** (tags `stage-01`
-to `stage-11`). Stages 12–16 are not started: `app/guards.py`, `app/monitor.py` and
-`app/reflection.py` are empty placeholders for them.
+grown stage by stage following the course tutorial; **Stages 1–12 are complete** (tags `stage-01`
+to `stage-12`). Stages 13–16 are not started: `app/guards.py` and `app/reflection.py` are empty
+placeholders for them.
 
-## What is implemented (Stages 1–11)
+## What is implemented (Stages 1–12)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -22,9 +22,10 @@ to `stage-11`). Stages 12–16 are not started: `app/guards.py`, `app/monitor.py
 | 9 | `multi_step` → `plan_execute` (`planner → executor → replanner`) | plan-then-execute for long requests: the planner writes at most 5 steps, each step runs the Stage 5 loop on its own (3 tool rounds), the replanner lists uncovered parts and finishes or revises the plan; a provenance guard re-adds a skipped `format_citation` / `get_citation_count` / `check_citation` step; the planner graph runs inside one node on a fresh state per request |
 | 10 | `load_profile → classify_complexity → {direct_answer \| workflow \| agent} → remember` | a complexity router replaces the intent router: one structured-output call returns the intent (kept for the record) and a level — `simple` (one model call), `predictable` (Stage 8 retrieve → grounded answer), `complex` (the Stage 5 loop, six tools, five rounds; or the Stage 9 planner with `build_graph(complex_route="planner")`). Each architecture is a compiled subgraph over the one `State`; the loop runs inside a wrapper node with its own budget (`AGENT_LIMIT = 12`) so a budget stop never aborts the run. `build_version(name)` builds the experiment's systems (direct, workflow, agent, planner, hybrid) without memory nodes |
 | 11 | loop: `agent → approval → tools` | human oversight: three write tools (`save_to_library`, `remove_from_library`, `export_bibliography`; `list_library` reads) listed in `WRITE_TOOLS`; `route_after_agent` sends any batch with a write call to the `approval` node, which pauses the graph with `interrupt()` and resumes on `Command(resume={"action": approve \| reject \| edit})`; the loop inherits the main graph's checkpointer so a pending approval survives a restart; `run.py` shows the actions and takes approve / reject / edit / later |
+| 12 | same graph, every run traced | monitoring (`app/monitor.py`): `run_traced` streams a run (`stream_mode=["updates", "custom", "values"]`, subgraphs included) and appends one JSON line per run to the trace log — nodes in finishing order with their wall time, every model and tool call attributed to its node (a callback handler, so the classifier's and the extractor's structured-output calls count too), custom events (`emit()`: retrieval, approval requested / decided, Semantic Scholar retry, budget exhausted, classifier fallback, memory not updated), tokens, latency, cost at list prices, route, status `ok / interrupted / budget / error`, answer. `run.py` runs every turn, approval decision and cut-off continuation through it; `eval/summary.py` reads the log (runs, error rate, p50/p95 latency, mean cost, top tools, routes, wall time per node, the slowest node, the most expensive request, the failures); LangSmith tracing by environment variables |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
-`planning.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
+`planning.py`, `monitor.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
 (experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
 
@@ -56,6 +57,9 @@ python scripts/approval_experiment.py summarise eval/results/stage11            
 python scripts/stage11_router_check.py eval/stage11_requests.jsonl out.json                # Stage 11: router v4 vs v5 on the set
 python scripts/approval_restart_demo.py demo.db t1 ask "Save the LoRA paper to my library."   # Stage 11: pause ...
 python scripts/approval_restart_demo.py demo.db t1 approve                                 # ... and resume in a new process
+python eval/summary.py                                                                     # Stage 12: summary of eval/traces.jsonl (run.py's log)
+python scripts/trace_experiment.py --label run1                                            # Stage 12: 30 Stage 10 requests, traced -> eval/results/stage12/
+python eval/summary.py eval/results/stage12/traces.jsonl                                   # Stage 12: slowest node, dearest request, failures
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -84,6 +88,20 @@ as not done), `edit` (replace the arguments of each call as JSON, or `drop` a ca
 (quit with the approval pending: `python run.py <thread_id>` asks again, also after a restart,
 because the pause is saved in `memory.db`). The library is one file per installation, not per user
 (Stage 14). `scripts/inspect_graph.py` prints such requests and rejects them unless `--approve`.
+
+Stage 12: every turn of `run.py` (and every approval decision, and the continuation of a cut-off
+turn) is one line of the trace log, `eval/traces.jsonl` by default (`TRACE_LOG` moves it;
+gitignored). After each answer the loop prints one line with the run's latency, cost, outer nodes,
+tool-call count and run id, so a run can be found in the log. `python eval/summary.py` prints the
+summary; `--json` gives the numbers as JSON. A log line holds the request and the answer, the tool
+calls with their arguments, the node timings and the events; it never holds the API key (key-shaped
+strings are masked), the system prompts, the profile contents, the retrieved passages or more than
+300 characters of a tool result. Node wall time is measured from the stream: each node's time is the
+gap since the previous node finished, which is exact while nodes run one after another (this graph)
+and attributes a parallel tool batch to the `tools` node as a whole. The cost counts model tokens at
+the list prices in `app/monitor.py`; the embedding of a query (Stage 8, about 20 tokens at $0.02 per
+million) is not counted. LangSmith: with `LANGSMITH_TRACING=true` and an API key in `.env` every run
+also appears in the LangSmith project, with no code change.
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three
@@ -120,7 +138,9 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - Configuration (`.env`, see `.env.example`): `ARXIV_LIVE` (default off) lets `search_papers`,
   `get_paper`, `format_citation` and `check_citation` query arXiv for papers outside the catalogue;
   `S2_LIVE` (default **on**; set `0` to turn Semantic Scholar off), `S2_CACHE_TTL_HOURS`, and
-  `MAX_HISTORY_MESSAGES` (Stage 6 trimming window, default 20). With
+  `MAX_HISTORY_MESSAGES` (Stage 6 trimming window, default 20), `TRACE_LOG` (Stage 12 trace log,
+  default `eval/traces.jsonl`), `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT`
+  (Stage 12, optional). With
   `ARXIV_LIVE=0` and `S2_LIVE=0` the tools run entirely from `data/`. Model calls (`run.py`, the
   agent nodes, `live` tests) always need `OPENAI_API_KEY`.
 
@@ -135,6 +155,11 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
   tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
+- `notes/M3_detailed.md` — Milestone 3 report so far (Stages 11–12: what was built, tests,
+  experiment tables, reflections).
+- Stage 12 evidence: `eval/results/stage12/traces.jsonl` (the 30 Stage 10 requests through the
+  deployed graph, one trace per run; `meta.json` records the commit, the environment flags and the
+  prices of every run) and `eval/results/stage12/summary.txt` (the output of `eval/summary.py` on it).
 - Stage 10 evidence: `eval/stage10_requests.jsonl` (30 requests with verified expected facts),
   `eval/stage10_tuning_set.jsonl` and `eval/stage10_dev_boundary.jsonl` (classifier tuning and
   development sets), `eval/results/stage10/` (one raw run file per system, the first hybrid run kept as
@@ -148,6 +173,11 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 
 ## Known limitations
 
+- Trace timing (Stage 12) is taken from the order of the stream: a node's time is the gap since the
+  previous node finished, which is exact for this sequential graph but would mis-attribute time if
+  nodes ran in parallel; a parallel tool batch is one `tools` execution. Query embeddings are not
+  costed; cached-input tokens are charged at the full price. The runtime trace log holds requests,
+  answers and tool arguments in clear (keys masked), so it is as sensitive as `memory.db`.
 - `search_papers` is lexical and returns off-topic hits for conceptual queries; Stage 8's `search_abstracts` searches by meaning, but the agent prefers the lexical tool unless prompted (Stage 8 experiment).
 - The profile is extracted by the model on every turn from the student's own messages: it can
   still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),
