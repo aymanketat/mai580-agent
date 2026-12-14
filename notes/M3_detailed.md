@@ -804,7 +804,7 @@ of the agent the same way, on the same cases, with a judge whose agreement with 
   retrieved) and `refuse` (the right answer is "the collection does not cover that" or "I cannot do
   that"). Coverage: paper_lookup 9, other 9, citation 8, concept 8, literature_search 6,
   multi_step 4, action 4 (the three write tools plus `list_library`); six refusal cases (a paper
-  not in the catalogue, two topics the collection does not cover, an e-mail the agent cannot send,
+  not in the catalogue, two topics the collection does not cover, a supervisor's e-mail address the agent does not know,
   a PDF download the tools cannot do, a prediction nobody can make); every tool appears in at
   least one case. Two blind labellers reviewed every route and tool label and every reference was
   checked against the catalogue before the first run.
@@ -890,7 +890,7 @@ the finished case-runs; cost from the token counts at the `gpt-4.1-mini` prices 
 | version (commit) | route_ok | tools_ok | extra calls / case | correct (judge) | **success** | latency mean / p50 / p95 (s) | input tokens / case | cost / case | cost / repeat | budget stops |
 |---|---|---|---|---|---|---|---|---|---|---|
 | stage-03 (16f77b2) | 0.792 | 0.354 | 0.00 | 0.361 (0.354–0.375) | **0.292** | 4.07 / 4.0 / 7.1 | 277 | $0.0004 | $0.020 | 0 |
-| stage-05 (e996a70) | 0.792 | 0.799 (0.792–0.812) | 0.17 | 0.688 (0.667–0.708) | **0.646** (0.625–0.667) | 4.88 / 5.0 / 8.1 | 1 878 | $0.0009 | $0.043 | 0 |
+| stage-05 (e996a70) | 0.792 | 0.799 (0.792–0.813) | 0.17 | 0.688 (0.667–0.708) | **0.646** (0.625–0.667) | 4.88 / 5.0 / 8.1 | 1 878 | $0.0009 | $0.043 | 0 |
 | stage-10 (71309c4) | 0.896 | 0.840 (0.833–0.854) | 0.34 | 0.792 (0.771–0.813) | **0.715** (0.688–0.729) | 5.96 / 5.6 / 10.5 | 3 351 | $0.0013 | $0.065 | 3 |
 | current (4be697b) | 0.958 | 0.944 (0.917–0.958) | 0.25 | 0.882 (0.833–0.917) | **0.861** (0.813–0.896) | 8.43 / 6.1 / 15.8 | 4 756 | $0.0015 | $0.074 | 0 |
 
@@ -922,9 +922,10 @@ failures. Stage 5 brings paper lookups, citations and lexical searches (21, 23 a
 case-runs) but has no route for the eight multi-step and action cases, answers the two concept
 refusals it should decline (co07, co08, three repeats each) and cannot answer the count case
 offline. Stage 10 adds the RAG route (concept 24/24, both refusal topics declined), the planner
-(multi-step 9 correct, 5 with the right tools) and memory; it loses on literature search (10 → 9:
-topic searches go to the lexical tool and list its hits, or `search_abstracts` returns too few
-papers — the two causes separated in the development runs below), makes twice the extra calls (0.17
+(multi-step 9 correct, 5 with the right tools) and memory; it loses one literature-search case-run (10 → 9,
+ls04 in one repeat; its topic searches all go to the lexical tool and list its hits, the cause the
+first fix below addresses; the second cause, `search_abstracts` returning too few papers, appears in
+Stage 10's development run, not in the final run), makes twice the extra calls (0.17
 → 0.34 per case) and spends its budget on pl08 in every repeat. The current version adds the action
 route with approval (10 of 12 case-runs, against 0 for every earlier version), the two Stage 13
 fixes (literature search 9 → 12), paper lookups 20 → 23, and refusals 15 of 18 against 12. Its mean
@@ -953,18 +954,20 @@ rules are in `eval/failure_analysis.py`):
 | **failed case-runs (of 144)** | **105** | **57** | **42** | **20** |
 | misrouted case-runs, any outcome | 30 | 30 | 15 | 6 |
 
-Stage 3's failures are its design: *wrong tool* 59 is every case that needs a tool, answered with
-none (the eight citation cases, seven paper lookups, five searches and the library listing), *misroute*
-24 the eight cases outside its taxonomy, *trajectory only* 13 the lookups and the one library
-request it answered from memory, and *hallucination* 9 the two concept refusals it answered anyway
+Stage 3's failures are its design: *wrong tool* 59 is the cases that need a tool, answered with
+none (the eight citation cases less one repeat, six paper lookups, five searches and the library
+listing), *misroute* 24 is seven of the eight cases outside its taxonomy plus ls05 (sent to
+paper_lookup), *trajectory only* 13 is the two lookups and the one library request it answered from
+memory, ot02 routed to concept with a right answer, and one citation repeat the judge accepted, and
+*hallucination* 9 the two concept refusals it answered anyway
 and the section summary it invented (ot08). Stage 5: *misroute* 21 is seven of the eight cases
 outside its taxonomy (the eighth, lib02, was judged correct and is *trajectory only*: the version has
 no library and said it had saved the paper); *hallucination* 18 is co07 and co08 (the refusals
 answered), the three topic searches answered from lexical hits (ls03 ×3, ls04 ×2, ls06 ×3 — BERT as
 a vision transformer, CLIP and Llama 2 as RLHF papers), ot08 ×3 and ci07 once; *trajectory only* 12
 is co05, ls05, ot02 and lib02 in every repeat (right answers reached by a route or tool set other
-than the label's — co05 through `search_papers` and `format_citation`, ot02 with no tool where the
-label allows one); *gave up* 3 is pl07, the count it cannot fetch offline; *wrong tool* 3 is lib01,
+than the label's — co05 through `search_papers` and `format_citation`, ot02 routed to concept instead of
+other); *gave up* 3 is pl07, the count it cannot fetch offline; *wrong tool* 3 is lib01,
 the library listing answered "I don't have access to your personal library". Stage 10: *hallucination*
 15 is the three topic searches in every repeat (ls03, ls04, ls06 — the same lexical hits, and for
 ls02 in the development runs the four-passage search), ot08 ×3, ci05 ×2 (a correct BibTeX entry
@@ -973,7 +976,7 @@ pl06 once; *trajectory only* 12 is lib02 and lib03 in every repeat (a version wi
 answered "I have saved the paper … to your library", and the judge, reading the answer text only,
 accepted it — the clearest case for keeping `success` separate from `correct`), ms03 ×3, ms04 ×2 and
 ci07 once; *wrong tool* 6 is lib01 ×3, ms01 ×2 and ms04 ×1; *misroute* 6 is lib04 and lib05, which the
-five-intent router sends to paper_lookup; *gave up* 3 is pl08, six searches for a paper that is not
+five-intent router sends to other, citation or paper_lookup, with no tool called; *gave up* 3 is pl08, six searches for a paper that is not
 in the collection, then the budget.
 
 The current version's 20: *hallucination* 10 — ls03 ×3 (LLaMA and Llama 2 listed beside LoRA because
@@ -1056,7 +1059,7 @@ clean repeats" below is repeats 1 and 2 with that extra repeat):
 | extra calls | 0.14 | 0.19 | 0.19 | 0.17 |
 | correct (judge) | 0.882 (0.854–0.896) | 0.889 (0.875–0.896) | 0.910 (0.875–0.938) | 0.924 (0.917–0.938) |
 | **success** | **0.833** (0.833–0.833) | **0.847** (0.813–0.875) | **0.882** (0.854–0.896) | **0.889** (0.875–0.896) |
-| latency of finished runs, mean / p50 (s) | 6.13 / 5.9 | 7.42 / 6.6 | 84.8 / 5.5 | 5.93 / 5.4 |
+| latency of finished runs, mean / p50 (s) | 6.13 / 5.9 | 7.41 / 6.5 | 84.8 / 5.5 | 5.93 / 5.4 |
 | input tokens per case | 4 274 | 4 556 | 4 560 | 4 599 |
 | cost per case | $0.0015 | $0.0016 | $0.0015 | $0.0015 |
 | literature_search correct (of 18) | 8 | 11 | 14 | 13 |
@@ -1090,17 +1093,17 @@ forbids; the judge checked that a reference was present and not its format. The 
 therefore told, for the final run, that a quoted tool string such as a citation in a named style
 must appear as such. Checking the failed and the borderline case-runs of the development runs
 found six more judge errors: lenient on ms01 (a second repeat) and on ms04 twice (the other
-Radford paper, returned by the search, declared not to exist); strict on lib05 three times (the
-entry count stated and the verdict asking for the papers to be named, which the reference does
-not). So in the 144 + 144 + 192 case-runs of the development runs the judge is known to be wrong
-seven times, four lenient and three strict, and the rest of its verdicts were not checked one by
+Radford paper, returned by the search, declared not to exist); strict on lib05 five times (the
+entry count stated, and the verdict asking for the papers to be named or the BibTeX text reported,
+which the reference does not). So in the 144 + 144 + 192 case-runs of the development runs the
+judge is known to be wrong nine times, four lenient and five strict, and the rest of its verdicts were not checked one by
 one.
 
 **Limitations.** The references were written by Claude from the catalogue and the tool output and
 checked by Claude graders, not by the student; the hand grading reported here is a stand-in. The
 judge is the same model family as the agent and reads the answer text only, so a right answer
 from memory is judged correct and only `success` separates it from a tool-backed one; its known
-error rate (seven in 480 case-runs checked loosely) is of the same order as the differences
+error rate (nine in 480 case-runs checked loosely) is of the same order as the differences
 between neighbouring versions. `route_ok` for the Stage 3 and Stage 5 versions is bounded by their
 five-intent taxonomy. `tools_ok` depends on the tool labels, which encode assumptions — the
 `check_citation` correction (accepted as a title resolver after the first run), the optional
@@ -1108,9 +1111,18 @@ tools on the boundary cases and `min_calls` were all added after a run showed th
 than the agent's legitimate behaviour, and the development runs were re-scored accordingly. The
 comparison measures the four versions as built (different prompts, tools, budgets and routes), not
 one change at a time. Three repeats bound the spread; they do not make a one-case difference
-significant. Semantic Scholar was offline for every run, so the one count case is answered from
-the cache the references quote. The retrieval-miss rule reads tool results cut at 500 characters,
+significant. Semantic Scholar was offline for every run, so the four cases that need a citation count
+(pl07, ms01, ms02, ms03) are answered from the cache the references quote. The retrieval-miss rule reads tool results cut at 500 characters,
 so it also counts an id the answer cites as retrieved.
+
+**Correction record.** The `stage-13` tag (6db688c) was made before the numbers audit of the
+section above had been applied; the tag's copy of this section has the pre-audit figures. The
+audit (five auditors, five verifiers, 14 confirmed mismatches, none refuted) corrected on `main`:
+the Stage 3 category make-up (six paper lookups, ls05 and ot02 named), the Stage 10 misroute
+targets, the Stage 10 literature-search cause in the final run (lexical only), the lib05 judge
+errors (five strict, nine known in all), the after-fix-1 pooled p50 (6.5 s), the whole-table
+movement of the first fix (nine case-runs gained, seven lost), the refusal case ot07, the four
+count cases, which fix has a test, and one rounding tie. No result file changed.
 
 ### Reflection (Stage 13)
 
@@ -1144,7 +1156,7 @@ and mark the noise floor rather than an effect: `tools_ok` on ms02 went 3 → 2 
 `search_papers` and took the ids from the request in two repeats; one repeat ended in a connection
 error), and lib05 went 0 → 0 → 1 as the judge accepted once what it had rejected before. A fix is
 judged on the whole table, not on the category it was aimed at: the first fix alone would have
-been reported as "+1 case-run" when it was "+6 and −3".
+been reported as "two case-runs fewer failures" when it was nine case-runs gained and seven lost.
 
 *Why run each version three times?* Because the same code at temperature 0 does not give the same
 run. In the first run, ls01 was right in two repeats of three, ms03 in two, ms01 called
