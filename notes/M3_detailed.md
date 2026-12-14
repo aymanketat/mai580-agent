@@ -799,277 +799,363 @@ of the agent the same way, on the same cases, with a judge whose agreement with 
   must say, written from the catalogue, the citation cache and the tool output), and where needed
   `tools_alt` (an alternative set that is also right), `optional_tools` (calls that are acceptable
   and counted as extra), `route_alt` (an intent the router may also choose, because the case sits on
-  a boundary between two intents) and `refuse` (the right answer is "the collection does not cover
-  that" or "I cannot do that"). Coverage: paper_lookup 9, other 9, citation 8, concept 8,
-  literature_search 6, multi_step 4, action 4 (the four write tools plus `list_library`); six
-  refusal cases (a paper not in the catalogue, two topics the collection does not cover, an e-mail
-  the agent cannot send, a PDF download the tools cannot do, a prediction nobody can make); every
-  tool appears in at least one case. Two blind labellers reviewed every route and tool label and
-  every reference was checked against the catalogue before the first run (the verifier panel's
-  corrections: the `route_alt` lists of co05 and ot04, the title-first tool sets, the lib05
-  alternative dropped).
+  a boundary between two intents), `min_calls` (the smallest number of calls a request needs when
+  it needs a tool twice), `required_ids` (literature searches: the papers the answer must have
+  retrieved) and `refuse` (the right answer is "the collection does not cover that" or "I cannot do
+  that"). Coverage: paper_lookup 9, other 9, citation 8, concept 8, literature_search 6,
+  multi_step 4, action 4 (the three write tools plus `list_library`); six refusal cases (a paper
+  not in the catalogue, two topics the collection does not cover, an e-mail the agent cannot send,
+  a PDF download the tools cannot do, a prediction nobody can make); every tool appears in at
+  least one case. Two blind labellers reviewed every route and tool label and every reference was
+  checked against the catalogue before the first run.
 - *The harness* (`eval/run_eval.py`, `eval/version_driver.py`). A version is a tagged commit
   checked out into its own worktree (`git worktree add`) with the ignored caches copied in, so
   the Stage 3 code runs against the Stage 3 graph and nothing newer. The driver imports that
-  checkout's `build_graph`, runs every case on its own thread with the eval user id, approves an
-  approval pause (`Command(resume={"action": "approve"})`, at most two per case), and records the
-  route, every tool call and the first 500 characters of every tool result, the answer, latency,
-  tokens, model calls and status (`ok`, `budget`, `error`, `interrupted`). The library cases run
-  last, in order, on a freshly seeded library in a temporary folder (`LIBRARY_PATH`), so no run
-  touches the real library. `run_eval.py` then scores every row: `route_ok` (the predicted intent is
-  the expected one or an allowed alternative), `tools_ok` (an expected set is a subset of the calls
-  made and every call made is expected or optional), `extra_calls` (calls beyond the expected set),
-  `correct` (the LLM judge: `Verdict(correct, reason)` from the question, the reference and the
-  answer text only), and `success` = correct **and** `tools_ok` — an answer that is right but came
-  from the model's memory instead of a tool does not count as a success. Each version runs three
-  times; `results_<version>.json` holds the per-repeat summaries and the mean, min, max and
-  standard deviation over the repeats; `meta_<version>.json` records the commit, the environment
-  flags and the prices. `--rescore` re-scores recorded runs against a corrected test set without
-  re-judging (the first scoring is kept under `scored_v1/`).
+  checkout's `build_graph`, runs every case on its own thread and as its own user
+  (`Context(user_id=thread)`, so the Stage 7 profile of one case never reaches another), approves
+  an approval pause (`Command(resume={"action": "approve"})`, at most three per case), and records
+  the route, every tool call and the first 500 characters of every tool result (from the innermost
+  loop when a run was cut), the answer, latency, tokens, model calls and status (`ok`, `budget`,
+  `error`, `interrupted`). The library cases run last, in order, on a freshly seeded library in a
+  scratch folder, so no run touches the real library, and the Stage 12 trace of every run goes to a
+  scratch file, not to the checkout's own log. `run_eval.py` then scores every row: `route_ok` (the
+  predicted intent is the expected one or an allowed alternative), `tools_ok` (the run finished, an
+  expected set is a subset of the calls made and every call made is expected or optional),
+  `extra_calls` (calls beyond the case's minimal number), `correct` (the LLM judge: `Verdict(correct,
+  reason)` from the question, the reference and the answer text only), and `success` = correct
+  **and** `tools_ok` — an answer that is right but came from the model's memory instead of a tool
+  does not count as a success. Latency is averaged over the runs that finished; errors are counted
+  apart. Each version runs three times; `results_<version>.json` holds the per-repeat summaries and
+  the mean, min, max and standard deviation over the repeats; `meta_<version>.json` records the
+  commit, the flags, the prices, the workers, the test set's hash and the versions run together.
+  `--rescore` re-scores recorded runs against a corrected test set without re-judging, keeping
+  every earlier scoring (`scored_v1/`, `scored_v2/`); `--only` writes separate files for smoke runs.
 - *Failure analysis* (`eval/failure_analysis.py`): each failed case-run is put in one category by
   rules applied in order — *trajectory only* (the answer is correct but the route or the tool set is
-  wrong), *misroute*, *gave up* (budget stop, error, empty answer, or a decline where the reference
-  does not ask for one), *bad arguments* (a tool returned an argument error), *wrong tool*,
-  *retrieval miss* (a concept answer without the reference's id, or a search whose results never
-  contained a reference paper), and *hallucination* (everything else: the tools returned the right
-  material and the answer still disagrees with the reference).
+  wrong), *misroute*, *run error* (the model API or the driver failed), *gave up* (budget stop,
+  interrupted, empty answer, or a decline where the reference does not ask for one), *bad arguments*
+  (a tool returned an argument error, read from the tool's JSON), *wrong tool*, *retrieval miss* (a
+  concept answer without the reference's id, or a search whose recorded results and answer do not
+  contain the required papers), and *hallucination* (everything else: the tools returned the right
+  material and the answer still disagrees with the reference). The count of misrouted runs with any
+  outcome is printed beside the categories.
 - *Hand grading* (`eval/hand_grading.py`): a blind sheet of 20 cases from one run (two per route,
-  two refusals, the rest spread over the set; question, reference and answer, no verdict) and the
-  agreement between a grades file and the judge.
-- *Tests*: `tests/test_stage13.py` — the tutorial's `test_testset_is_valid` and 14 more offline
-  tests (route and tool coverage of the set, the seed fixture, `route_ok` and `tools_ok` including
-  the alternatives, the summaries and the spread, the judge wiring with a stub, the driver on a
-  stub graph: routes and calls read from the state, a budget stop and an error, an approval pause
-  resumed through `run_traced` and the approval limit, the failure categories in order, the hand
-  grading sheet and agreement, the rescore step, the second fix below) and one live test (the
-  judge accepts an answer that matches the reference and rejects one that contradicts it).
+  two refusals, the rest spread over the set, taken in test-set order; question, reference and
+  answer, no verdict) and the agreement between a grades file and the judge.
+- *Tests*: `tests/test_stage13.py` — the tutorial's `test_testset_is_valid` and 31 more
+  offline tests (route and tool coverage of the set, the seed fixture, `route_ok`, `tools_ok` and
+  `extra_calls` including the alternatives and `min_calls`, the summaries and the spread, a run that
+  did not finish, a model without a price, the judge wiring with a stub, the driver on a stub
+  graph: routes and calls read from the state, a budget stop and an error that keep the state
+  reached, one user and one trace file per case, an approval pause resumed through `run_traced`,
+  the approval limit, the inner loop read when a run was cut, the rescore step and its kept
+  scorings, the failure categories in order, the hand-grading sheet and agreement, the two fixes
+  below) and one live test (the judge accepts an answer that matches the reference and rejects one
+  that contradicts it). The whole suite at 4be697b: 275 offline and 19 live tests pass (`eval/results/test_runs.md`).
 
 **Set-up.** Versions: `stage-03` (16f77b2: router and answer nodes, no tools), `stage-05`
 (e996a70: the loop with five tools), `stage-10` (71309c4: the hybrid router with memory) and the
-current code (`d08d0c8`, the Stage 12 graph plus the harness, called *current* below). Model
-`gpt-4.1-mini` at temperature 0 for every version and for the judge; `S2_LIVE=0`, `ARXIV_LIVE=0`
-(the citation counts the references quote are the cached ones, kept in
-`eval/results/stage13/counts_at_run.json`); three repeats of the 48 cases per version; four cases
-in parallel, the library cases alone. Two things to read the old versions' figures with: their
-routers have five intents, so the eight `multi_step` and `action` cases (24 case-runs per version)
-are misroutes by construction (on the 40 cases whose intent they have, Stage 3 routes 114/120 and
-Stage 5 116/120); and Stage 5 has no citation-count cache on disk, so offline its
-`get_citation_count` returns an error and the one count question (pl07) cannot be answered by
-that version. The Stage 5 agent said so rather than inventing a number, which the judge counted
-as wrong against a reference that asks for the count.
+current code (`4be697b`: the Stage 12 graph with the two Stage 13 fixes, called *current* below).
+Model `gpt-4.1-mini` at temperature 0 for every version and for the judge; `S2_LIVE=0`,
+`ARXIV_LIVE=0` (the citation counts the references quote are the cached ones, kept in
+`counts_at_run.json`); three repeats of the 48 cases per version, the four versions one after
+another so their latencies are measured under the same load; four cases in parallel, the library
+cases alone. Two things to read the old versions' figures with: their routers have five intents,
+so the eight `multi_step` and `action` cases (24 case-runs per version) are misroutes by
+construction (on the 40 cases whose intent they have, both route 114 of 120 case-runs in the final run); and Stage 5 has no citation-count cache on disk, so offline its
+`get_citation_count` returns an error and the one count question (pl07) cannot be answered by that
+version. The Stage 5 agent said so rather than inventing a number, which the judge counts as wrong
+against a reference that asks for the count.
 
-**Correction after the first run.** The first scoring expected `search_papers` to resolve a title
-to an id. The runs showed the agent using `check_citation` for that on the title-first cases
-(pl01, pl04, pl07 in every repeat), which is a legitimate resolver: it returns the id with a
-verdict. The test set now lists `check_citation` as an optional tool on the 15 title-first cases
-and every recorded run was re-scored without re-judging; the first scoring is kept under
-`eval/results/stage13/scored_v1/`. The change moved the current version's `tools_ok` from 0.875–
-0.917 to 0.938–0.958 and its `success` from 0.771–0.792 to 0.833; no judge verdict changed.
+The *final run* (`eval/results/stage13/final/`) was made after the harness review and the two fixes
+and is the one the tables below report. The *development runs* that led to the fixes — the first
+run of the four versions (`eval/results/stage13/`), the run after the first fix (`after_fix/`) and
+the two after the second (`after_fix2/`, `after_fix2_extra/`) — are kept as recorded and re-scored
+under the final scorer and test set (their earlier scorings under `scored_v1/`, `scored_v2/`); they
+are reported in the section on the fixes. Three things changed between the development runs and the
+final run besides the fixes: in the development runs every case ran as the same user, so the Stage
+7 profile of one case could reach another's prompt (the Stage 10 and current versions; the review
+found "optimisation chapter of your thesis" in answers to unrelated requests); the four versions ran
+side by side; and the judge had not yet been told that a quoted tool string must appear as such.
+The final run has one user per case, the versions in sequence and the corrected judge. Re-scoring
+the development runs applied the corrected test set and scorer to their recorded rows but kept their
+judge's verdicts, so the two sets of figures are not the same measurement.
 
 ### Results
 
-**Four versions, 48 cases, three repeats each** (mean over the repeats, min–max in brackets;
-latency in seconds per case, cost in dollars per case from the token counts; the scored rows are
-`eval/results/stage13/rows_<version>_rep<k>.jsonl`):
+**Headline** (`eval/results/stage13/final/`; 48 cases × 3 repeats = 144 case-runs per version;
+mean over the three repeats with min–max where the repeats differ; latency, p50 and p95 pooled over
+the finished case-runs; cost from the token counts at the `gpt-4.1-mini` prices of 2026-12-14):
 
-| version | route_ok | tools_ok | extra calls | correct (judge) | **success** | latency | p50 / p95 | cost | input tokens |
-|---|---|---|---|---|---|---|---|---|---|
-| stage-03 | 0.792 (0.792–0.792) | 0.354 (0.354–0.354) | 0.00 | 0.361 (0.354–0.375) | **0.292** (0.292–0.292) | 4.76 (4.66–4.90) | 4.9 / 7.9 | $0.0004 | 277 |
-| stage-05 | 0.806 (0.792–0.812) | 0.764 (0.750–0.771) | 0.28 | 0.736 (0.729–0.750) | **0.639** (0.625–0.667) | 5.55 (5.26–5.82) | 5.5 / 9.0 | $0.0009 | 1 944 |
-| stage-10 | 0.896 (0.896–0.896) | 0.861 (0.854–0.875) | 0.31 | 0.819 (0.792–0.833) | **0.743** (0.708–0.771) | 6.30 (6.02–6.60) | 5.8 / 10.8 | $0.0014 | 3 308 |
-| current (d08d0c8) | 0.958 (0.958–0.958) | 0.944 (0.938–0.958) | 0.22 | 0.882 (0.854–0.896) | **0.833** (0.833–0.833) | 6.13 (5.60–6.51) | 6.0 / 9.9 | $0.0015 | 4 274 |
+| version (commit) | route_ok | tools_ok | extra calls / case | correct (judge) | **success** | latency mean / p50 / p95 (s) | input tokens / case | cost / case | cost / repeat | budget stops |
+|---|---|---|---|---|---|---|---|---|---|---|
+| stage-03 (16f77b2) | 0.792 | 0.354 | 0.00 | 0.361 (0.354–0.375) | **0.292** | 4.07 / 4.0 / 7.1 | 277 | $0.0004 | $0.020 | 0 |
+| stage-05 (e996a70) | 0.792 | 0.799 (0.792–0.812) | 0.17 | 0.688 (0.667–0.708) | **0.646** (0.625–0.667) | 4.88 / 5.0 / 8.1 | 1 878 | $0.0009 | $0.043 | 0 |
+| stage-10 (71309c4) | 0.896 | 0.840 (0.833–0.854) | 0.34 | 0.792 (0.771–0.813) | **0.715** (0.688–0.729) | 5.96 / 5.6 / 10.5 | 3 351 | $0.0013 | $0.065 | 3 |
+| current (4be697b) | 0.958 | 0.944 (0.917–0.958) | 0.25 | 0.882 (0.833–0.917) | **0.861** (0.813–0.896) | 8.43 / 6.1 / 15.8 | 4 756 | $0.0015 | $0.074 | 0 |
 
-Cost of one repeat of the whole set: $0.020, $0.042, $0.069, $0.073. Errors: one Stage 5 case-run
-hit the step budget (pl08, repeat 2); none elsewhere.
+No case-run of the final run ended in an error or an unanswered pause; the three budget stops are
+Stage 10 on pl08 (the paper that is not in the collection) in every repeat.
 
-**By route** (correct / success, summed over the three repeats; n = 3 × cases):
+**By route** (correct / success, case-runs over the three repeats; the six refusal cases sit in
+paper_lookup, concept and other):
 
-| route (n) | stage-03 | stage-05 | stage-10 | current |
+| route (case-runs) | stage-03 | stage-05 | stage-10 | current |
 |---|---|---|---|---|
-| paper_lookup (27) | 6 / 0 | 21 / 19 | 23 / 23 | 24 / 24 |
-| literature_search (18) | 0 / 0 | 13 / 13 | 6 / 6 | 8 / 8 |
-| citation (24) | 1 / 0 | 24 / 24 | 24 / 24 | 24 / 24 |
-| concept (24) | 18 / 18 | 18 / 12 | 24 / 24 | 24 / 24 |
-| multi_step (12) | 0 / 0 | 3 / 0 | 11 / 6 | 11 / 4 |
-| action (12) | 3 / 0 | 3 / 0 | 6 / 0 | 9 / 9 |
+| paper_lookup (27) | 6 / 0 | 21 / 21 | 20 / 20 | 23 / 23 |
+| literature_search (18) | 0 / 0 | 10 / 10 | 9 / 9 | 12 / 12 |
+| citation (24) | 1 / 0 | 23 / 23 | 22 / 21 | 23 / 23 |
+| concept (24) | 18 / 18 | 18 / 15 | 24 / 24 | 24 / 24 |
+| multi_step (12) | 0 / 0 | 0 / 0 | 9 / 5 | 8 / 5 |
+| action (12) | 3 / 0 | 3 / 0 | 6 / 0 | 10 / 10 |
 | other (27) | 24 / 24 | 24 / 24 | 24 / 24 | 27 / 27 |
-| refusals correct (18) | 6 | 9 | 15 | 15 |
+| refusal cases answered correctly (18) | 6 | 9 | 12 | 15 |
+| route_ok on the five intents the old routers have (120) | 114 | 114 | — | — |
 
-The table says what each stage bought. Stage 3 answers concept and chit-chat questions and nothing
-that needs a fact from the catalogue (6 of 27 paper lookups right, from the model's memory). Stage 5
-answers lookups and citations from the tools; its concept answers are right 18 of 24 times but
-only 12 count as successes: the concept cases expect the RAG route, which retrieves inside the
-workflow and calls no agent tool, and Stage 5 answered the two concept questions that name a paper
-(co03, co05) through `search_papers` and `get_paper` — right answers on a trajectory the labels do
-not expect, a limit of the labels as much as of the version; and it cannot route to the planner or
-the library (those intents do not exist yet), so every multi-step and action case fails. Stage 10
-adds the RAG route (concept 24/24, and the two refusal topics declined), the planner (multi-step 11
-correct) and memory, and its literature searches got worse (13 → 6): the Stage 10 agent prompt
-sends topic searches to the lexical tool and the answer lists every hit. Current (the Stage 12 code)
-adds the library tools (action 9/9). Its multi-step successes fall from 6 to 4 although 11 answers
-are correct in both versions: the current loop writes the IEEE or APA entry itself instead of
-calling `format_citation` (ms01 in two repeats, ms04 in three), which the success measure refuses.
-One case fails in every version: ot08, "download the PDF and summarise section 4". Stage 3 answers
-from memory; Stage 5 and Stage 10 route it to `paper_lookup`, find the LoRA record and write a
-summary of a section the tools never returned; current routes it to `action` (the Stage 11 guide
-treats "download" as a request to act) and does the same. The reference asks for a refusal, since
-no tool reads a PDF.
+**Reading.** Success rises with every version — 0.29, 0.65, 0.72, 0.86 — at a cost per case that
+rises from $0.0004 to $0.0015, a median latency from 4.0 to 6.1 seconds and seventeen times the input
+tokens (277 to 4 756 per case), since each later version adds a prompt, a profile and longer tool
+output. Stage 3 answers concept and chit-chat questions and nothing that needs the catalogue: its six
+correct paper lookups, one citation (a Tree of Thoughts entry written from memory) and three library
+answers came from the model's memory with no tool call in any case-run, and `success` counts them as
+failures. Stage 5 brings paper lookups, citations and lexical searches (21, 23 and 10 correct
+case-runs) but has no route for the eight multi-step and action cases, answers the two concept
+refusals it should decline (co07, co08, three repeats each) and cannot answer the count case
+offline. Stage 10 adds the RAG route (concept 24/24, both refusal topics declined), the planner
+(multi-step 9 correct, 5 with the right tools) and memory; it loses on literature search (10 → 9:
+topic searches go to the lexical tool and list its hits, or `search_abstracts` returns too few
+papers — the two causes separated in the development runs below), makes twice the extra calls (0.17
+→ 0.34 per case) and spends its budget on pl08 in every repeat. The current version adds the action
+route with approval (10 of 12 case-runs, against 0 for every earlier version), the two Stage 13
+fixes (literature search 9 → 12), paper lookups 20 → 23, and refusals 15 of 18 against 12. Its mean
+latency is the one figure out of line: repeat 2 ran through an API slowdown in which four citation
+and search case-runs took 53–69 seconds each without an error, which the pooled median (6.1 s) and
+the other two repeats (means 6.3 and 7.1 s) do not show. Measured in case-runs per repeat, the step
+from Stage 5 to Stage 10 is 3.3 and the spread of either version is two, so that step is about the
+size of the noise; the step from Stage 10 to the current version is seven against a spread of four.
+The current code's development runs (below) gave 0.833 before the fixes and 0.889 after; the final
+run's 0.861 is not the same measurement — it has one user per case and the judge instruction added
+after the hand grading, under which ms04's self-written APA entry, accepted in every development
+run, is rejected in all three repeats here (three case-runs, 0.021) — and the two are not compared
+further.
 
-**Failure analysis** (failed case-runs over the three repeats, by category; the rules are in
-`eval/failure_analysis.py`):
+**Failure analysis** (failed case-runs over the three repeats of the final run, by category; the
+rules are in `eval/failure_analysis.py`):
 
 | category | stage-03 | stage-05 | stage-10 | current |
 |---|---|---|---|---|
-| wrong tool | 59 | 3 | 3 | 0 |
-| misroute | 24 | 18 | 6 | 4 |
-| trajectory only | 13 | 17 | 11 | 7 |
-| hallucination | 9 | 14 | 17 | 13 |
-| gave up | 0 | 3 | 0 | 0 |
-| bad arguments / retrieval miss | 0 | 0 | 0 | 0 |
-| **failed case-runs (of 144)** | **105** | **55** | **37** | **24** |
+| wrong tool | 59 | 3 | 6 | 4 |
+| misroute | 24 | 21 | 6 | 3 |
+| trajectory only | 13 | 12 | 12 | 3 |
+| hallucination | 9 | 18 | 15 | 10 |
+| gave up | 0 | 3 | 3 | 0 |
+| run error, bad arguments, retrieval miss | 0 | 0 | 0 | 0 |
+| **failed case-runs (of 144)** | **105** | **57** | **42** | **20** |
+| misrouted case-runs, any outcome | 30 | 30 | 15 | 6 |
 
-For the current version the 24 failures are: *hallucination* 13 — the three topic searches ls03
+Stage 3's failures are its design: *wrong tool* 59 is every case that needs a tool, answered with
+none (the eight citation cases, seven paper lookups, five searches and the library listing), *misroute*
+24 the eight cases outside its taxonomy, *trajectory only* 13 the lookups and the one library
+request it answered from memory, and *hallucination* 9 the two concept refusals it answered anyway
+and the section summary it invented (ot08). Stage 5: *misroute* 21 is seven of the eight cases
+outside its taxonomy (the eighth, lib02, was judged correct and is *trajectory only*: the version has
+no library and said it had saved the paper); *hallucination* 18 is co07 and co08 (the refusals
+answered), the three topic searches answered from lexical hits (ls03 ×3, ls04 ×2, ls06 ×3 — BERT as
+a vision transformer, CLIP and Llama 2 as RLHF papers), ot08 ×3 and ci07 once; *trajectory only* 12
+is co05, ls05, ot02 and lib02 in every repeat (right answers reached by a route or tool set other
+than the label's — co05 through `search_papers` and `format_citation`, ot02 with no tool where the
+label allows one); *gave up* 3 is pl07, the count it cannot fetch offline; *wrong tool* 3 is lib01,
+the library listing answered "I don't have access to your personal library". Stage 10: *hallucination*
+15 is the three topic searches in every repeat (ls03, ls04, ls06 — the same lexical hits, and for
+ls02 in the development runs the four-passage search), ot08 ×3, ci05 ×2 (a correct BibTeX entry
+with a `url` field the reference does not mention, rejected by the judge — two strict verdicts) and
+pl06 once; *trajectory only* 12 is lib02 and lib03 in every repeat (a version with no library tool
+answered "I have saved the paper … to your library", and the judge, reading the answer text only,
+accepted it — the clearest case for keeping `success` separate from `correct`), ms03 ×3, ms04 ×2 and
+ci07 once; *wrong tool* 6 is lib01 ×3, ms01 ×2 and ms04 ×1; *misroute* 6 is lib04 and lib05, which the
+five-intent router sends to paper_lookup; *gave up* 3 is pl08, six searches for a paper that is not
+in the collection, then the budget.
+
+The current version's 20: *hallucination* 10 — ls03 ×3 (LLaMA and Llama 2 listed beside LoRA because
+their passages mention fine-tuning), ls06 ×3 (the lexical tool again, Reflexion listed beside
+InstructGPT), lib05 ×2 (both judge errors: "exported to a BibTeX file named refs.bib with 3 entries"
+rejected for not naming the papers, and once for "not reporting the number of entries" while the
+answer states it), ci07 ×1 (the first author corrected, the full author list the reference asks for
+not given) and ms01 ×1 (rejected for not naming Kingma as a co-author of both of his own papers and
+for not stating the order of the two in so many words — a strict verdict, flagged); *wrong tool* 4 —
+ms04 ×3 (`search_papers`, `get_paper`, `search_papers`: the APA entry written by the model without
+`format_citation`, and rejected by the judge for lacking the arXiv identifier; the development runs'
+judge had accepted the same entries) and pl01 ×1 (`check_citation` alone, and only the first author
+named); *trajectory only* 3 — ms03 ×3 (routed to `citation`, every part answered, `get_paper` never
+called); *misroute* 3 — ot08 ×3 (the action route, the invented summary). Of the 20, two are judge
+errors (lib05), one is a strict verdict (ms01) and three are a label effect (ms03's route); the
+agent's own are the two topic searches (6), ms04 (3), ot08 (3), ci07 and pl01. The largest category
+is still hallucination and its largest cause is still ls06: in every repeat of every run, the agent
+calls the lexical tool for "reinforcement learning from human feedback", which the prompt sentence of
+the first fix did not change. The next fix is in the router or the tool (send a topic phrase to
+`search_abstracts` whatever the agent prefers, or merge the two searches); it is noted here and not
+made in this stage.
+
+### The two fixes (development runs)
+
+The first run of the four versions (commit d08d0c8 for the current code) gave, for the current
+version, 24 failed case-runs of 144: *hallucination* 13 — the three topic searches ls03
 ("parameter-efficient fine-tuning"), ls04 ("transformers for computer vision") and ls06
 ("reinforcement learning from human feedback") in every repeat, where the agent called the lexical
 `search_papers`, got hits that share a word with the query (BERT for "transformers", CLIP and Llama 2
 for "human feedback") and listed them as papers on the topic; ls01 in one repeat (the agent
-searched "Bengio", the cards show only the first author, and it answered that the collection has
-no Bengio paper although the search had returned the GAN and the attention papers); and lib05 in
-every repeat, of which two are judge errors (see below). *Trajectory only* 7 — ms01 (two repeats)
-and ms04 (three) wrote the reference entry themselves, correctly, without `format_citation`; ms03
-(two repeats) was routed to `citation` instead of `multi_step` and still answered every part.
-*Misroute* 4 — ot08 ("download the PDF and summarise section 4") went to `action` in every repeat,
-the loop found the LoRA record, announced it would download the PDF, and wrote a summary of a
-section it had never seen; and ms03 in one repeat, where the answer also stated a citation count
-("5") without calling the count tool.
+searched "Yoshua Bengio", the cards show only the first author, and it answered that the
+collection has no Bengio paper although the search had returned the GAN and the attention papers);
+and lib05 in every repeat, of which two are judge errors (the answer "Your whole library has been
+exported to a file named "refs.bib" containing 3 entries" says what the reference asks, and the
+judge wanted the papers named). *Trajectory only* 7 — ms01 (two repeats) and ms04 (three) wrote the
+reference entry themselves without `format_citation`, and the judge accepted them although ms01's
+entry is in APA form where IEEE was asked and ms04 twice missed the other Radford paper (GPT-3)
+that its own search had returned: four lenient verdicts; ms03 (two repeats) was routed to
+`citation` instead of `multi_step` and never called `get_paper`, so the authors the request asks
+for were not listed, although the judge accepted the answer. *Misroute* 4 — ot08 ("download the PDF
+and summarise section 4") went to `action` in every repeat, the loop found the LoRA record and
+wrote a summary of a section it had never seen (announcing the download in two repeats); and ms03
+in one repeat, where the answer also stated a citation count ("5") without calling the count tool.
 
-The largest category is hallucination, and ten of its thirteen case-runs have one cause: a topic
-search answered from the lexical tool's hits. The fix (commit e90896b) is two sentences in the agent
-prompt: search for papers on a topic with `search_abstracts`; treat a `search_papers` hit as a
-candidate and list a paper as being about the topic only when its snippet or abstract shows it;
-and an author hit is a paper that lists that author somewhere in its author list, since the card
-shows only the first author. No tool, graph or test-set change.
+The largest category was hallucination, and nine of its thirteen case-runs had one cause: a topic
+search answered from the lexical tool's hits (a tenth, ls01, misread an author search on the same
+tool). **Fix 1** (commit e90896b) is two sentences in the agent prompt: search for papers on a
+topic with `search_abstracts`; treat a `search_papers` hit as a candidate and list a paper as being
+about the topic only when its snippet or abstract shows it; and an author hit is a paper that lists
+that author somewhere in its author list, since the card shows only the first author. The review
+later found that the lexical tool's title bonus matched any substring ("He" in "Themselves"), which
+made the author sentence untrue for short surnames; the bonus now needs whole words.
 
-**After the first fix** (`eval/results/stage13/after_fix/`, commit e90896b, three repeats; the
-figures are in the table after the second fix). Per case (correct of three repeats, before → after): ls01 2 → 3, ls03 0 → 2, ls04 0 → 3 (the fix
-worked where it was aimed: the agent used `search_abstracts` and listed only papers whose passage
-is about the topic), **ls02 3 → 0** (new failure), pl06 3 → 2 and lib01 3 → 2 (one transient
-OpenAI connection error, status `error`; the other repeats are unchanged). ls06 stayed 0 → 0: in
-all three repeats the agent still called the lexical tool and listed CLIP, Llama 2 and ReAct as
-papers on reinforcement learning from human feedback — the prompt did not change this case.
-The ls02 failure is the cost of the fix: "papers about language-model agents that use external
-tools" now goes to `search_abstracts`, and its top four passages were two chunks of the Toolformer
-abstract and two of Reflexion — ReAct, the third paper the reference requires, never reached the
-model. Measured on the index: at k=4 the query returns two distinct papers, at k=8 five (ReAct
-included), at k=12 eight. The same holds for the other topic queries (k=4: three papers for the RLHF
-query, three for vision transformers). The Stage 8 tool was tuned for explaining one paper (four
-passages of the best match), not for listing papers on a topic.
+After fix 1 (`after_fix/`, three repeats): ls01 2 → 3, ls03 0 → 2 and ls04 0 → 3 correct of three
+(only ls04 through `search_abstracts`; ls01 and ls03 improved while still calling the lexical
+tool), **ls02 3 → 0**, pl06 3 → 2 (the agent answered that Noam Shazeer has no other paper in the
+collection) and lib01 3 → 2 (an OpenAI connection error, status `error`). ls06 stayed at 0: in all
+three repeats the agent still called the lexical tool and listed CLIP, Llama 2 and ReAct as papers
+on reinforcement learning from human feedback. The ls02 failure is the cost of the fix: "papers
+about language-model agents that use external tools" now went to `search_abstracts`, whose top
+four passages were two chunks of the Toolformer abstract and two of Reflexion — ReAct, the second
+paper the reference requires, never reached the model (the Stage 10 version had failed ls02 the
+same way in every repeat, which the first analysis had not separated from the lexical cause).
+Measured on the index: at k=4 the query returns two distinct papers, at k=8 five (ReAct included),
+at k=12 eight; the other topic queries return three papers at k=4. The Stage 8 tool was tuned for
+explaining one paper (four passages of the best match), not for listing papers on a topic.
 
-The second fix (commit 614d6a8, `app/rag.py`) changes the tool, not the node: `search_abstracts`
+**Fix 2** (commit 614d6a8, `app/rag.py`) changes the tool, not the node: `search_abstracts`
 retrieves 18 passages and returns the best passage of each of up to six distinct papers, with the
-source id; the Stage 8 workflow's `retrieve` node keeps its four passages. **After the second fix**
-(`eval/results/stage13/after_fix2/`, three repeats):
+source id; the Stage 8 workflow's `retrieve` node keeps its four passages. After fix 2
+(`after_fix2/`, three repeats; the third ran through a network outage — three case-runs, co07, ms01
+and ms02, ended in OpenAI connection errors after about 19 minutes each, and other runs of that
+repeat waited on retries — so one more repeat was run after the outage, `after_fix2_extra/`; "three
+clean repeats" below is repeats 1 and 2 with that extra repeat):
 
-| | before (d08d0c8) | after fix 1 (e90896b) | after fix 2, as recorded (614d6a8) | after fix 2, three clean repeats |
+| development runs, current code (re-scored under the final scorer) | before (d08d0c8) | after fix 1 (e90896b) | after fix 2, as recorded (614d6a8) | after fix 2, three clean repeats |
 |---|---|---|---|---|
 | route_ok | 0.958 (0.958–0.958) | 0.951 (0.938–0.958) | 0.951 (0.938–0.958) | 0.958 (0.958–0.958) |
-| tools_ok | 0.944 (0.938–0.958) | 0.944 (0.917–0.958) | 0.951 (0.917–0.979) | 0.965 (0.958–0.979) |
-| extra calls | 0.22 | 0.28 | 0.24 | 0.25 |
+| tools_ok | 0.944 (0.938–0.958) | 0.944 (0.917–0.958) | 0.944 (0.896–0.979) | 0.965 (0.958–0.979) |
+| extra calls | 0.14 | 0.19 | 0.19 | 0.17 |
 | correct (judge) | 0.882 (0.854–0.896) | 0.889 (0.875–0.896) | 0.910 (0.875–0.938) | 0.924 (0.917–0.938) |
 | **success** | **0.833** (0.833–0.833) | **0.847** (0.813–0.875) | **0.882** (0.854–0.896) | **0.889** (0.875–0.896) |
-| latency, mean / p50 (s) | 6.13 / 6.0 | 7.74 / 6.6 | 103.4 / 5.5 | 5.93 / 5.4 |
+| latency of finished runs, mean / p50 (s) | 6.13 / 5.9 | 7.42 / 6.6 | 84.8 / 5.5 | 5.93 / 5.4 |
 | input tokens per case | 4 274 | 4 556 | 4 560 | 4 599 |
-| cost per case | $0.0015 | $0.0015 | $0.0015 | $0.0015 |
+| cost per case | $0.0015 | $0.0016 | $0.0015 | $0.0015 |
 | literature_search correct (of 18) | 8 | 11 | 14 | 13 |
-| failed case-runs (of 144) | 24 | 23 | 17 | 16 |
-| errors | 0 | 1 | 3 | 0 |
+| failed case-runs (of 144) | 24 | 22 + 1 run error | 14 + 3 run errors | 16 |
 
-The third repeat after the second fix ran through a network outage: three case-runs (co07, ms01,
-ms02) ended in OpenAI connection errors after about 19 minutes each, and other runs of that repeat
-waited on retries, so its mean latency (298 s) and its three "gave up" failures are the outage, not
-the agent. The run is kept as recorded (`after_fix2/`), and one more repeat was run after the
-outage (`after_fix2_extra/`, labelled); "three clean repeats" is repeats 1 and 2 of `after_fix2/`
-with that extra repeat. Per case, the second fix gave ls02 back (0 → 3 of 3: `search_abstracts`
-now returned Toolformer, Reflexion, InstructGPT, Llama 2 and ReAct, and the answer listed the
-three the reference requires) and kept ls01 and ls04 at 3 of 3; ls03 settled at 1 of 3 (the agent
+Per case, fix 2 gave ls02 back (0 → 3 of 3: `search_abstracts` now returned Toolformer, Reflexion,
+InstructGPT, Llama 2 and ReAct, and the answer listed the two the reference requires with Reflexion
+as the acceptable addition) and kept ls01 and ls04 at 3 of 3; ls03 settled at 1 of 3 (the agent
 lists LLaMA and Llama 2 beside LoRA because their passages mention fine-tuning, which the prompt's
 "only when the passage shows it" did not prevent); ls06 stayed at 0 of 3, the agent still calling
 the lexical tool for "reinforcement learning from human feedback". The 16 failures of the clean
-repeats are: lib05 × 3 (two answers omit the entry count the reference asks for; the third states
-"3 entries" and is a judge error), ls06 × 3 and ls03 × 2 (above), ms03 × 3 (routed to `citation`,
-every part answered), ms02 × 1 and ms04 × 1 (the loop wrote the entry itself), ot08 × 3 (the
-invented summary). Three of the 16 are judge or label effects rather than agent failures (the lib05
-judge error, and ms03's route, which the `route_alt` list could absorb); the rest are the agent's.
-Over the two fixes the current version went from 24 to 16 failed case-runs (0.833 → 0.889
-success), with no case lost, at the same cost per case and a shorter median latency.
+repeats: lib05 × 3 (two answers omit the entry count the reference asks for; the third states "3
+entries" and is a judge error), ls06 × 3 and ls03 × 2 (above), ms03 × 3 (routed to `citation`;
+answered), ms02 × 1 (the loop skipped `search_papers` and took the ids from the request), ms04 × 1
+(the loop wrote the APA entry itself), ot08 × 3 (the invented summary). Four of the 16 are judge
+or label effects (the lib05 judge error and ms03's route); the rest are the agent's. Over the two
+fixes the current version went from 24 to 16 failed case-runs (0.833 → 0.889 success) at the same
+cost per case and a shorter median latency; one case lost a success on its trajectory (ms02, 3 → 2
+of 3, with the answer still correct), every other case stayed equal or improved. The final run
+above repeats the comparison with the corrected harness and one user per case.
 
 **Judge agreement.** The blind sheet (`eval/results/stage13/hand_grading_sheet.md`, 20 cases of the
-current version's first repeat: ci01, ci02, co01, co02, co04, co07, lib01–lib03, ls01, ls02, ls06,
-ms01, ms02, ot01, ot02, pl01–pl03, pl08) is for the student's own grading, which is still to be
-done; it was graded in the meantime by two independent Claude graders (model `claude-fable-5-1`,
+first run's current version, repeat 1: ci01, ci02, co01, co02, co04, co07, lib01–lib03, ls01, ls02,
+ls06, ms01, ms02, ot01, ot02, pl01–pl03, pl08) is for the student's own grading, which is still to
+be done; it was graded in the meantime by two independent Claude graders (model `claude-fable-5-1`,
 each blind to the judge and to the other; `hand_grades_claude_A.json`, `hand_grades_claude_B.json`,
 labelled as stand-ins). Both agree with the judge on 19 of 20 cases (0.95) and with each other on
 20 of 20. The one disagreement is ms01: the judge accepted the answer, both graders rejected it
 because the "IEEE reference" it gives is in APA form (author-date), which the reference's P5
-forbids; the judge checked that a reference was present and not its format. The failure analysis
-found a second judge error in the other direction: lib05, where the answer "exported to refs.bib
-containing 3 entries" says exactly what the reference asks and the judge marked it wrong in two
-repeats of three, asking for the papers to be named, which the reference does not require. So in
-the 144 current case-runs the judge is known to be wrong three times (one lenient, two strict), and
-the rest of its verdicts were not checked one by one.
+forbids; the judge checked that a reference was present and not its format. The judge was
+therefore told, for the final run, that a quoted tool string such as a citation in a named style
+must appear as such. Checking the failed and the borderline case-runs of the development runs
+found six more judge errors: lenient on ms01 (a second repeat) and on ms04 twice (the other
+Radford paper, returned by the search, declared not to exist); strict on lib05 three times (the
+entry count stated and the verdict asking for the papers to be named, which the reference does
+not). So in the 144 + 144 + 192 case-runs of the development runs the judge is known to be wrong
+seven times, four lenient and three strict, and the rest of its verdicts were not checked one by
+one.
 
 **Limitations.** The references were written by Claude from the catalogue and the tool output and
 checked by Claude graders, not by the student; the hand grading reported here is a stand-in. The
-judge is the same model family as the agent and reads the answer text only, so a right answer from
-memory is judged correct and only `success` separates it from a tool-backed one. `route_ok` for the
-Stage 3 and Stage 5 versions is bounded by their five-intent taxonomy. `tools_ok` depends on the
-tool labels, which encode assumptions — the `check_citation` correction shows that a label can
-be stricter than the agent's legitimate behaviour. The comparison measures the four versions as
-built (different prompts, tools, budgets and routes), not one change at a time. Three repeats
-bound the spread; they do not make a one-case difference significant. Semantic Scholar was
-offline for every run, so the one count case is answered from the cache the references quote.
+judge is the same model family as the agent and reads the answer text only, so a right answer
+from memory is judged correct and only `success` separates it from a tool-backed one; its known
+error rate (seven in 480 case-runs checked loosely) is of the same order as the differences
+between neighbouring versions. `route_ok` for the Stage 3 and Stage 5 versions is bounded by their
+five-intent taxonomy. `tools_ok` depends on the tool labels, which encode assumptions — the
+`check_citation` correction (accepted as a title resolver after the first run), the optional
+tools on the boundary cases and `min_calls` were all added after a run showed the labels stricter
+than the agent's legitimate behaviour, and the development runs were re-scored accordingly. The
+comparison measures the four versions as built (different prompts, tools, budgets and routes), not
+one change at a time. Three repeats bound the spread; they do not make a one-case difference
+significant. Semantic Scholar was offline for every run, so the one count case is answered from
+the cache the references quote. The retrieval-miss rule reads tool results cut at 500 characters,
+so it also counts an id the answer cites as retrieved.
 
 ### Reflection (Stage 13)
 
 *Which metric would you trust least, and why?* The judge's `correct`, and
 with it `success`, which inherits it. The judge is a model of the same family as the agent reading a
-reference that a model wrote, and the two checks made on it both found errors: on the 20-case
-blind sheet it accepted an APA-form entry as the IEEE reference the request asked for (ms01), and
-in the failure analysis it rejected "exported to refs.bib containing 3 entries" twice for not
-naming the papers, which the reference does not ask (lib05). It also reads the answer text only, so
-it cannot tell a right answer from the model's memory from one backed by a tool; that is why
-`success` exists. Its agreement with the graders, 19 of 20, is good but was measured on one run of
-one version and by Claude graders standing in for the student. The deterministic measures are not
-free of judgement either: `route_ok` depends on the intent taxonomy (the old versions cannot score
-on intents they do not have) and `tools_ok` on the tool labels, which encoded an assumption the
-first run disproved (`check_citation` as a title resolver). Of all of them, `cost` is the one to
-read as an estimate rather than a measurement: it is computed from the token counts with a price
-table and does not include the embedding calls. But the number that decides a case is the judge's,
-and it is the one with known errors in both directions.
+reference that a model wrote, and every check made on it found errors: on the 20-case blind sheet
+it accepted an APA-form entry as the IEEE reference the request asked for (ms01), it twice accepted
+"there is no other paper by Alec Radford" while the search had returned GPT-3 (ms04), and it
+rejected "exported to refs.bib containing 3 entries" three times for not naming the papers, which
+the reference does not ask (lib05). It also reads the answer text only, so it cannot tell a right
+answer from the model's memory from one backed by a tool; that is why `success` exists. Its
+agreement with the graders, 19 of 20, is good but was measured on one run of one version and by
+Claude graders standing in for the student. The deterministic measures are not free of judgement
+either: `route_ok` depends on the intent taxonomy (the old versions cannot score on intents they do
+not have) and `tools_ok` on the tool labels, which were corrected three times after runs showed
+them stricter than the agent's legitimate behaviour. Of all of them, `cost` is the one to read as an
+estimate rather than a measurement: it is computed from the token counts with a price table and
+does not include the embedding calls. But the number that decides a case is the judge's, and it is
+the one with known errors in both directions.
 
-*Did any fix improve one metric and hurt another?* Yes, twice. The first fix (the prompt) raised `correct` on
-the three topic searches it was aimed at (ls01, ls03, ls04: 2 → 3, 0 → 2, 0 → 3 of three repeats)
-and dropped ls02 from 3 of 3 to 0 of 3, because the search it now used returned four passages of
-two papers and the third paper never reached the model; mean latency rose from 6.1 to 7.7 seconds
-and input tokens from 4 274 to 4 556 per case, since the passages of `search_abstracts` are longer
-than the cards of `search_papers` and the agent sometimes called both. The second fix (the tool)
-gave ls02 back (3 of 3) and kept the gains, so `literature_search` went 8 → 11 → 13 correct of 18
-over the three runs (14 in the repeats as recorded), with no case lost to it. Two measures moved without a related change and
-mark the noise floor rather than an effect: `tools_ok` on ms02 went 3 → 2 → 1 (the loop wrote the
-BibTeX entry itself in one repeat, and one repeat ended in a connection error), and lib05 went
-0 → 0 → 1 as the judge accepted once what it had rejected before. A fix is judged on the whole
-table, not on the category it was aimed at: the first fix alone would have been reported as
-"+1 case-run" when it was "+6 and −3".
+*Did any fix improve one metric and hurt another?* Yes, twice. The first fix (the prompt) raised
+`correct` on the three searches it was aimed at (ls01, ls03, ls04: 2 → 3, 0 → 2, 0 → 3 of three
+repeats) and dropped ls02 from 3 of 3 to 0 of 3, because the search it now used returned four
+passages of two papers and the second required paper never reached the model; the mean latency of
+the finished runs rose from 6.1 to 7.4 seconds and input tokens from 4 274 to 4 556 per case, since
+the passages of `search_abstracts` are longer than the cards of `search_papers` and the agent
+sometimes called both. The second fix (the tool) gave ls02 back (3 of 3) and kept the gains, so
+`literature_search` went 8 → 11 → 13 correct of 18 over the three development runs (14 in the
+repeats as recorded), and the final run has 12 of 18, ls03 and ls06 failing in every repeat. Two measures moved without a related change
+and mark the noise floor rather than an effect: `tools_ok` on ms02 went 3 → 2 → 1 (the loop skipped
+`search_papers` and took the ids from the request in two repeats; one repeat ended in a connection
+error), and lib05 went 0 → 0 → 1 as the judge accepted once what it had rejected before. A fix is
+judged on the whole table, not on the category it was aimed at: the first fix alone would have
+been reported as "+1 case-run" when it was "+6 and −3".
 
-*Why run each version three times?* Because the same code at temperature 0 does not give
-the same run. Before any fix, ls01 was right in two repeats of three, ms03 in two, ms01 called
+*Why run each version three times?* Because the same code at temperature 0 does not give the same
+run. In the first run, ls01 was right in two repeats of three, ms03 in two, ms01 called
 `format_citation` in one repeat and wrote the entry itself in two, and Stage 5 hit its step budget
-on pl08 in one repeat of three. The spread of `success` over three repeats is one to three case-runs
-(0.813–0.875 after the first fix), so one run cannot tell a two-case difference between versions
-from chance, and with 48 cases one case is 2.1 points. Three repeats separate the effect of a fix
-from the noise when the effect is larger than the spread (ls02: 3 → 0 → 3 is a change; ms02's
-`tools_ok` 3 → 2 → 1 is not clearly one) and they show a bad run for what it is: the third repeat
-after the second fix ran through a network outage, which three connection errors and a mean
-latency of 298 seconds against 6 in the other two make plain, where a single run would have
-looked like a slow and worse version. Three is a floor, not a guarantee: a difference of fewer than
-about three case-runs between two versions needs more repeats before it is called real.
+on pl08 in one repeat of three. The spread of `success` over three repeats is zero to three
+case-runs (0.813–0.875 after the first fix; zero to four in the final run: 39 to 43 successful case-runs of 48 for the current version, 33 to 35 for Stage 10), so one run cannot
+tell a two-case difference between versions from chance, and with 48 cases one case is 2.1 points.
+Three repeats separate the effect of a fix from the noise when the effect is larger than the spread
+(ls02: 3 → 0 → 3 is a change; ms02's `tools_ok` 3 → 2 → 1 is not clearly one) and they show a bad
+run for what it is: the third repeat after the second fix ran through a network outage, which three
+connection errors and a mean latency of 242 seconds against 6 in the other two make plain, where a
+single run would have looked like a slow and worse version. Three is a floor, not a guarantee: a
+difference of fewer than about three case-runs between two versions needs more repeats before it
+is called real.

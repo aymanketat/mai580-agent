@@ -81,3 +81,22 @@ changes (commit ed67528): `pytest -m "not live"` → 232 passed; `pytest -m live
 
 After the code review (26 findings, 11 regression tests added to `tests/test_stage12.py`, now 25
 offline + 1 live): `pytest -m "not live"` → 243 passed (18 deselected); `pytest -m live` → 18 passed.
+
+## Stage 13 (tag `stage-13`)
+
+`tests/test_stage13.py`: 32 offline tests + 1 live test (the tutorial's `test_testset_is_valid`; route
+and tool coverage of the set, the seed fixture, `route_ok`, `tools_ok` and `extra_calls` with the
+alternatives and `min_calls`, the summaries and the spread, a run that did not finish, a model without
+a price, the judge wiring with a stub, the driver on a stub graph — routes and calls from the state, a
+budget stop and an error that keep the state reached, one user and one trace file per case, an
+approval pause resumed through `run_traced`, the approval limit, the inner loop read when a run was
+cut, id-less messages, seeding without a library path — the rescore step and its kept scorings, the
+`--only` suffix, a damaged cache file, the failure categories in order with JSON tool errors and run
+errors, `required_ids`, the hand-grading pick and agreement, the whole-word phrase bonus, the
+`search_abstracts` fix, the retrieval-miss rule; 1 live test = the judge accepts an answer that matches
+the reference and rejects one that contradicts it).
+
+At the first Stage 13 commit (d08d0c8, 13 offline tests): `pytest -m "not live"` → 256 passed. After
+the two fixes and the first note (f382036, 16 offline + 1 live): `pytest -m "not live"` → 258 passed
+(19 deselected). After the code review (35 findings, 16 regression tests added; commit 4be697b):
+`pytest -m "not live"` → 275 passed (19 deselected, 26 s); `pytest -m live` → 19 passed (103 s).

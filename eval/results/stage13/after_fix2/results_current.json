@@ -2,6 +2,7 @@
   "version": "current",
   "commit": "614d6a8",
   "repeats": 3,
+  "only": null,
   "summary": {
     "route_ok": {
       "mean": 0.9514,
@@ -10,16 +11,16 @@
       "stdev": 0.012
     },
     "tools_ok": {
-      "mean": 0.9514,
-      "min": 0.9167,
+      "mean": 0.9444,
+      "min": 0.8958,
       "max": 0.9792,
-      "stdev": 0.0318
+      "stdev": 0.0434
     },
     "extra_calls": {
-      "mean": 0.2361,
-      "min": 0.1875,
-      "max": 0.2708,
-      "stdev": 0.0434
+      "mean": 0.1875,
+      "min": 0.1667,
+      "max": 0.2083,
+      "stdev": 0.0208
     },
     "correct": {
       "mean": 0.9097,
@@ -34,16 +35,16 @@
       "stdev": 0.024
     },
     "latency": {
-      "mean": 103.4256,
+      "mean": 84.7521,
       "min": 5.5819,
-      "max": 298.1985,
-      "stdev": 168.6789
+      "max": 242.1778,
+      "stdev": 136.3355
     },
     "cost": {
-      "mean": 0.0015,
-      "min": 0.0013,
-      "max": 0.0016,
-      "stdev": 0.0002
+      "mean": 0.001481,
+      "min": 0.001346,
+      "max": 0.001552,
+      "stdev": 0.000117
     },
     "errors": {
       "mean": 1,
@@ -55,24 +56,31 @@
       "mean": 0.0711,
       "min": 0.0646,
       "max": 0.0745,
-      "stdev": 0.0056
+      "stdev": 0.005631
     },
     "latency_p50": {
-      "mean": 5.51,
+      "mean": 5.4767,
       "min": 5.17,
-      "max": 5.82,
-      "stdev": 0.326
+      "max": 5.72,
+      "stdev": 0.2804
+    },
+    "latency_n": {
+      "mean": 47,
+      "min": 45,
+      "max": 48,
+      "stdev": 1.7321
     }
   },
   "per_repeat": [
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9583,
-      "extra_calls": 0.25,
       "correct": 0.9375,
       "success": 0.8958,
+      "extra_calls": 0.2083,
       "latency": 6.4965,
-      "cost": 0.0016,
+      "latency_n": 48,
+      "cost": 0.001552,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0745,
@@ -133,11 +141,12 @@
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9792,
-      "extra_calls": 0.2708,
       "correct": 0.9167,
       "success": 0.8958,
+      "extra_calls": 0.1667,
       "latency": 5.5819,
-      "cost": 0.0015,
+      "latency_n": 48,
+      "cost": 0.001545,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0742,
@@ -197,16 +206,17 @@
     },
     {
       "route_ok": 0.9375,
-      "tools_ok": 0.9167,
-      "extra_calls": 0.1875,
+      "tools_ok": 0.8958,
       "correct": 0.875,
       "success": 0.8542,
-      "latency": 298.1985,
-      "cost": 0.0013,
+      "extra_calls": 0.1875,
+      "latency": 242.1778,
+      "latency_n": 45,
+      "cost": 0.001346,
       "n": 48,
       "errors": 3,
       "cost_total": 0.0646,
-      "latency_p50": 5.82,
+      "latency_p50": 5.72,
       "by_route": {
         "action": {
           "n": 4,
@@ -225,7 +235,7 @@
         "concept": {
           "n": 8,
           "route_ok": 8,
-          "tools_ok": 8,
+          "tools_ok": 7,
           "correct": 7,
           "success": 7
         },

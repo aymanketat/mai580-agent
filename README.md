@@ -172,18 +172,21 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
 - `notes/M3_detailed.md` — Milestone 3 report so far (Stages 11–13: what was built, tests,
   experiment tables, reflections).
 - Stage 13 evidence: `eval/testset.jsonl` (48 cases) and `eval/fixtures/library_seed.jsonl`;
-  `eval/results/stage13/` — for each of `stage-03`, `stage-05`, `stage-10` and `current` (commit
-  d08d0c8) three repeats: `raw_<version>_rep<k>.jsonl` (the driver's records: route, tool calls and
-  results, answer, latency, tokens, status), `rows_<version>_rep<k>.jsonl` (scored, with the judge's
-  verdict and reason), `results_<version>.json` (per-repeat summaries, mean and spread),
-  `meta_<version>.json` (commit, flags, prices); `counts_at_run.json` (the cached citation counts
-  the references quote); `scored_v1/` (the first scoring, before `check_citation` was accepted as a
-  title resolver); `after_fix/` (commit e90896b, the prompt fix, three repeats), `after_fix2/`
-  (commit 614d6a8, the `search_abstracts` fix, three repeats; repeat 3 ran through a network
-  outage: three case-runs ended in connection errors and its latencies are not representative) and
-  `after_fix2_extra/` (one more repeat after the outage, labelled); `hand_grading_sheet.md` (the
-  blind 20-case sheet for the student's grading) and `hand_grades_claude_A.json` /
-  `hand_grades_claude_B.json` (two Claude graders' marks, stand-ins labelled as such).
+  `eval/results/stage13/final/` — the final run (harness at 4be697b, the four versions one after
+  another, one user per case): for each of `stage-03`, `stage-05`, `stage-10` and `current` three
+  repeats of `raw_<version>_rep<k>.jsonl` (the driver's records: route, tool calls and results,
+  answer, latency, tokens, status), `rows_<version>_rep<k>.jsonl` (scored, with the judge's verdict
+  and reason), `results_<version>.json` (per-repeat summaries, mean and spread) and
+  `meta_<version>.json` (commit, flags, prices, workers, test-set hash); `counts_at_run.json` (the
+  cached citation counts the references quote). The development runs that led to the two fixes
+  are kept as recorded and re-scored under the final scorer: `eval/results/stage13/` (the first
+  run of the four versions, current at d08d0c8), `after_fix/` (e90896b, the prompt fix),
+  `after_fix2/` (614d6a8, the `search_abstracts` fix; repeat 3 ran through a network outage, three
+  case-runs are connection errors) and `after_fix2_extra/` (one labelled repeat after the outage);
+  their earlier scorings are under `scored_v1/` and `scored_v2/` in each folder, and each
+  `meta_<version>.json` lists the rescores with the test set's hash. `hand_grading_sheet.md` is
+  the blind 20-case sheet for the student's grading; `hand_grades_claude_A.json` and
+  `hand_grades_claude_B.json` are two Claude graders' marks, stand-ins labelled as such.
 - Stage 12 evidence: `eval/results/stage12/traces.jsonl` (32 records: the 30 Stage 10 requests
   through the deployed graph under label `run1`, plus the two induced failures of
   `eval/stage12_probe.jsonl` under their own labels; `meta.json` records the commit, the environment

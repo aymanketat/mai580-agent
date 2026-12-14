@@ -2,6 +2,7 @@
   "version": "current",
   "commit": "e90896b",
   "repeats": 3,
+  "only": null,
   "summary": {
     "route_ok": {
       "mean": 0.9514,
@@ -16,10 +17,10 @@
       "stdev": 0.024
     },
     "extra_calls": {
-      "mean": 0.2847,
-      "min": 0.25,
-      "max": 0.3125,
-      "stdev": 0.0318
+      "mean": 0.1875,
+      "min": 0.1875,
+      "max": 0.1875,
+      "stdev": 0.0
     },
     "correct": {
       "mean": 0.8889,
@@ -34,16 +35,16 @@
       "stdev": 0.0318
     },
     "latency": {
-      "mean": 7.7375,
+      "mean": 7.4166,
       "min": 6.7838,
-      "max": 9.3694,
-      "stdev": 1.4199
+      "max": 8.4066,
+      "stdev": 0.8684
     },
     "cost": {
-      "mean": 0.0015,
-      "min": 0.0015,
+      "mean": 0.00155,
+      "min": 0.001517,
       "max": 0.0016,
-      "stdev": 0.0001
+      "stdev": 4.4e-05
     },
     "errors": {
       "mean": 0.3333,
@@ -55,23 +56,30 @@
       "mean": 0.0744,
       "min": 0.0728,
       "max": 0.0768,
-      "stdev": 0.0021
+      "stdev": 0.002117
     },
     "latency_p50": {
-      "mean": 6.58,
+      "mean": 6.5633,
       "min": 6.13,
-      "max": 7.21,
-      "stdev": 0.562
+      "max": 7.16,
+      "stdev": 0.5341
+    },
+    "latency_n": {
+      "mean": 47.6667,
+      "min": 47,
+      "max": 48,
+      "stdev": 0.5774
     }
   },
   "per_repeat": [
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9583,
-      "extra_calls": 0.2917,
       "correct": 0.8958,
       "success": 0.875,
+      "extra_calls": 0.1875,
       "latency": 6.7838,
+      "latency_n": 48,
       "cost": 0.0016,
       "n": 48,
       "errors": 0,
@@ -133,11 +141,12 @@
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9583,
-      "extra_calls": 0.3125,
       "correct": 0.8958,
       "success": 0.8542,
+      "extra_calls": 0.1875,
       "latency": 7.0594,
-      "cost": 0.0015,
+      "latency_n": 48,
+      "cost": 0.001517,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0728,
@@ -198,15 +207,16 @@
     {
       "route_ok": 0.9375,
       "tools_ok": 0.9167,
-      "extra_calls": 0.25,
       "correct": 0.875,
       "success": 0.8125,
-      "latency": 9.3694,
-      "cost": 0.0015,
+      "extra_calls": 0.1875,
+      "latency": 8.4066,
+      "latency_n": 47,
+      "cost": 0.001534,
       "n": 48,
       "errors": 1,
       "cost_total": 0.0736,
-      "latency_p50": 7.21,
+      "latency_p50": 7.16,
       "by_route": {
         "action": {
           "n": 4,

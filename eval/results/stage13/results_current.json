@@ -2,6 +2,7 @@
   "version": "current",
   "commit": "d08d0c8",
   "repeats": 3,
+  "only": null,
   "summary": {
     "route_ok": {
       "mean": 0.9583,
@@ -16,10 +17,10 @@
       "stdev": 0.012
     },
     "extra_calls": {
-      "mean": 0.2222,
-      "min": 0.1875,
-      "max": 0.2708,
-      "stdev": 0.0434
+      "mean": 0.1389,
+      "min": 0.125,
+      "max": 0.1667,
+      "stdev": 0.0241
     },
     "correct": {
       "mean": 0.8819,
@@ -40,10 +41,10 @@
       "stdev": 0.4745
     },
     "cost": {
-      "mean": 0.0015,
-      "min": 0.0015,
-      "max": 0.0016,
-      "stdev": 0.0001
+      "mean": 0.001529,
+      "min": 0.001488,
+      "max": 0.001584,
+      "stdev": 5e-05
     },
     "errors": {
       "mean": 0,
@@ -52,27 +53,34 @@
       "stdev": 0.0
     },
     "cost_total": {
-      "mean": 0.0734,
+      "mean": 0.073367,
       "min": 0.0714,
       "max": 0.076,
-      "stdev": 0.0024
+      "stdev": 0.002371
     },
     "latency_p50": {
       "mean": 5.91,
       "min": 5.52,
       "max": 6.21,
       "stdev": 0.3537
+    },
+    "latency_n": {
+      "mean": 48,
+      "min": 48,
+      "max": 48,
+      "stdev": 0.0
     }
   },
   "per_repeat": [
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9375,
-      "extra_calls": 0.1875,
       "correct": 0.8958,
       "success": 0.8333,
+      "extra_calls": 0.125,
       "latency": 5.6013,
-      "cost": 0.0015,
+      "latency_n": 48,
+      "cost": 0.001515,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0727,
@@ -133,11 +141,12 @@
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9375,
-      "extra_calls": 0.2083,
       "correct": 0.8958,
       "success": 0.8333,
+      "extra_calls": 0.125,
       "latency": 6.2917,
-      "cost": 0.0015,
+      "latency_n": 48,
+      "cost": 0.001488,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0714,
@@ -198,11 +207,12 @@
     {
       "route_ok": 0.9583,
       "tools_ok": 0.9583,
-      "extra_calls": 0.2708,
       "correct": 0.8542,
       "success": 0.8333,
+      "extra_calls": 0.1667,
       "latency": 6.5104,
-      "cost": 0.0016,
+      "latency_n": 48,
+      "cost": 0.001584,
       "n": 48,
       "errors": 0,
       "cost_total": 0.076,

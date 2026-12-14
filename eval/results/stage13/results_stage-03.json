@@ -2,6 +2,7 @@
   "version": "stage-03",
   "commit": "16f77b2",
   "repeats": 3,
+  "only": null,
   "summary": {
     "route_ok": {
       "mean": 0.7917,
@@ -40,10 +41,10 @@
       "stdev": 0.126
     },
     "cost": {
-      "mean": 0.0004,
-      "min": 0.0004,
-      "max": 0.0004,
-      "stdev": 0.0
+      "mean": 0.00042,
+      "min": 0.000415,
+      "max": 0.000428,
+      "stdev": 7e-06
     },
     "errors": {
       "mean": 0,
@@ -52,27 +53,34 @@
       "stdev": 0.0
     },
     "cost_total": {
-      "mean": 0.0202,
+      "mean": 0.020167,
       "min": 0.0199,
       "max": 0.0206,
-      "stdev": 0.0004
+      "stdev": 0.000379
     },
     "latency_p50": {
       "mean": 4.8767,
       "min": 4.75,
       "max": 4.96,
       "stdev": 0.1115
+    },
+    "latency_n": {
+      "mean": 48,
+      "min": 48,
+      "max": 48,
+      "stdev": 0.0
     }
   },
   "per_repeat": [
     {
       "route_ok": 0.7917,
       "tools_ok": 0.3542,
-      "extra_calls": 0,
       "correct": 0.375,
       "success": 0.2917,
+      "extra_calls": 0,
       "latency": 4.9021,
-      "cost": 0.0004,
+      "latency_n": 48,
+      "cost": 0.000415,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0199,
@@ -133,11 +141,12 @@
     {
       "route_ok": 0.7917,
       "tools_ok": 0.3542,
-      "extra_calls": 0,
       "correct": 0.3542,
       "success": 0.2917,
+      "extra_calls": 0,
       "latency": 4.6585,
-      "cost": 0.0004,
+      "latency_n": 48,
+      "cost": 0.000428,
       "n": 48,
       "errors": 0,
       "cost_total": 0.0206,
@@ -198,11 +207,12 @@
     {
       "route_ok": 0.7917,
       "tools_ok": 0.3542,
-      "extra_calls": 0,
       "correct": 0.3542,
       "success": 0.2917,
+      "extra_calls": 0,
       "latency": 4.7244,
-      "cost": 0.0004,
+      "latency_n": 48,
+      "cost": 0.000417,
       "n": 48,
       "errors": 0,
       "cost_total": 0.02,

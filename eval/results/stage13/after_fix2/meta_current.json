@@ -22,5 +22,12 @@
         "date": "2026-12-14"
       }
     }
+  ],
+  "rescores": [
+    {
+      "kept_under": "scored_v1",
+      "testset_sha256": "73011a71f8ac",
+      "when": "2026-12-14T21:50:19+00:00"
+    }
   ]
 }
