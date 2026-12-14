@@ -110,7 +110,14 @@ class TraceCallbacks(BaseCallbackHandler):
 
     @staticmethod
     def _node(metadata) -> str | None:
-        return (metadata or {}).get("langgraph_node")
+        """The node path as run_traced names it ('agent/agent' for the loop's agent node): LangGraph puts
+        the node name and its checkpoint namespace ('agent:<id>|agent:<id>') in the run metadata."""
+        metadata = metadata or {}
+        ns = metadata.get("langgraph_checkpoint_ns") or ""
+        parts = [part.split(":")[0] for part in ns.split("|") if part]
+        if parts:
+            return "/".join(parts)
+        return metadata.get("langgraph_node")
 
     def on_chat_model_start(self, serialized, messages, *, run_id, metadata=None, **kwargs):
         self._open[run_id] = {"node": self._node(metadata), "start": time.perf_counter()}
@@ -169,8 +176,8 @@ def _describe_input(inputs) -> tuple[str, str]:
     """(kind, text) for the log: a new request, an approval decision, or finishing an unfinished turn."""
     if isinstance(inputs, Command):
         decision = inputs.resume
-        if isinstance(decision, dict):
-            text = decision.get("decision", "?")
+        if isinstance(decision, dict):                # the approval node's shape: {"action": ..., "reason": ...}
+            text = str(decision.get("action", "?"))
             if decision.get("reason"):
                 text += f": {decision['reason']}"
             return "resume", text
@@ -197,13 +204,14 @@ def _final_state(graph, config, last_values: dict | None) -> dict:
         return last_values or {}
 
 
-def run_traced(graph, inputs, config: dict, context=None, log=None) -> dict:
+def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict | None = None) -> dict:
     """Run one request through the graph and append one JSON line to the trace log.
 
     inputs   {"messages": [...]} for a new request; Command(resume=decision) for an approval
              decision (Stage 11); None to finish an unfinished turn.
     config   must carry configurable.thread_id when the graph has a checkpointer; recursion_limit
              defaults to the project's RECURSION_LIMIT.
+    extra     fields merged into the record (an experiment's request id and labels).
     Returns the run record. It never raises for a graph error: the record's status is "error"
     (the exception text in "error"), "budget" when the step budget ran out, "interrupted" when the
     graph paused for an approval ("interrupt" holds the request), else "ok". The returned record
@@ -223,6 +231,7 @@ def run_traced(graph, inputs, config: dict, context=None, log=None) -> dict:
         "kind": kind, "input": text,
         "nodes": [], "tool_calls": [], "events": [],
         "status": "ok", "error": None, "interrupt": None,
+        **(extra or {}),
     }
     seen_calls: set = set()
     last_values = None
@@ -288,16 +297,13 @@ def node_stats(run: dict) -> dict:
         s = stats.setdefault(n["node"], {"runs": 0, "time_s": 0.0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "tool_runs": 0})
         s["runs"] += 1
         s["time_s"] = round(s["time_s"] + n["dt_s"], 3)
-    by_leaf = {k.split("/")[-1]: k for k in stats}       # the callback knows the node name, not its path
-    for c in run.get("llm_calls", []):
-        key = by_leaf.get(c["node"], c["node"] or "?")
-        s = stats.setdefault(key, {"runs": 0, "time_s": 0.0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "tool_runs": 0})
+    for c in run.get("llm_calls", []):                    # the callbacks name the node by the same path
+        s = stats.setdefault(c["node"] or "?", {"runs": 0, "time_s": 0.0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "tool_runs": 0})
         s["llm_calls"] += 1
         s["tokens_in"] += c["tokens_in"]
         s["tokens_out"] += c["tokens_out"]
     for t in run.get("tool_runs", []):
-        key = by_leaf.get(t["node"], t["node"] or "?")
-        s = stats.setdefault(key, {"runs": 0, "time_s": 0.0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "tool_runs": 0})
+        s = stats.setdefault(t["node"] or "?", {"runs": 0, "time_s": 0.0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "tool_runs": 0})
         s["tool_runs"] += 1
     return stats
 
