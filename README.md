@@ -116,6 +116,7 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - `eval/` — question sets (`*.jsonl`), raw runs and grades (`results/`), grader prompts and how to
   reproduce the grading (`grading/README.md`); `scripts/prepare_grading.py` anonymises a run for
   blind grading and `scripts/aggregate_grades.py` aggregates a three-grader panel (Stage 9 on).
+- `notes/M2.md` — Milestone 2 progress note; `notes/M2_Progress_Ayman_Ketat.pdf` — its two-page export.
 - `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
   tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).

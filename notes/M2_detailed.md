@@ -1120,6 +1120,8 @@ routed to the RAG branch, which declined them.
 | ORACLE: cheapest successful system per request, chosen after grading (optimistic; no classifier) | 30/30 | 30/30 | — | 0.0192 | 0.0006 | — | — |
 | HYBRID WITH PERFECT ROUTING: the hybrid's own rows where it routed as labelled, the label's system + the classifier call where it did not | 29/30 | 30/30 | — | 0.0291 | 0.0010 | — | — |
 
+Input / output tokens over the 30 requests, summed from the run files: direct 1 823 / 2 573; workflow 23 075 / 2 275; agent 95 524 / 5 057; hybrid 64 308 / 3 436; replicate 62 840 / 3 358.
+
 Perfect-routing row: lost request(s) ['c29']. The other reading of that row (the single systems' runs re-routed by label, plus the classifier call on every request) gives 29/30 at $0.0296, losing ['c30']: the two readings differ only in which loop run the complex class is taken from.
 
 Classifier overhead, measured on the 8 simple requests the hybrid routed to the direct branch (hybrid minus direct input tokens): 627 input tokens per request, about $0.00025, $0.0075 over the 30 (24% of the hybrid's total). The classifier's own output (a two-field structured object) is not separable from the answer-length difference between the two runs (hybrid minus direct output tokens on those rows: -11 to 12), so it is left out; at most about $0.00002 per request.
