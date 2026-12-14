@@ -9,7 +9,7 @@ from app import nodes
 from app.graph import (AGENT_LIMIT, AGENT_ROUNDS, RECURSION_LIMIT, STEP_BUDGET_MESSAGE, SUBGRAPH_FOR_LEVEL, VERSIONS,
                        build_agent_graph, build_direct_graph, build_fixed, build_graph, build_hybrid, build_rag_graph,
                        build_version, make_run_agent)
-from app.nodes import (COMPLEXITY_GUIDE, INTENT_GUIDE, LEVELS, UNCLASSIFIED, Routing, classify_complexity,
+from app.nodes import (COMPLEXITY_GUIDE, INTENT_GUIDE, LEVELS, UNCLASSIFIED, Intent, Routing, classify_complexity,
                        route_by_complexity)
 from app.state import State
 
@@ -80,7 +80,21 @@ def test_versions_differ_from_the_hybrid_by_exactly_the_classifier():
         single = set(build_version(name).get_graph().nodes) - {"__start__", "__end__"}
         assert single == {node}, name
         if node in hybrid:
-            assert hybrid - single == {"classify_complexity"} | (hybrid - {node} - {"classify_complexity"})
+            # the single version lacks the classifier and the two other architectures, nothing else ...
+            assert hybrid - single == {"classify_complexity"} | (set(SUBGRAPH_FOR_LEVEL.values()) - {node})
+            # ... and the shared node is built the same way in both graphs
+            a, b = build_version(name).nodes[node].bound, build_version("hybrid").nodes[node].bound
+            assert type(a) is type(b)
+            if node == "agent":
+                assert a.func.__qualname__ == b.func.__qualname__ == "make_run_agent.<locals>.run_agent"
+                cells = lambda f: [c.cell_contents for c in f.func.__closure__]
+                ga, gb = (next(c for c in cells(f) if hasattr(c, "get_graph")) for f in (a, b))
+                assert set(ga.get_graph().nodes) == set(gb.get_graph().nodes)                # the same loop ...
+                assert [c for c in cells(a) if isinstance(c, int)] == [c for c in cells(b) if isinstance(c, int)] == [AGENT_LIMIT]   # ... under the same budget
+            else:
+                assert a.output_channels == b.output_channels                                   # the same output schema ...
+                assert set(a.get_graph().nodes) == set(b.get_graph().nodes)                      # ... nodes ...
+                assert {(e.source, e.target) for e in a.get_graph().edges} == {(e.source, e.target) for e in b.get_graph().edges}   # ... and edges
     assert "load_profile" not in hybrid and "remember" not in hybrid   # memory excluded from every version
     with pytest.raises(ValueError):
         build_version("mystery")
@@ -94,12 +108,13 @@ def test_subgraphs_never_checkpoint():
 
 
 # ---------------------------------------------------------------- the agent wrapper and its budget
-def calls_then_answers(n_rounds):
-    """An agent node that calls get_paper n_rounds times, then answers (as in tests/test_stage09.py)."""
+def calls_then_answers(n_rounds, tool="get_paper", args=None):
+    """An agent node that calls one tool n_rounds times, then answers (as in tests/test_stage09.py)."""
+    args = args or {"arxiv_id": "2106.09685"}
     def node(state: State) -> dict:
         n = sum(1 for m in state["messages"] if getattr(m, "tool_calls", None))
         if n < n_rounds:
-            return {"messages": [AIMessage("", tool_calls=[{"name": "get_paper", "args": {"arxiv_id": "2106.09685"}, "id": f"c{n}"}])]}
+            return {"messages": [AIMessage("", tool_calls=[{"name": tool, "args": args, "id": f"c{n}"}])]}
         return {"messages": [AIMessage(f"done after {n} rounds")]}
     return node
 
@@ -119,6 +134,19 @@ def test_agent_budget_is_five_rounds():
     assert six[-1].content.startswith(STEP_BUDGET_MESSAGE)
     assert "What the tools found" in six[-1].content and "get_paper:" in six[-1].content
     assert no_unanswered_tool_calls(six)                              # the thread stays usable (Stage 6 repair not needed)
+
+
+def test_budget_note_omits_tool_error_payloads(monkeypatch):
+    """The tools report failures as {"error": ...} with status 'success' (Stage 5); the budget note
+    must not present them as something the tools found."""
+    from app import tools
+    monkeypatch.setattr(tools, "_s2_get", lambda arxiv_id: {"error": "rate_limited"})
+    six = make_run_agent(build_agent_graph(calls_then_answers(6, "get_citation_count", {"arxiv_id": "0000.00000"})))(
+        {"messages": [HumanMessage("q")]})["messages"]
+    assert six[-1].content.startswith(STEP_BUDGET_MESSAGE)
+    assert all(isinstance(m, ToolMessage) and "error" in m.content for m in six[1:-1:2])   # every round failed
+    assert "What the tools found" not in six[-1].content and "error" not in six[-1].content
+    assert no_unanswered_tool_calls(six)
 
 
 def test_raw_loop_node_rides_the_parent_limit_and_aborts_the_run():
@@ -155,17 +183,50 @@ def test_deployed_graph_runs_offline_end_to_end_and_the_thread_survives_a_budget
 
 
 def test_direct_and_workflow_subgraphs_write_back_once(monkeypatch):
+    """A compiled subgraph used as a node returns its whole state as the parent's update: messages
+    dedupe by id, but an additive channel (past_steps) would double; the subgraphs' output schema
+    limits what comes back to messages and retrieved_docs."""
     class FakeModel:
         def invoke(self, messages, config=None): return AIMessage("one answer")
     monkeypatch.setattr(nodes, "model", FakeModel())
     monkeypatch.setattr(nodes, "retrieve_docs", lambda q: [{"source": "2106.09685", "text": "LoRA freezes the weights"}])
     for level, node in (("simple", "direct_answer"), ("predictable", "workflow")):
         monkeypatch.setattr(nodes, "routing_classifier", StubClassifier(Routing(level=level, intent="other")))
-        out = build_version("hybrid").invoke({"messages": [HumanMessage("q")]}, {"recursion_limit": RECURSION_LIMIT})
+        out = build_version("hybrid").invoke({"messages": [HumanMessage("q")], "past_steps": [("s", "r")]},
+                                             {"recursion_limit": RECURSION_LIMIT})
         assert [m.type for m in out["messages"]] == ["human", "ai"], node      # no duplicate from the subgraph node
+        assert out["past_steps"] == [("s", "r")], node                        # not appended to itself
         assert out["complexity"] == level
         if level == "predictable":
             assert out["retrieved_docs"][0]["source"] == "2106.09685"
+
+
+def test_scripts_report_the_agents_budget_stop(monkeypatch):
+    """Since Stage 10 the loop's budget error is caught inside its node, so inspect_graph.py and
+    run_questions.py must read the budget message rather than wait for GraphRecursionError."""
+    import importlib.util
+    from pathlib import Path
+    import app.graph as graph_module
+    monkeypatch.setattr(nodes, "routing_classifier", StubClassifier(Routing(level="complex", intent="paper_lookup")))
+    monkeypatch.setattr(graph_module, "build_agent_graph", lambda node=None: build_agent_graph(calls_then_answers(6)))
+    root = Path(__file__).resolve().parents[1]
+    scripts = {}
+    for name in ("inspect_graph", "run_questions"):
+        spec = importlib.util.spec_from_file_location(name, root / "scripts" / f"{name}.py")
+        scripts[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scripts[name])
+    lines = []
+    res = scripts["inspect_graph"].stream_run(build_graph(), "How many authors does LoRA have?", out=lines.append)
+    assert res["budget_exceeded"] is True and res["answer"].startswith(STEP_BUDGET_MESSAGE)
+    assert any("step budget" in l for l in lines)
+    row = scripts["run_questions"].run_one(build_graph(), "How many authors does LoRA have?")
+    assert row["budget_exceeded"] is True and row["answer"].startswith(STEP_BUDGET_MESSAGE)
+    assert len(row["tool_calls"]) == 6 and row["nodes"][-1] == "remember"
+    # a stop of the PARENT graph (a tiny recursion limit) is reported as that, not as the agent's budget
+    lines = []
+    res = scripts["inspect_graph"].stream_run(build_graph(), "How many authors does LoRA have?", recursion_limit=2, out=lines.append)
+    assert res["budget_exceeded"] is True and any("step budget of 2 reached" in l for l in lines)
+    assert not any("AGENT_LIMIT" in l for l in lines)
 
 
 # ---------------------------------------------------------------- live
@@ -176,6 +237,9 @@ def test_direct_and_workflow_subgraphs_write_back_once(monkeypatch):
     ("How many authors does the GPT-3 paper have, and who is the first?", "complex"),
 ])
 def test_complexity_router(text, level):
-    # Three requests outside eval/stage10_requests.jsonl (the held-out measurement set).
-    out = build_graph().invoke({"messages": [HumanMessage(text)]}, {"configurable": {"thread_id": "s10-" + text[:12]}})
+    # Three requests outside eval/stage10_requests.jsonl (the held-out measurement set). The router is
+    # called directly (the tutorial's shape) so that a tool or loop problem cannot mask its result, and
+    # the intent must be a real label: the failure fallback also answers "complex".
+    out = classify_complexity({"messages": [HumanMessage(text)]})
     assert out["complexity"] == level
+    assert out["intent"] != UNCLASSIFIED and out["intent"] in Intent.__args__

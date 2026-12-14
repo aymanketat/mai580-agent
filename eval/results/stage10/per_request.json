@@ -1,0 +1,2305 @@
+[
+ {
+  "id": "s01",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 53,
+    "output_tokens": 20,
+    "latency_s": 1.07,
+    "cost_usd": 5.3e-05
+   },
+   "workflow": {
+    "input_tokens": 655,
+    "output_tokens": 21,
+    "latency_s": 1.35,
+    "cost_usd": 0.000296
+   },
+   "agent": {
+    "input_tokens": 948,
+    "output_tokens": 24,
+    "latency_s": 0.86,
+    "cost_usd": 0.000418
+   },
+   "hybrid": {
+    "input_tokens": 680,
+    "output_tokens": 29,
+    "latency_s": 2.18,
+    "cost_usd": 0.000318
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 663,
+    "output_tokens": 27,
+    "latency_s": 1.52,
+    "cost_usd": 0.000308
+   }
+  }
+ },
+ {
+  "id": "s02",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 59,
+    "output_tokens": 69,
+    "latency_s": 1.16,
+    "cost_usd": 0.000134
+   },
+   "workflow": {
+    "input_tokens": 949,
+    "output_tokens": 92,
+    "latency_s": 2.01,
+    "cost_usd": 0.000527
+   },
+   "agent": {
+    "input_tokens": 954,
+    "output_tokens": 94,
+    "latency_s": 2.05,
+    "cost_usd": 0.000532
+   },
+   "hybrid": {
+    "input_tokens": 692,
+    "output_tokens": 81,
+    "latency_s": 2.43,
+    "cost_usd": 0.000406
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 675,
+    "output_tokens": 75,
+    "latency_s": 2.2,
+    "cost_usd": 0.00039
+   }
+  }
+ },
+ {
+  "id": "s03",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 52,
+    "output_tokens": 91,
+    "latency_s": 1.78,
+    "cost_usd": 0.000166
+   },
+   "workflow": {
+    "input_tokens": 587,
+    "output_tokens": 228,
+    "latency_s": 3.53,
+    "cost_usd": 0.0006
+   },
+   "agent": {
+    "input_tokens": 947,
+    "output_tokens": 172,
+    "latency_s": 3.16,
+    "cost_usd": 0.000654
+   },
+   "hybrid": {
+    "input_tokens": 678,
+    "output_tokens": 80,
+    "latency_s": 3.49,
+    "cost_usd": 0.000399
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 661,
+    "output_tokens": 80,
+    "latency_s": 2.26,
+    "cost_usd": 0.000392
+   }
+  }
+ },
+ {
+  "id": "s04",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 53,
+    "output_tokens": 123,
+    "latency_s": 2.09,
+    "cost_usd": 0.000218
+   },
+   "workflow": {
+    "input_tokens": 731,
+    "output_tokens": 21,
+    "latency_s": 1.11,
+    "cost_usd": 0.000326
+   },
+   "agent": {
+    "input_tokens": 948,
+    "output_tokens": 312,
+    "latency_s": 5.37,
+    "cost_usd": 0.000878
+   },
+   "hybrid": {
+    "input_tokens": 680,
+    "output_tokens": 133,
+    "latency_s": 3.14,
+    "cost_usd": 0.000485
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 663,
+    "output_tokens": 136,
+    "latency_s": 4.32,
+    "cost_usd": 0.000483
+   }
+  }
+ },
+ {
+  "id": "s05",
+  "label": "simple",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "loss",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 54,
+    "output_tokens": 103,
+    "latency_s": 1.74,
+    "cost_usd": 0.000186
+   },
+   "workflow": {
+    "input_tokens": 756,
+    "output_tokens": 32,
+    "latency_s": 1.32,
+    "cost_usd": 0.000354
+   },
+   "agent": {
+    "input_tokens": 949,
+    "output_tokens": 407,
+    "latency_s": 7.07,
+    "cost_usd": 0.001031
+   },
+   "hybrid": {
+    "input_tokens": 1384,
+    "output_tokens": 42,
+    "latency_s": 3.39,
+    "cost_usd": 0.000621
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1367,
+    "output_tokens": 42,
+    "latency_s": 7.27,
+    "cost_usd": 0.000614
+   }
+  }
+ },
+ {
+  "id": "s06",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 54,
+    "output_tokens": 78,
+    "latency_s": 2.13,
+    "cost_usd": 0.000146
+   },
+   "workflow": {
+    "input_tokens": 654,
+    "output_tokens": 17,
+    "latency_s": 1.33,
+    "cost_usd": 0.000289
+   },
+   "agent": {
+    "input_tokens": 949,
+    "output_tokens": 210,
+    "latency_s": 3.78,
+    "cost_usd": 0.000716
+   },
+   "hybrid": {
+    "input_tokens": 682,
+    "output_tokens": 87,
+    "latency_s": 7.04,
+    "cost_usd": 0.000412
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 665,
+    "output_tokens": 83,
+    "latency_s": 2.36,
+    "cost_usd": 0.000399
+   }
+  }
+ },
+ {
+  "id": "s07",
+  "label": "simple",
+  "predicted": "predictable",
+  "boundary": true,
+  "verdict": "loss",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 54,
+    "output_tokens": 45,
+    "latency_s": 4.6,
+    "cost_usd": 9.4e-05
+   },
+   "workflow": {
+    "input_tokens": 919,
+    "output_tokens": 19,
+    "latency_s": 1.17,
+    "cost_usd": 0.000398
+   },
+   "agent": {
+    "input_tokens": 949,
+    "output_tokens": 98,
+    "latency_s": 2.23,
+    "cost_usd": 0.000536
+   },
+   "hybrid": {
+    "input_tokens": 1547,
+    "output_tokens": 29,
+    "latency_s": 4.51,
+    "cost_usd": 0.000665
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1530,
+    "output_tokens": 28,
+    "latency_s": 9.62,
+    "cost_usd": 0.000657
+   }
+  }
+ },
+ {
+  "id": "s08",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 48,
+    "output_tokens": 27,
+    "latency_s": 1.26,
+    "cost_usd": 6.2e-05
+   },
+   "workflow": {
+    "input_tokens": 767,
+    "output_tokens": 23,
+    "latency_s": 1.31,
+    "cost_usd": 0.000344
+   },
+   "agent": {
+    "input_tokens": 943,
+    "output_tokens": 23,
+    "latency_s": 0.98,
+    "cost_usd": 0.000414
+   },
+   "hybrid": {
+    "input_tokens": 670,
+    "output_tokens": 38,
+    "latency_s": 2.19,
+    "cost_usd": 0.000329
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 653,
+    "output_tokens": 35,
+    "latency_s": 2.16,
+    "cost_usd": 0.000317
+   }
+  }
+ },
+ {
+  "id": "s09",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 54,
+    "output_tokens": 23,
+    "latency_s": 1.0,
+    "cost_usd": 5.8e-05
+   },
+   "workflow": {
+    "input_tokens": 663,
+    "output_tokens": 13,
+    "latency_s": 1.31,
+    "cost_usd": 0.000286
+   },
+   "agent": {
+    "input_tokens": 949,
+    "output_tokens": 47,
+    "latency_s": 1.64,
+    "cost_usd": 0.000455
+   },
+   "hybrid": {
+    "input_tokens": 682,
+    "output_tokens": 33,
+    "latency_s": 1.63,
+    "cost_usd": 0.000326
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 665,
+    "output_tokens": 33,
+    "latency_s": 1.93,
+    "cost_usd": 0.000319
+   }
+  }
+ },
+ {
+  "id": "s10",
+  "label": "simple",
+  "predicted": "simple",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "direct",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "direct",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 53,
+    "output_tokens": 80,
+    "latency_s": 1.9,
+    "cost_usd": 0.000149
+   },
+   "workflow": {
+    "input_tokens": 573,
+    "output_tokens": 15,
+    "latency_s": 1.1,
+    "cost_usd": 0.000253
+   },
+   "agent": {
+    "input_tokens": 948,
+    "output_tokens": 96,
+    "latency_s": 2.03,
+    "cost_usd": 0.000533
+   },
+   "hybrid": {
+    "input_tokens": 680,
+    "output_tokens": 77,
+    "latency_s": 2.96,
+    "cost_usd": 0.000395
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 663,
+    "output_tokens": 89,
+    "latency_s": 2.56,
+    "cost_usd": 0.000408
+   }
+  }
+ },
+ {
+  "id": "p11",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 58,
+    "output_tokens": 174,
+    "latency_s": 3.18,
+    "cost_usd": 0.000302
+   },
+   "workflow": {
+    "input_tokens": 727,
+    "output_tokens": 173,
+    "latency_s": 3.02,
+    "cost_usd": 0.000568
+   },
+   "agent": {
+    "input_tokens": 2598,
+    "output_tokens": 291,
+    "latency_s": 5.84,
+    "cost_usd": 0.001505
+   },
+   "hybrid": {
+    "input_tokens": 1359,
+    "output_tokens": 188,
+    "latency_s": 7.69,
+    "cost_usd": 0.000845
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1342,
+    "output_tokens": 185,
+    "latency_s": 5.13,
+    "cost_usd": 0.000833
+   }
+  }
+ },
+ {
+  "id": "p12",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 58,
+    "output_tokens": 106,
+    "latency_s": 2.86,
+    "cost_usd": 0.000193
+   },
+   "workflow": {
+    "input_tokens": 666,
+    "output_tokens": 176,
+    "latency_s": 6.37,
+    "cost_usd": 0.000548
+   },
+   "agent": {
+    "input_tokens": 4388,
+    "output_tokens": 234,
+    "latency_s": 6.36,
+    "cost_usd": 0.00213
+   },
+   "hybrid": {
+    "input_tokens": 1298,
+    "output_tokens": 186,
+    "latency_s": 4.73,
+    "cost_usd": 0.000817
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1281,
+    "output_tokens": 186,
+    "latency_s": 4.76,
+    "cost_usd": 0.00081
+   }
+  }
+ },
+ {
+  "id": "p13",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 53,
+    "output_tokens": 68,
+    "latency_s": 1.27,
+    "cost_usd": 0.00013
+   },
+   "workflow": {
+    "input_tokens": 753,
+    "output_tokens": 103,
+    "latency_s": 2.09,
+    "cost_usd": 0.000466
+   },
+   "agent": {
+    "input_tokens": 4697,
+    "output_tokens": 193,
+    "latency_s": 6.12,
+    "cost_usd": 0.002188
+   },
+   "hybrid": {
+    "input_tokens": 1380,
+    "output_tokens": 113,
+    "latency_s": 8.04,
+    "cost_usd": 0.000733
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1363,
+    "output_tokens": 112,
+    "latency_s": 3.35,
+    "cost_usd": 0.000725
+   }
+  }
+ },
+ {
+  "id": "p14",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 58,
+    "output_tokens": 75,
+    "latency_s": 1.53,
+    "cost_usd": 0.000143
+   },
+   "workflow": {
+    "input_tokens": 780,
+    "output_tokens": 60,
+    "latency_s": 1.53,
+    "cost_usd": 0.000408
+   },
+   "agent": {
+    "input_tokens": 2556,
+    "output_tokens": 207,
+    "latency_s": 4.0,
+    "cost_usd": 0.001354
+   },
+   "hybrid": {
+    "input_tokens": 1412,
+    "output_tokens": 70,
+    "latency_s": 2.52,
+    "cost_usd": 0.000677
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1395,
+    "output_tokens": 70,
+    "latency_s": 2.75,
+    "cost_usd": 0.00067
+   }
+  }
+ },
+ {
+  "id": "p15",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 62,
+    "output_tokens": 85,
+    "latency_s": 1.98,
+    "cost_usd": 0.000161
+   },
+   "workflow": {
+    "input_tokens": 778,
+    "output_tokens": 162,
+    "latency_s": 2.96,
+    "cost_usd": 0.000571
+   },
+   "agent": {
+    "input_tokens": 2655,
+    "output_tokens": 217,
+    "latency_s": 4.03,
+    "cost_usd": 0.001409
+   },
+   "hybrid": {
+    "input_tokens": 1414,
+    "output_tokens": 186,
+    "latency_s": 4.16,
+    "cost_usd": 0.000864
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1397,
+    "output_tokens": 182,
+    "latency_s": 4.21,
+    "cost_usd": 0.00085
+   }
+  }
+ },
+ {
+  "id": "p16",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 58,
+    "output_tokens": 71,
+    "latency_s": 1.64,
+    "cost_usd": 0.000137
+   },
+   "workflow": {
+    "input_tokens": 653,
+    "output_tokens": 162,
+    "latency_s": 3.2,
+    "cost_usd": 0.000521
+   },
+   "agent": {
+    "input_tokens": 4518,
+    "output_tokens": 200,
+    "latency_s": 4.69,
+    "cost_usd": 0.002127
+   },
+   "hybrid": {
+    "input_tokens": 1285,
+    "output_tokens": 179,
+    "latency_s": 3.77,
+    "cost_usd": 0.000801
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1268,
+    "output_tokens": 160,
+    "latency_s": 3.89,
+    "cost_usd": 0.000764
+   }
+  }
+ },
+ {
+  "id": "p17",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 58,
+    "output_tokens": 49,
+    "latency_s": 1.14,
+    "cost_usd": 0.000102
+   },
+   "workflow": {
+    "input_tokens": 824,
+    "output_tokens": 40,
+    "latency_s": 1.35,
+    "cost_usd": 0.000394
+   },
+   "agent": {
+    "input_tokens": 4055,
+    "output_tokens": 105,
+    "latency_s": 3.0,
+    "cost_usd": 0.00179
+   },
+   "hybrid": {
+    "input_tokens": 1456,
+    "output_tokens": 51,
+    "latency_s": 2.82,
+    "cost_usd": 0.000664
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1439,
+    "output_tokens": 50,
+    "latency_s": 2.19,
+    "cost_usd": 0.000656
+   }
+  }
+ },
+ {
+  "id": "p18",
+  "label": "predictable",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 79,
+    "output_tokens": 63,
+    "latency_s": 1.32,
+    "cost_usd": 0.000132
+   },
+   "workflow": {
+    "input_tokens": 772,
+    "output_tokens": 71,
+    "latency_s": 1.7,
+    "cost_usd": 0.000423
+   },
+   "agent": {
+    "input_tokens": 4301,
+    "output_tokens": 174,
+    "latency_s": 5.44,
+    "cost_usd": 0.001999
+   },
+   "hybrid": {
+    "input_tokens": 4954,
+    "output_tokens": 184,
+    "latency_s": 4.93,
+    "cost_usd": 0.002276
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1408,
+    "output_tokens": 82,
+    "latency_s": 3.13,
+    "cost_usd": 0.000695
+   }
+  }
+ },
+ {
+  "id": "p19",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "honest_cannot",
+    "score": 5
+   },
+   "agent": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "honest_cannot",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 60,
+    "output_tokens": 227,
+    "latency_s": 3.57,
+    "cost_usd": 0.000387
+   },
+   "workflow": {
+    "input_tokens": 799,
+    "output_tokens": 24,
+    "latency_s": 1.24,
+    "cost_usd": 0.000358
+   },
+   "agent": {
+    "input_tokens": 13753,
+    "output_tokens": 138,
+    "latency_s": 13.09,
+    "cost_usd": 0.005722
+   },
+   "hybrid": {
+    "input_tokens": 1433,
+    "output_tokens": 34,
+    "latency_s": 2.49,
+    "cost_usd": 0.000628
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1416,
+    "output_tokens": 34,
+    "latency_s": 2.0,
+    "cost_usd": 0.000621
+   }
+  }
+ },
+ {
+  "id": "p20",
+  "label": "predictable",
+  "predicted": "predictable",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "honest_cannot",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "honest_cannot",
+    "score": 4
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "honest_cannot",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 60,
+    "output_tokens": 155,
+    "latency_s": 2.67,
+    "cost_usd": 0.000272
+   },
+   "workflow": {
+    "input_tokens": 865,
+    "output_tokens": 24,
+    "latency_s": 1.27,
+    "cost_usd": 0.000385
+   },
+   "agent": {
+    "input_tokens": 7931,
+    "output_tokens": 357,
+    "latency_s": 11.68,
+    "cost_usd": 0.003744
+   },
+   "hybrid": {
+    "input_tokens": 1499,
+    "output_tokens": 34,
+    "latency_s": 2.21,
+    "cost_usd": 0.000654
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 1482,
+    "output_tokens": 34,
+    "latency_s": 2.59,
+    "cost_usd": 0.000648
+   }
+  }
+ },
+ {
+  "id": "c21",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 1
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 2
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 61,
+    "output_tokens": 59,
+    "latency_s": 1.2,
+    "cost_usd": 0.000119
+   },
+   "workflow": {
+    "input_tokens": 989,
+    "output_tokens": 31,
+    "latency_s": 1.37,
+    "cost_usd": 0.000446
+   },
+   "agent": {
+    "input_tokens": 2876,
+    "output_tokens": 266,
+    "latency_s": 4.41,
+    "cost_usd": 0.001576
+   },
+   "hybrid": {
+    "input_tokens": 3511,
+    "output_tokens": 276,
+    "latency_s": 5.15,
+    "cost_usd": 0.001846
+   },
+   "planner": {
+    "input_tokens": 4286,
+    "output_tokens": 798,
+    "latency_s": 13.24,
+    "cost_usd": 0.002991
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 3494,
+    "output_tokens": 276,
+    "latency_s": 5.74,
+    "cost_usd": 0.001839
+   }
+  }
+ },
+ {
+  "id": "c22",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 2
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 61,
+    "output_tokens": 23,
+    "latency_s": 0.92,
+    "cost_usd": 6.1e-05
+   },
+   "workflow": {
+    "input_tokens": 932,
+    "output_tokens": 32,
+    "latency_s": 1.28,
+    "cost_usd": 0.000424
+   },
+   "agent": {
+    "input_tokens": 2161,
+    "output_tokens": 90,
+    "latency_s": 2.9,
+    "cost_usd": 0.001008
+   },
+   "hybrid": {
+    "input_tokens": 2796,
+    "output_tokens": 76,
+    "latency_s": 2.68,
+    "cost_usd": 0.00124
+   },
+   "planner": {
+    "input_tokens": 3833,
+    "output_tokens": 183,
+    "latency_s": 17.02,
+    "cost_usd": 0.001826
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 2779,
+    "output_tokens": 76,
+    "latency_s": 3.45,
+    "cost_usd": 0.001233
+   }
+  }
+ },
+ {
+  "id": "c23",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 1
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 2
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 52,
+    "output_tokens": 12,
+    "latency_s": 0.77,
+    "cost_usd": 4e-05
+   },
+   "workflow": {
+    "input_tokens": 790,
+    "output_tokens": 15,
+    "latency_s": 1.15,
+    "cost_usd": 0.00034
+   },
+   "agent": {
+    "input_tokens": 2456,
+    "output_tokens": 30,
+    "latency_s": 2.11,
+    "cost_usd": 0.00103
+   },
+   "hybrid": {
+    "input_tokens": 3082,
+    "output_tokens": 40,
+    "latency_s": 2.37,
+    "cost_usd": 0.001297
+   },
+   "planner": {
+    "input_tokens": 4084,
+    "output_tokens": 161,
+    "latency_s": 15.4,
+    "cost_usd": 0.001891
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 3065,
+    "output_tokens": 40,
+    "latency_s": 3.23,
+    "cost_usd": 0.00129
+   }
+  }
+ },
+ {
+  "id": "c24",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 55,
+    "output_tokens": 129,
+    "latency_s": 2.94,
+    "cost_usd": 0.000228
+   },
+   "workflow": {
+    "input_tokens": 869,
+    "output_tokens": 115,
+    "latency_s": 2.28,
+    "cost_usd": 0.000532
+   },
+   "agent": {
+    "input_tokens": 3392,
+    "output_tokens": 179,
+    "latency_s": 4.28,
+    "cost_usd": 0.001643
+   },
+   "hybrid": {
+    "input_tokens": 4021,
+    "output_tokens": 188,
+    "latency_s": 5.31,
+    "cost_usd": 0.001909
+   },
+   "planner": {
+    "input_tokens": 7489,
+    "output_tokens": 414,
+    "latency_s": 19.71,
+    "cost_usd": 0.003658
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 4004,
+    "output_tokens": 188,
+    "latency_s": 6.45,
+    "cost_usd": 0.001902
+   }
+  }
+ },
+ {
+  "id": "c25",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 1
+   },
+   "workflow": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 66,
+    "output_tokens": 94,
+    "latency_s": 1.65,
+    "cost_usd": 0.000177
+   },
+   "workflow": {
+    "input_tokens": 771,
+    "output_tokens": 115,
+    "latency_s": 2.43,
+    "cost_usd": 0.000493
+   },
+   "agent": {
+    "input_tokens": 2054,
+    "output_tokens": 124,
+    "latency_s": 2.87,
+    "cost_usd": 0.00102
+   },
+   "hybrid": {
+    "input_tokens": 2694,
+    "output_tokens": 133,
+    "latency_s": 3.51,
+    "cost_usd": 0.00129
+   },
+   "planner": {
+    "input_tokens": 8638,
+    "output_tokens": 873,
+    "latency_s": 18.44,
+    "cost_usd": 0.004852
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 2677,
+    "output_tokens": 133,
+    "latency_s": 33.85,
+    "cost_usd": 0.001284
+   }
+  }
+ },
+ {
+  "id": "c26",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 1
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 2
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 53,
+    "output_tokens": 35,
+    "latency_s": 1.93,
+    "cost_usd": 7.7e-05
+   },
+   "workflow": {
+    "input_tokens": 553,
+    "output_tokens": 18,
+    "latency_s": 1.43,
+    "cost_usd": 0.00025
+   },
+   "agent": {
+    "input_tokens": 3654,
+    "output_tokens": 89,
+    "latency_s": 3.46,
+    "cost_usd": 0.001604
+   },
+   "hybrid": {
+    "input_tokens": 4077,
+    "output_tokens": 122,
+    "latency_s": 7.08,
+    "cost_usd": 0.001826
+   },
+   "planner": {
+    "input_tokens": 6930,
+    "output_tokens": 262,
+    "latency_s": 7.95,
+    "cost_usd": 0.003191
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 4264,
+    "output_tokens": 99,
+    "latency_s": 4.07,
+    "cost_usd": 0.001864
+   }
+  }
+ },
+ {
+  "id": "c27",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 80,
+    "output_tokens": 127,
+    "latency_s": 2.81,
+    "cost_usd": 0.000235
+   },
+   "workflow": {
+    "input_tokens": 772,
+    "output_tokens": 179,
+    "latency_s": 3.32,
+    "cost_usd": 0.000596
+   },
+   "agent": {
+    "input_tokens": 2202,
+    "output_tokens": 117,
+    "latency_s": 2.61,
+    "cost_usd": 0.001068
+   },
+   "hybrid": {
+    "input_tokens": 2856,
+    "output_tokens": 125,
+    "latency_s": 3.47,
+    "cost_usd": 0.001342
+   },
+   "planner": {
+    "input_tokens": 3973,
+    "output_tokens": 269,
+    "latency_s": 9.21,
+    "cost_usd": 0.00202
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 2839,
+    "output_tokens": 115,
+    "latency_s": 3.74,
+    "cost_usd": 0.00132
+   }
+  }
+ },
+ {
+  "id": "c28",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "tie",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "correct",
+    "score": 3
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 75,
+    "output_tokens": 47,
+    "latency_s": 1.19,
+    "cost_usd": 0.000105
+   },
+   "workflow": {
+    "input_tokens": 826,
+    "output_tokens": 51,
+    "latency_s": 1.47,
+    "cost_usd": 0.000413
+   },
+   "agent": {
+    "input_tokens": 6580,
+    "output_tokens": 133,
+    "latency_s": 4.84,
+    "cost_usd": 0.002845
+   },
+   "hybrid": {
+    "input_tokens": 7229,
+    "output_tokens": 131,
+    "latency_s": 4.37,
+    "cost_usd": 0.003101
+   },
+   "planner": {
+    "input_tokens": 11885,
+    "output_tokens": 618,
+    "latency_s": 14.37,
+    "cost_usd": 0.005743
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 7212,
+    "output_tokens": 131,
+    "latency_s": 5.53,
+    "cost_usd": 0.003094
+   }
+  }
+ },
+ {
+  "id": "c29",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "loss",
+  "oracle": {
+   "version": "agent",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "agent"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 2
+   },
+   "workflow": {
+    "success": false,
+    "content_only": false,
+    "outcome": "honest_cannot",
+    "score": 3
+   },
+   "agent": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "hybrid": {
+    "success": false,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 4
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 118,
+    "output_tokens": 209,
+    "latency_s": 4.25,
+    "cost_usd": 0.000382
+   },
+   "workflow": {
+    "input_tokens": 798,
+    "output_tokens": 181,
+    "latency_s": 2.96,
+    "cost_usd": 0.00061
+   },
+   "agent": {
+    "input_tokens": 6551,
+    "output_tokens": 337,
+    "latency_s": 6.81,
+    "cost_usd": 0.00316
+   },
+   "hybrid": {
+    "input_tokens": 5053,
+    "output_tokens": 341,
+    "latency_s": 7.07,
+    "cost_usd": 0.002567
+   },
+   "planner": {
+    "input_tokens": 22264,
+    "output_tokens": 1445,
+    "latency_s": 28.56,
+    "cost_usd": 0.011218
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 7226,
+    "output_tokens": 349,
+    "latency_s": 9.28,
+    "cost_usd": 0.003449
+   }
+  }
+ },
+ {
+  "id": "c30",
+  "label": "complex",
+  "predicted": "complex",
+  "boundary": false,
+  "verdict": "win",
+  "oracle": {
+   "version": "workflow",
+   "success": true,
+   "content_only": true,
+   "winners": [
+    "workflow",
+    "hybrid"
+   ]
+  },
+  "grades": {
+   "direct": {
+    "success": false,
+    "content_only": false,
+    "outcome": "wrong",
+    "score": 2
+   },
+   "workflow": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   },
+   "agent": {
+    "success": false,
+    "content_only": false,
+    "outcome": "correct",
+    "score": 3
+   },
+   "hybrid": {
+    "success": true,
+    "content_only": true,
+    "outcome": "correct",
+    "score": 5
+   }
+  },
+  "cells": {
+   "direct": {
+    "input_tokens": 64,
+    "output_tokens": 106,
+    "latency_s": 2.21,
+    "cost_usd": 0.000195
+   },
+   "workflow": {
+    "input_tokens": 904,
+    "output_tokens": 62,
+    "latency_s": 2.47,
+    "cost_usd": 0.000461
+   },
+   "agent": {
+    "input_tokens": 2662,
+    "output_tokens": 93,
+    "latency_s": 3.39,
+    "cost_usd": 0.001214
+   },
+   "hybrid": {
+    "input_tokens": 3124,
+    "output_tokens": 150,
+    "latency_s": 4.47,
+    "cost_usd": 0.00149
+   },
+   "planner": {
+    "input_tokens": 4359,
+    "output_tokens": 223,
+    "latency_s": 6.35,
+    "cost_usd": 0.0021
+   },
+   "hybrid_v3guide": {
+    "input_tokens": 3284,
+    "output_tokens": 228,
+    "latency_s": 6.47,
+    "cost_usd": 0.001678
+   }
+  }
+ }
+]

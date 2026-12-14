@@ -1,6 +1,6 @@
 """The one Stage 10 figure: mean cost per request (log x) against successes out of 30 (y), one marker
 per system. Filled = verified success, hollow = content-only success (same x), a dashed diamond for
-the oracle (best system per request, picked after grading, so optimistically biased). Median latency
+the oracle (cheapest successful system per request, picked after grading, so optimistically biased). Median latency
 is written beside each marker. Pure-Python SVG (matplotlib is not installed); static figure for the
 note and the PDF, so no hover layer. Single hue: identity is carried by the direct labels, never by
 colour alone.
@@ -61,7 +61,7 @@ def main(src: Path, dst: Path) -> None:
         odx, ody = oracle.get("label_dx", 12), oracle.get("label_dy", 4)
         anchor = "end" if odx < 0 else "start"
         out.append(f'<text x="{cx + odx:.1f}" y="{cy + ody:.1f}" text-anchor="{anchor}" fill="{MUTED}" font-weight="600">oracle</text>')
-        out.append(f'<text x="{cx + odx:.1f}" y="{cy + ody + 14:.1f}" text-anchor="{anchor}" fill="{MUTED}">{oracle["success"]}/{n} · best system per request (optimistic)</text>')
+        out.append(f'<text x="{cx + odx:.1f}" y="{cy + ody + 14:.1f}" text-anchor="{anchor}" fill="{MUTED}">{oracle["success"]}/{n} · cheapest successful system (optimistic)</text>')
     # legend (filled / hollow is not colour, so it needs words)
     ly = T - 22
     out.append(f'<circle cx="{L + 6}" cy="{ly}" r="6" fill="{BLUE}"/><text x="{L + 18}" y="{ly + 4}" fill="{INK}">verified success</text>')

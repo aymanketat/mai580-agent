@@ -79,4 +79,44 @@ class fields; the fraction of unanimous votes is reported with the results.
 
 ## As run
 
-(filled in after the panels have run: workflow ids, seeds, mappings, grader files)
+- Date: 2026-12-14. Runtime: Claude Code's workflow runtime (ultracode), run id `wf_a9ddb93b-260`;
+  the script exactly as run is `eval/grading/stage10_grading_workflow.js` (it needs that runtime: `agent()`,
+  `parallel()` and the structured-output schemas are not standalone JavaScript). Grader model:
+  `claude-fable-5-1`, nine graders in all, three per panel, each with one lens (strict-provenance,
+  graduate-student, methodologist); each grader read only the panel's input file, `data/papers.json` and
+  `eval/results/stage10/counts_at_run.json`, and returned one grade per row through a JSON schema.
+- Inputs (anonymised by `scripts/prepare_grading.py`, joined with `eval/stage10_requests.jsonl` for the
+  expected facts): `eval/results/stage10/grading_input_simple.jsonl` (40 rows, seed 21, mapping
+  A=direct, B=agent, C=hybrid, D=workflow); `grading_input_predictable.jsonl` (40 rows, seed 22,
+  A=hybrid, B=agent, C=direct, D=workflow); `grading_input_complex.jsonl` (50 rows, seed 23,
+  A=planner, B=workflow, C=hybrid, D=direct, E=agent). The mappings were never shown to a grader. The
+  letters depend on the seed and on the order of the source files (direct, workflow, agent, hybrid, then
+  planner). The graders also saw the request set's `expected` and `notes` fields, including the design
+  remarks on the boundary items (s07, p17, p18): an unblinded channel, recorded in the note's as-run
+  paragraph.
+- Aggregation: `scripts/aggregate_grades.py <journal> <out> <input> <title> --panel=<class> --key=id
+  --mapping=... --prompt=eval/grading/stage10_grading_prompt.md` → `eval/results/stage10/grades_{simple,
+  predictable,complex}.json` (majority vote on `success` and `content_only_success`, median score, majority outcome (None when the
+  three graders split three ways), per-grader counts of the listed errors, gaps and claims
+  (`*_per_grader`; the union of the three wordings is kept for reading but is not a count); every
+  grader's comment kept per row).
+- Agreement: 127 of 130 cells unanimous on success (simple 40/40, predictable 40/40, complex 47/50); the
+  three splits are workflow c24, c25, c27 (entries or a verdict assembled from a retrieved passage without
+  the citation tool).
+- Systems graded, in the order they were run (08:25–08:37 local time on 2026-12-14): direct, workflow,
+  agent, hybrid (v3 guide), planner, hybrid (v4 guide, the headline run). Code: `app/` at `6e0a27a`
+  for the headline hybrid run, `5dbfc29` for the others (the two differ only in the complexity guide).
+- Replicate: the first hybrid run (v3 guide, `hybrid_v3guide.jsonl`) was graded in a second workflow run,
+  `wf_b9a49dfd-264`, after the headline grading, with the same CORE and panel prompts and lenses but one
+  system shown as A: inputs `grading_input_{simple,predictable,complex}_v3hybrid.jsonl` (10 rows each,
+  seed 31, A=hybrid_v3guide), aggregation `--mapping=A=hybrid_v3guide` → `grades_{class}_v3hybrid.json`.
+  Its graders knew they were grading one system; its scores are comparable to the headline panels'
+  only through the shared rubric. Agreement: simple 9/10 cells unanimous, predictable 9/10, complex 10/10.
+  One answer text identical in both hybrid runs (s03) passed the headline panel 3–0 and failed the
+  replicate's panel 1–2: a grading variance of one request in 30, recorded in the note.
+- Tables: `scripts/stage10_tables.py eval/results/stage10` → `eval/results/stage10/tables.md`,
+  `headline.json` (chart data), `per_request.json`.
+- To reproduce with another runner: give each grader the panel prompt (the `CORE` text plus the panel's
+  rules in the script, which restate the sections above), one lens line, read access to the three files
+  named, and the row schema; collect its JSON; run the aggregation with the same mapping. The letters are fixed by the seeds and the source order, so a new run of `prepare_grading.py` with the
+  same seeds and sources gives the same files.

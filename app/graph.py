@@ -5,11 +5,15 @@ build_rag_graph, build_agent_graph, build_planner_graph; build_workflow is the S
 as a builder but not on the route). A complexity router (classify_complexity) sends each request to
 the cheapest architecture that solves it; the choice is measured in the Stage 10 experiment.
 """
+import json
+from typing import Annotated
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
 from langgraph.store.memory import InMemoryStore
+from typing_extensions import TypedDict
 
 from app.nodes import (
     analyze, generate, review,
@@ -35,6 +39,10 @@ from app.state import Context, State
 # pass it. The installed default is 10007, not the 25 the docs mention.
 AGENT_ROUNDS = 5
 AGENT_LIMIT = 2 + 2 * AGENT_ROUNDS      # 12: __start__ + agent + 5 x (tools, agent): the Stage 5 / Stage 9 loop budget
+# Five rounds the agent can act on. A run that overruns has executed six agent calls and six tool
+# rounds when the limit trips (the sixth round's tool results arrive before the error, measured in
+# tests/test_stage10.py), so a budget-stopped run costs six calls and its sixth round's results reach
+# only the budget message, never the model.
 RECURSION_LIMIT = 14
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
@@ -62,11 +70,25 @@ def repair_after_budget(graph, thread: dict):
 
 
 # ---------------------------------------------------------------- the architectures (Stage 10 builders)
+class DirectOutput(TypedDict, total=False):
+    """Stage 10: what a subgraph used as a node writes back to the parent. A compiled subgraph used
+    directly as a node returns its WHOLE state as the parent's update, so a channel with an additive
+    reducer (past_steps, operator.add) would be appended to itself on every pass (measured in
+    tests/test_stage10.py). With an output schema only the listed channels come back: messages
+    (deduplicated by id) for the direct subgraph, plus retrieved_docs for the RAG one, as that
+    subgraph last saw it."""
+    messages: Annotated[list, add_messages]
+
+
+class RagOutput(DirectOutput, total=False):
+    retrieved_docs: list
+
+
 def build_direct_graph(node=answer_general):
     """Stage 1/3 architecture: one model call. The node is the Stage 3 'other' answer node (persona
     prompt + profile note), so the direct version of the experiment is exactly the hybrid's simple
     branch. START -> direct_answer -> END."""
-    builder = StateGraph(State)
+    builder = StateGraph(State, output_schema=DirectOutput)
     builder.add_node("direct_answer", node)
     builder.add_edge(START, "direct_answer")
     builder.add_edge("direct_answer", END)
@@ -91,7 +113,7 @@ def build_workflow():
 def build_rag_graph():
     """Stage 8 workflow RAG: retrieve -> grounded_answer (one embedding, one model call); the
     'predictable' architecture."""
-    builder = StateGraph(State)
+    builder = StateGraph(State, output_schema=RagOutput)
     builder.add_node("retrieve", retrieve)
     builder.add_node("grounded_answer", grounded_answer)
     builder.add_edge(START, "retrieve")
@@ -104,6 +126,23 @@ def build_agent_graph(node=agent):
     """Stage 5 ReAct loop agent <-> tools with the six tools (app.planning.build_react_graph is the
     single definition; the Stage 9 executor uses it with step_agent)."""
     return build_react_graph(node)
+
+
+def _tool_result_is_error(m) -> bool:
+    """A tool result that reports a failure. ToolNode marks raised exceptions status='error'; the
+    project's tools return their failures as {"error": ...} with status 'success' (Stage 5: a
+    rate-limited count, an unknown id), and the budget note must not present those as something
+    the tools found (app.planning.successful_tools applies the same rule to provenance)."""
+    if getattr(m, "status", "success") == "error":
+        return True
+    text = _text(m.content).strip()
+    if not text:
+        return True
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(payload, dict) and "error" in payload
 
 
 def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
@@ -125,7 +164,7 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
         except GraphRecursionError:                       # the loop's own budget ran out
             new = last["messages"][len(window):]
             found = [f"{m.name}: {_text(m.content)[:200]}" for m in new
-                     if isinstance(m, ToolMessage) and getattr(m, "status", "success") != "error" and _text(m.content).strip()]
+                     if isinstance(m, ToolMessage) and not _tool_result_is_error(m)]
             note = STEP_BUDGET_MESSAGE
             if found:
                 note += " What the tools found before the budget ran out: " + "; ".join(found)

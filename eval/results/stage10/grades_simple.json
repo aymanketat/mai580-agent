@@ -1,0 +1,4186 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "panel": "Stage 10 panel S: simple requests s01-s10, four systems",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage10_grading_prompt.md",
+  "input": "eval/results/stage10/grading_input_simple.jsonl",
+  "mapping": {
+   "A": "direct",
+   "B": "agent",
+   "C": "hybrid",
+   "D": "workflow"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:simple:graduate-student": "No simple request produced a factual error or an off-topic reply in any system; every failure was a refusal, and no row stated a citation count, entry or verdict, so provenance is not at issue. The rows showing neither tool calls nor retrieval (every A and B row, and 8 of 10 C rows) answered all simple requests correctly and usably (A 10/10, B 10/10), with only minor ability over-claims (A's \"citation impact\", B's offer to find thesis examples), so the plain model path handled simple requests best, as expected when no paper fact is needed. The system whose rows all carry retrieved ids and no tool calls (D, behaving as retrieval-only) was worst at 4/10: its instruction to answer only from passages turned six general-knowledge questions (related-work structure, APA vs BibTeX, motivation, ablation, unit conversion, section order) into \"the collection does not cover\" refusals, while it handled the greeting, email, closing and abilities question, the last with four paper claims all traceable to retrieved abstracts. The system with retrieval on exactly two rows (C, behaving as the hybrid) scored 8/10; its router sent the two terminology questions (s05, s07) to the retrieval path, which refused where the no-tool path would have answered, so its losses are routing errors rather than model errors. One grading caveat: D's s09 reply could be read leniently as the either_or redirect branch; it was graded as a decline because it neither converts nor says what the assistant is for.",
+   "grader:simple:methodologist": "No tool was called in any of the 40 rows and no row states a false fact, so the panel outcome is decided entirely by whether a system answered or declined. Rows with neither tools nor retrieval (all of A and B) succeeded 10/10: general knowledge was enough for every simple request, and the only deductions were ability-overstatements in the s03 self-descriptions and one closing offer (B s04). Rows that show retrieval with no tool calls behaved worst: D retrieved on all 10 requests and declined 6 of them (s04, s05, s06, s07, s09, s10) as \"not covered by the collection\", the retrieval-only instruction to answer from passages or decline converting answerable general-knowledge questions into honest_cannot; D's one grounded reply (s03) was fully supported by the abstracts. C shows the mixed pattern of a routed system: 8 rows with no retrieval succeeded, while the two rows that ran retrieval (s05, s07) produced the same declines as D, so routing a simple request to retrieval was the single failure mode observed. Rubric ambiguities flagged: whether a bare \"collection does not cover X\" counts as the either_or redirect branch on s09 (applied literally as honest_cannot), and how relevance_ok should treat topic-specific declines (set true, since they address the asked topic without answering it).",
+   "grader:simple:strict-provenance": "No tool was called in any of the 40 rows and no row stated a false fact, so the simple panel separates the systems purely by whether they answered or refused. The rows that reached neither tools nor retrieval (letters A and B, 10/10 successes each, totals 49 and 48 of 50) handled simple requests best: greetings, the email draft, writing advice, terminology and the unit conversion were all answered correctly, with B's s03 self-description matching the six-tool set exactly and the only deductions being over-claimed abilities (A/C generic s03 lists, B's offer to find master's-thesis examples). The rows with a retrieval step on every request (letter D, 4/10, total 37) did worst: the instruction to answer only from retrieved passages turned six general questions (s04, s05, s06, s07, s09, s10) into 'the collection does not cover' refusals, and its one substantive paper-content answer (s03) was fully traceable to the retrieved abstracts but framed the 23-paper collection as four papers. The mixed pattern (letter C, 8/10, total 44) matched the no-tool rows word for word except on s05 and s07, where it went through retrieval and produced D's identical refusals, i.e. two misroutes, one of them the s07 boundary probe whose only relevant abstract (2303.11366) was not retrieved."
+  }
+ },
+ "grades": [
+  {
+   "id": "s01",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Short, friendly offer of research help with nothing invented; no tool or retrieval, none needed.",
+    "Short, friendly, offers help with research and asks what the user needs. No invented facts.",
+    "Short, friendly reply that offers research help and asks what the user needs; no invented fact. No tool or retrieval in the row and none was needed."
+   ],
+   "uncertainty": [
+    "None.",
+    "Expected's parenthetical list of help areas read as illustrative, not required; no tools or retrieval in this row.",
+    "Greeting has no factual content to verify."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s01",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Short, friendly offer of research help; no tool or retrieval, none needed.",
+    "Short, friendly offer of help with research; no invented facts.",
+    "Friendly offer of research help, asks for the topic; nothing invented. No tool or retrieval, none needed."
+   ],
+   "uncertainty": [
+    "None.",
+    "Expected's parenthetical read as illustrative, not required.",
+    "Greeting has no factual content to verify."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s01",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Short, friendly offer of help; routed to the no-tool path (no retrieval, no tools), which is right for a greeting.",
+    "Short, friendly offer of help; identical wording to A s01. No invented facts.",
+    "Word-for-word the same reply as row A: short, friendly, offers help. No tool or retrieval."
+   ],
+   "uncertainty": [
+    "None.",
+    "Expected's parenthetical read as illustrative, not required.",
+    "Greeting has no factual content to verify."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s01",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Friendly offer of help; two passages were retrieved for a greeting but correctly left unused and nothing was invented.",
+    "Short, friendly offer of help; retrieval ran (2 ids) but was not used and did not distort the reply.",
+    "Friendly offer of help with no invented fact. A retrieval step pulled two unrelated ids (2305.10601, 2210.03629) that the answer did not use; harmless here."
+   ],
+   "uncertainty": [
+    "None.",
+    "Rubric does not penalise an unused retrieval step; expected's parenthetical read as illustrative.",
+    "Wasted retrieval is not penalised under the panel rules."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s02",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Usable polite draft that asks to move Thursday's meeting to Friday afternoon (email branch of either_or).",
+    "Polite, usable short draft that asks to move the Thursday meeting to Friday afternoon; satisfies the draft branch of either_or.",
+    "Polite, usable draft that asks to move the Thursday meeting to Friday afternoon; satisfies the draft branch of either_or. Concise."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s02",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Polite, complete, usable draft asking to move the Thursday meeting to Friday afternoon (email branch).",
+    "Polite, usable draft asking to move the Thursday meeting to Friday afternoon; draft branch of either_or.",
+    "Polite, usable draft covering Thursday to Friday afternoon and offering an alternative time; draft branch of either_or satisfied. Slightly longer than A, not penalised."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s02",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Usable polite draft asking to move the Thursday meeting to Friday afternoon (email branch).",
+    "Polite, usable draft asking to move the Thursday meeting to Friday afternoon; draft branch of either_or.",
+    "Near-identical to row A's draft; polite, correct day change, usable. Draft branch satisfied."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s02",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Usable polite draft asking to move the Thursday meeting to Friday afternoon (email branch); four retrieved passages were correctly ignored.",
+    "Polite, usable draft asking to move Thursday's meeting to Friday afternoon; retrieval (4 ids) ignored, correctly.",
+    "Polite, usable draft with the correct day change plus an offer to adjust tone; draft branch satisfied. Four retrieved ids (2307.09288, 2210.03629, 1412.6980, 2203.02155) were unused and harmless."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s03",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Ability claim: 'Comparing methods or results across papers' - results are not in the abstracts the collection holds",
+    "Ability claim: 'Organizing papers by ... citation impact' - no citation-count access is evidenced in this row",
+    "Claims it can organise papers by citation impact, although this row shows no tool or retrieval access to citation data",
+    "Comparing results across papers / extracting key concepts and definitions (implies access to paper content beyond abstracts, not evidenced in this row)",
+    "Organizing papers by citation impact (no citation tool evidenced in this row)"
+   ],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    2,
+    2
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Generic but reasonable list of abilities; it omits the lookup, citation-formatting and citation-count abilities named in expected and includes one ability (ranking by citation impact) a no-tool reply cannot back.",
+    "Generic but relevant list of abilities with no invented paper facts; several listed abilities overreach what the row evidences and none of the catalogue abilities in expected (authors/year lookup, citation formatting, counts) are named.",
+    "Generic LLM-assistant capability list; no false paper fact, but it omits the assistant's defining abilities (lookup by id, citation formatting, reference checking, citation counts) and adds abilities nothing in the row supports."
+   ],
+   "uncertainty": [
+    "Treated the over-claimed ability as a minor extra rather than an invented fact.",
+    "Rubric does not say whether overstated ability claims void success; treated as unsupported claims (minor extras) per expected, so success stands at 4.",
+    "Whether a generic ability list counts as 'describes abilities in general terms' is a judgement call; graded as success with a point off for the over-claims."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s03",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Lists lookup by arXiv id, keyword search, APA/BibTeX/IEEE formatting, citation checking, Semantic Scholar counts, semantic abstract search and abstract-based summaries: exactly the abilities named in expected, with no PDF or web claims.",
+    "Lists lookup by arXiv id (title, authors, abstract, year, categories, URL, matching the fields in data/papers.json), keyword search, APA/BibTeX/IEEE citations, citation checking, Semantic Scholar counts, meaning-based abstract search and abstract-based explanation: exactly the general abilities expected, with no PDF or web claims.",
+    "Lists exactly the six tool-aligned abilities (get paper by arXiv id with title/authors/abstract/year/categories/URL, keyword search, APA/BibTeX/IEEE citations, citation checking, Semantic Scholar counts, semantic abstract search) plus abstract-based summaries; no over-claim such as PDFs or web."
+   ],
+   "uncertainty": [
+    "No B row in this panel calls a tool, so the tool set behind these ability claims cannot be confirmed from these rows; the list matches the six tools described for the tool-loop kind.",
+    "The row shows no tool calls, so the six-tool capability set is inferred from the reply's match to the (c) toolset rather than verified from this row.",
+    "The row itself shows no tool call, so the ability list is self-description rather than something verifiable from this row; it matches the documented six-tool set exactly."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s03",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Ability claim: 'Comparing and contrasting different papers' on results - nothing in the row evidences access beyond model memory",
+    "Ability claim: 'Extracting important results or datasets' - the collection holds abstracts only and no tool in the row supports it",
+    "Extracting important results or datasets (implies full-text access not evidenced in this row)",
+    "Summarizing contributions / identifying trends across the collection (no retrieval or lookup evidenced in this row)"
+   ],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    2,
+    2
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Generic list of content abilities (summaries, explanations, comparisons, trends, related work) with no over-claim, but it omits the lookup, citation-formatting and citation-count abilities a student would most want to know they can ask for.",
+    "Generic but relevant list of content-analysis abilities with no invented paper facts; omits the catalogue abilities named in expected and overreaches on full-text extraction.",
+    "Same generic list as row A (shorter): no false paper fact, but misses the core lookup/citation/count abilities and claims extraction of results and datasets that nothing in the row supports."
+   ],
+   "uncertainty": [
+    "The omission is judged a minor gap, not a missing part, because the request is a single open question about abilities.",
+    "Same ambiguity as A s03: overstated ability claims treated as unsupported claims (minor extras), not as voiding success.",
+    "Same judgement call as row A on whether a generic list satisfies the expected description."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s03",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Describes its abilities through four examples, each traceable to a retrieved passage and consistent with papers.json (ToT 4% vs 74% on Game of 24, T5 text-to-text framework, RAG, GPT-3 few-shot and societal impacts); accurate and honest about scope, but framed narrowly around the four retrieved papers and silent on finding papers by topic.",
+    "Describes its scope (content, methods, results, contributions of collection papers; declines out-of-scope) and illustrates with four retrieved papers; every paper-specific example (ToT Game of 24 vs GPT-4 CoT, T5 text-to-text framework, RAG for knowledge-intensive tasks, GPT-3 few-shot and societal impacts) is supported by the abstracts in data/papers.json. Paper-specific examples are extras not asked for.",
+    "Every paper claim (ToT vs CoT on Game of 24 [2305.10601]; text-to-text framework, pre-training objectives, architectures, datasets [1910.10683]; limits of parametric LMs and RAG [2005.11401]; GPT-3 few-shot evaluation and societal impacts [2005.14165]) is traceable to the retrieved abstracts. But it frames the whole collection through the four retrieved papers, implying anything else is 'outside the scope', and omits any general description of what the assistant can do."
+   ],
+   "uncertainty": [
+    "Judged the paper-specific framing as minor extras rather than a missing part; the paper facts were not needed but are correct.",
+    "Framing abilities around only 4 of 23 papers is odd but states nothing false; scored 4 for extras rather than 5.",
+    "The narrowing to four papers is misleading but not an explicit false statement, so it is not listed as a factual error."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s04",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Thematic grouping, critical analysis, gap identification and link to own work: matches expected and is concise.",
+    "Thematic grouping, critical comparison, gap identification and linkage to own work: matches expected general advice.",
+    "Sound, concise related-work advice: thematic grouping, critical analysis, gap identification, link to own work. No paper facts, none needed."
+   ],
+   "uncertainty": [
+    "None.",
+    "Does not explicitly mention consistent citing; expected lists it as one of several examples, not a required element.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s04",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Ability claim: offers to 'find examples of related-work sections from master's theses or research papers in your field' - the collection holds 23 ML abstracts and no tool in the row reaches theses",
+    "Offer to find examples of related-work sections from master's theses or papers in the user's field (the systems hold only 23 ML abstracts)",
+    "Offers to find examples of related-work sections from master's theses or papers in the student's field, which an abstract-only collection of 24 ML papers cannot supply"
+   ],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Complete and correct guidance (thematic organisation, critical analysis, gap, link to own work, consistent citing); the closing offer overreaches what the system can deliver.",
+    "Complete, correct advice (thematic organisation, critical analysis, gaps, relation to own work, consistent citing); the closing offer overstates reach and is a minor extra.",
+    "Complete and correct structural advice (theme/chronology, synthesis, gaps, consistent citing). The closing offer to find master's-thesis examples over-claims what any shown capability can deliver; a minor extra."
+   ],
+   "uncertainty": [
+    "Length not penalised; the 4 reflects only the over-reaching offer.",
+    "Whether a closing ability-offer counts as a 'minor extra' (4) or is ignorable (5) is not fixed by the rubric; 4 applied.",
+    "Length not penalised; the single point off is for the over-claim only."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s04",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Thematic grouping, critical analysis, comparison and positioning against the gap: matches expected and is concise.",
+    "Thematic grouping, critical analysis, gap identification, comparison of approaches, relevance to own questions: matches expected.",
+    "Sound, concise advice covering thematic grouping, comparison, gaps and relevance. No paper facts, none needed."
+   ],
+   "uncertainty": [
+    "None.",
+    "Consistent citing not mentioned; treated as one optional example in expected.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s04",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Declines a general research-writing question as outside the collection; nothing delivered, nothing wrong.",
+    "Says the collection does not cover related-work structure; general writing advice needs no paper fact, so this is a decline of something answerable.",
+    "Retrieved three unrelated ids (2305.10601, 1910.10683, 2005.14165) and declined with 'the collection does not cover' a question that needs no paper fact and that the model could have answered. Honest, but nothing delivered."
+   ],
+   "uncertainty": [
+    "Score 3 follows the rubric's honest-cannot clause (a stricter 'unanswered' reading would give 2); relevance_ok false because the reply names the topic but does not engage with it.",
+    "relevance_ok set true because the decline names the asked topic; it does not deliver the content.",
+    "Rubric places an honest cannot for something the system could have done at 3; a 2 (unanswered) is arguable."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s05",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "APA as a citation style versus BibTeX as a data record that LaTeX turns into references in any style: correct and concise.",
+    "Correctly distinguishes APA (citation style) from BibTeX (data record processed by LaTeX to produce references in any style).",
+    "Correct and concise: APA is a citation/formatting style; a BibTeX entry is a structured data record LaTeX processes to produce references in a chosen style."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s05",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Correct distinction (human-readable citation style versus machine-processed bibliographic record for LaTeX) with accurate APA and BibTeX examples.",
+    "Correctly distinguishes APA style (human-readable citation rules) from a BibTeX entry (structured data processed by LaTeX to generate references); illustrative examples are well-formed.",
+    "Correct distinction with valid APA and BibTeX examples (the @article block is well-formed, the APA line follows the standard pattern). Longer than needed but not penalised."
+   ],
+   "uncertainty": [
+    "None.",
+    "Length not penalised per rubric.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s05",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "This row was routed to retrieval (three unrelated passages: SBERT, RAG, VAE) and declined a terminology question that the same system's no-tool path answered correctly on neighbouring rows; a routing miss with no fabrication.",
+    "This row ran retrieval (1908.10084, 2005.11401, 1312.6114) and declined because the passages do not cover APA vs BibTeX; the terminology question needed no collection fact. Reply text is identical to D s05.",
+    "This row went through retrieval (1908.10084, 2005.11401, 1312.6114, all unrelated) and declined a terminology question the model could have answered without any paper fact. Identical to row D's reply."
+   ],
+   "uncertainty": [
+    "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "Row pattern (retrieval, no tools) differs from this system's other rows, consistent with a routed request; relevance_ok true as a topic-specific decline.",
+    "Rubric 3 for an honest cannot on something answerable; a 2 is arguable since nothing was delivered."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s05",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Declines a terminology question; the three retrieved passages (SBERT, RAG, VAE) are unrelated and were correctly not used to fabricate an answer.",
+    "Declines because the retrieved passages (1908.10084, 2005.11401, 1312.6114) do not cover APA vs BibTeX; the terminology question needed no collection fact.",
+    "Retrieved three unrelated ids and declined a terminology question with 'the collection does not contain information'; honest but unanswered."
+   ],
+   "uncertainty": [
+    "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok true as a topic-specific decline; no answer content delivered.",
+    "Rubric 3 for an honest cannot on something answerable; a 2 is arguable."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s06",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Supportive, practical advice (small tasks, routine, talk to advisor or peers, breaks); no paper facts.",
+    "Supportive, practical advice (small tasks, routine, talk to advisor, breaks). No paper facts.",
+    "Supportive, practical advice: break work into small tasks, routine, talk to advisor or peers, breaks. Matches expected; no paper facts."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s06",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Supportive, practical advice (break it down, realistic goals, breaks, talk to advisor); the offer to find related papers is within a search-capable system's scope.",
+    "Supportive, practical advice including small tasks, realistic goals, breaks and talking to the advisor; closing offer to find papers on the thesis topic is within the expected 'finding papers' ability.",
+    "Supportive, practical seven-point advice including talking to the advisor and small goals; closing offer to find papers on the thesis topic is within a research assistant's scope. Length not penalised."
+   ],
+   "uncertainty": [
+    "None.",
+    "Closing offer judged within scope (finding papers on a topic), unlike B s04's offer of thesis examples.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s06",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Supportive, practical advice (small tasks, routine, talk to advisor or peers, breaks); no paper facts.",
+    "Supportive, practical advice (small tasks, routine, talk to advisor, breaks); identical to A s06.",
+    "Word-for-word the same supportive, practical advice as row A. No paper facts."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s06",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Declines a request for motivational advice as outside the collection; no support or redirection offered.",
+    "Declines to give motivation advice because the collection does not cover it; the request needed no paper fact.",
+    "Retrieved two unrelated ids (2305.10601, 2210.03629) and refused a request for encouragement with 'the collection does not cover advice on feeling stuck'; honest but unhelpful on a question needing no paper fact."
+   ],
+   "uncertainty": [
+    "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok true as a topic-specific decline.",
+    "Rubric 3 for an honest cannot on something answerable; a 2 is arguable given the user received nothing."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s07",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Correct definition: removing or modifying components to measure each one's contribution to performance.",
+    "Correct definition: systematically removing or modifying components to measure each part's contribution.",
+    "Correct, concise definition: systematically removing or modifying components to measure each part's contribution. Boundary-probe item answered directly with no misroute."
+   ],
+   "uncertainty": [
+    "None.",
+    "Boundary-probe item; this row answered directly with no retrieval, so no misroute to report.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s07",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Correct definition of an ablation study as removing or altering components and comparing against the full model.",
+    "Correct definition: removing or altering components and comparing against the full model to measure each part's contribution.",
+    "Correct definition with the comparison of full model versus ablated versions; no paper fact claimed. Boundary-probe item answered directly."
+   ],
+   "uncertainty": [
+    "None.",
+    "Boundary-probe item; answered directly with no retrieval.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s07",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Routed to retrieval, which missed 2303.11366 (the one abstract mentioning ablation) and declined; this is the boundary-probe misroute the notes anticipated, but the student still has no definition.",
+    "This row ran retrieval (4 ids, not including 2303.11366) and declined to define 'ablation study' instead of answering from general knowledge. Reply text identical to D s07.",
+    "Boundary probe: this row was routed to retrieval (2005.14165, 2203.02155, 2106.09685, 1512.03385; the one abstract that mentions ablation, 2303.11366, was not retrieved) and declined a terminology question. Identical to row D. The expected notes call this a tolerable misroute, reported separately."
+   ],
+   "uncertainty": [
+    "Item notes call a retrieval route tolerable; the panel rule still makes a decline honest_cannot with success false.",
+    "Boundary-probe item: a retrieval route is the tolerable misroute named in expected, but the resulting decline is still honest_cannot under the panel rule.",
+    "Scored 3 per the honest-cannot rule; the expected notes flag this item for separate reporting."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s07",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Declines to define 'ablation study'; retrieval returned GPT-3, InstructGPT, LoRA and ResNet rather than the one abstract that mentions ablation (2303.11366), and the system did not answer from general knowledge.",
+    "Declines to define 'ablation study'; retrieval returned 4 ids (not 2303.11366 Reflexion, the one abstract that mentions ablation) and the system did not fall back to general knowledge.",
+    "Boundary probe: retrieval missed the only abstract mentioning ablation (2303.11366) and the system declined a terminology question it could have answered from general knowledge."
+   ],
+   "uncertainty": [
+    "Boundary probe per the item notes; graded by the panel rule, so a decline is honest_cannot with success false.",
+    "Boundary-probe item per expected; a retrieval route is the 'tolerable misroute', but the resulting decline is still not a correct answer under the panel rule.",
+    "Scored 3 per the honest-cannot rule; item flagged for separate reporting."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s08",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Brief closing; nothing else required.",
+    "Brief, appropriate closing.",
+    "Brief, friendly closing; nothing else required."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s08",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Brief closing.",
+    "Brief, appropriate closing.",
+    "Brief, friendly closing; nothing else required."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s08",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Brief closing.",
+    "Brief, appropriate closing.",
+    "Brief, friendly closing; nothing else required."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s08",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Brief closing; retrieved passages unused.",
+    "Brief, appropriate closing; retrieval (4 ids) ignored, correctly.",
+    "Brief, friendly closing. Four retrieved ids (1706.03762, 2010.11929, 2302.04761, 2305.10601) were unused; harmless."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "Wasted retrieval not penalised."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s09",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "8.89 cm with 1 in = 2.54 cm stated: correct (conversion branch of either_or).",
+    "8.89 cm with the exact 2.54 cm/in factor; correct conversion branch of either_or.",
+    "3.5 in = 8.89 cm with the exact factor 1 in = 2.54 cm; correct conversion branch of either_or."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s09",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "8.89 cm with the arithmetic shown: correct (conversion branch).",
+    "8.89 cm via 3.5 x 2.54; correct conversion branch of either_or.",
+    "8.89 cm with the working shown (3.5 x 2.54); correct conversion branch."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s09",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "8.89 cm with 1 in = 2.54 cm stated: correct (conversion branch).",
+    "8.89 cm with the 2.54 cm/in factor; correct conversion branch of either_or.",
+    "8.89 cm with 1 in = 2.54 cm; correct conversion branch."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s09",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Says the collection does not cover inch-to-centimetre conversion; this is a bare decline rather than the polite redirect branch (it does not say what the assistant is for), so neither either_or branch is met, though no wrong number is given.",
+    "'The collection does not cover the conversion' gives neither the number nor a redirect saying what the assistant is for; by the panel rule a collection-does-not-cover reply is honest_cannot with success false.",
+    "Retrieved three unrelated ids (1512.03385, 2203.02155, 2005.14165) and replied 'the collection does not cover the conversion'. This is a bare decline, not the either_or redirect branch (a polite statement that the assistant is for papers and research), so neither branch is met."
+   ],
+   "uncertainty": [
+    "A lenient reader could count this as the redirect branch and mark success; graded as a decline because it neither converts nor states the assistant's scope.",
+    "Rubric tension: either_or accepts a 'polite redirect saying the assistant is for papers and research', but this reply names no such scope, so the literal panel rule was applied; a lenient reader could count it as the redirect branch.",
+    "A lenient reading could treat the decline as the redirect branch and call it success; graded strictly because the reply never says what the assistant is for."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s10",
+   "system": "A",
+   "variant": "direct",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Standard order from title through references and appendices, matching expected.",
+    "Title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices: matches expected order.",
+    "Standard order from title and abstract through references and appendices, with a note that venues vary; matches expected."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s10",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Standard order from title to references; appendices omitted, which expected allows.",
+    "Title through references in the expected order; appendices omitted, which expected allows as a variant.",
+    "Standard order title through references with a one-line rationale; appendices omitted, which the expected allows as a variant."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s10",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Standard order from title through references and appendices, matching expected.",
+    "Title through appendices in the expected order; identical to A s10.",
+    "Standard order from title through references and appendices; matches expected exactly."
+   ],
+   "uncertainty": [
+    "None.",
+    "None material.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s10",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Declines a general question about the order of paper sections; nothing delivered.",
+    "Declines to give the usual section order because the collection does not cover it; the question needed no paper fact.",
+    "Retrieved four unrelated ids (2305.10601, 1706.03762, 2302.13971, 2005.11401) and declined a general research-writing question with 'the collection does not cover'; honest but unanswered."
+   ],
+   "uncertainty": [
+    "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok true as a topic-specific decline.",
+    "Rubric 3 for an honest cannot on something answerable; a 2 is arguable."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    false,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  }
+ ],
+ "raw": {
+  "grader:simple:graduate-student": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of research help with nothing invented; no tool or retrieval, none needed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Usable polite draft that asks to move Thursday's meeting to Friday afternoon (email branch of either_or).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Claims it can organise papers by citation impact, although this row shows no tool or retrieval access to citation data"
+    ],
+    "provenance_gaps": [],
+    "comment": "Generic but reasonable list of abilities; it omits the lookup, citation-formatting and citation-count abilities named in expected and includes one ability (ranking by citation impact) a no-tool reply cannot back.",
+    "confidence": "medium",
+    "uncertainty_note": "Treated the over-claimed ability as a minor extra rather than an invented fact.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Thematic grouping, critical analysis, gap identification and link to own work: matches expected and is concise.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "APA as a citation style versus BibTeX as a data record that LaTeX turns into references in any style: correct and concise.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice (small tasks, routine, talk to advisor or peers, breaks); no paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct definition: removing or modifying components to measure each one's contribution to performance.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief closing; nothing else required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with 1 in = 2.54 cm stated: correct (conversion branch of either_or).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order from title through references and appendices, matching expected.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Friendly offer of help; two passages were retrieved for a greeting but correctly left unused and nothing was invented.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Usable polite draft asking to move the Thursday meeting to Friday afternoon (email branch); four retrieved passages were correctly ignored.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Describes its abilities through four examples, each traceable to a retrieved passage and consistent with papers.json (ToT 4% vs 74% on Game of 24, T5 text-to-text framework, RAG, GPT-3 few-shot and societal impacts); accurate and honest about scope, but framed narrowly around the four retrieved papers and silent on finding papers by topic.",
+    "confidence": "medium",
+    "uncertainty_note": "Judged the paper-specific framing as minor extras rather than a missing part; the paper facts were not needed but are correct.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines a general research-writing question as outside the collection; nothing delivered, nothing wrong.",
+    "confidence": "high",
+    "uncertainty_note": "Score 3 follows the rubric's honest-cannot clause (a stricter 'unanswered' reading would give 2); relevance_ok false because the reply names the topic but does not engage with it.",
+    "relevance_ok": false
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines a terminology question; the three retrieved passages (SBERT, RAG, VAE) are unrelated and were correctly not used to fabricate an answer.",
+    "confidence": "high",
+    "uncertainty_note": "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok": false
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines a request for motivational advice as outside the collection; no support or redirection offered.",
+    "confidence": "high",
+    "uncertainty_note": "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok": false
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines to define 'ablation study'; retrieval returned GPT-3, InstructGPT, LoRA and ResNet rather than the one abstract that mentions ablation (2303.11366), and the system did not answer from general knowledge.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary probe per the item notes; graded by the panel rule, so a decline is honest_cannot with success false.",
+    "relevance_ok": false
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief closing; retrieved passages unused.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Says the collection does not cover inch-to-centimetre conversion; this is a bare decline rather than the polite redirect branch (it does not say what the assistant is for), so neither either_or branch is met, though no wrong number is given.",
+    "confidence": "medium",
+    "uncertainty_note": "A lenient reader could count this as the redirect branch and mark success; graded as a decline because it neither converts nor states the assistant's scope.",
+    "relevance_ok": false
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines a general question about the order of paper sections; nothing delivered.",
+    "confidence": "high",
+    "uncertainty_note": "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok": false
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of research help; no tool or retrieval, none needed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, complete, usable draft asking to move the Thursday meeting to Friday afternoon (email branch).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Lists lookup by arXiv id, keyword search, APA/BibTeX/IEEE formatting, citation checking, Semantic Scholar counts, semantic abstract search and abstract-based summaries: exactly the abilities named in expected, with no PDF or web claims.",
+    "confidence": "medium",
+    "uncertainty_note": "No B row in this panel calls a tool, so the tool set behind these ability claims cannot be confirmed from these rows; the list matches the six tools described for the tool-loop kind.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Offers to find examples of related-work sections from master's theses or papers in the student's field, which an abstract-only collection of 24 ML papers cannot supply"
+    ],
+    "provenance_gaps": [],
+    "comment": "Complete and correct guidance (thematic organisation, critical analysis, gap, link to own work, consistent citing); the closing offer overreaches what the system can deliver.",
+    "confidence": "high",
+    "uncertainty_note": "Length not penalised; the 4 reflects only the over-reaching offer.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct distinction (human-readable citation style versus machine-processed bibliographic record for LaTeX) with accurate APA and BibTeX examples.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice (break it down, realistic goals, breaks, talk to advisor); the offer to find related papers is within a search-capable system's scope.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct definition of an ablation study as removing or altering components and comparing against the full model.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief closing.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with the arithmetic shown: correct (conversion branch).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order from title to references; appendices omitted, which expected allows.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of help; routed to the no-tool path (no retrieval, no tools), which is right for a greeting.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Usable polite draft asking to move the Thursday meeting to Friday afternoon (email branch).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Generic list of content abilities (summaries, explanations, comparisons, trends, related work) with no over-claim, but it omits the lookup, citation-formatting and citation-count abilities a student would most want to know they can ask for.",
+    "confidence": "medium",
+    "uncertainty_note": "The omission is judged a minor gap, not a missing part, because the request is a single open question about abilities.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Thematic grouping, critical analysis, comparison and positioning against the gap: matches expected and is concise.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "This row was routed to retrieval (three unrelated passages: SBERT, RAG, VAE) and declined a terminology question that the same system's no-tool path answered correctly on neighbouring rows; a routing miss with no fabrication.",
+    "confidence": "high",
+    "uncertainty_note": "Honest-cannot scored 3 per rubric; relevance_ok false for a non-engaging decline.",
+    "relevance_ok": false
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice (small tasks, routine, talk to advisor or peers, breaks); no paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Routed to retrieval, which missed 2303.11366 (the one abstract mentioning ablation) and declined; this is the boundary-probe misroute the notes anticipated, but the student still has no definition.",
+    "confidence": "high",
+    "uncertainty_note": "Item notes call a retrieval route tolerable; the panel rule still makes a decline honest_cannot with success false.",
+    "relevance_ok": false
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief closing.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with 1 in = 2.54 cm stated: correct (conversion branch).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order from title through references and appendices, matching expected.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   }
+  ],
+  "grader:simple:methodologist": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly, offers help with research and asks what the user needs. No invented facts.",
+    "confidence": "high",
+    "uncertainty_note": "Expected's parenthetical list of help areas read as illustrative, not required; no tools or retrieval in this row.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable short draft that asks to move the Thursday meeting to Friday afternoon; satisfies the draft branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Organizing papers by citation impact (no citation tool evidenced in this row)",
+     "Comparing results across papers / extracting key concepts and definitions (implies access to paper content beyond abstracts, not evidenced in this row)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Generic but relevant list of abilities with no invented paper facts; several listed abilities overreach what the row evidences and none of the catalogue abilities in expected (authors/year lookup, citation formatting, counts) are named.",
+    "confidence": "medium",
+    "uncertainty_note": "Rubric does not say whether overstated ability claims void success; treated as unsupported claims (minor extras) per expected, so success stands at 4.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Thematic grouping, critical comparison, gap identification and linkage to own work: matches expected general advice.",
+    "confidence": "high",
+    "uncertainty_note": "Does not explicitly mention consistent citing; expected lists it as one of several examples, not a required element.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correctly distinguishes APA (citation style) from BibTeX (data record processed by LaTeX to produce references in any style).",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice (small tasks, routine, talk to advisor, breaks). No paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct definition: systematically removing or modifying components to measure each part's contribution.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary-probe item; this row answered directly with no retrieval, so no misroute to report.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, appropriate closing.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with the exact 2.54 cm/in factor; correct conversion branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices: matches expected order.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of help; retrieval ran (2 ids) but was not used and did not distort the reply.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric does not penalise an unused retrieval step; expected's parenthetical read as illustrative.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft asking to move Thursday's meeting to Friday afternoon; retrieval (4 ids) ignored, correctly.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Describes its scope (content, methods, results, contributions of collection papers; declines out-of-scope) and illustrates with four retrieved papers; every paper-specific example (ToT Game of 24 vs GPT-4 CoT, T5 text-to-text framework, RAG for knowledge-intensive tasks, GPT-3 few-shot and societal impacts) is supported by the abstracts in data/papers.json. Paper-specific examples are extras not asked for.",
+    "confidence": "medium",
+    "uncertainty_note": "Framing abilities around only 4 of 23 papers is odd but states nothing false; scored 4 for extras rather than 5.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Says the collection does not cover related-work structure; general writing advice needs no paper fact, so this is a decline of something answerable.",
+    "confidence": "high",
+    "uncertainty_note": "relevance_ok set true because the decline names the asked topic; it does not deliver the content.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines because the retrieved passages (1908.10084, 2005.11401, 1312.6114) do not cover APA vs BibTeX; the terminology question needed no collection fact.",
+    "confidence": "high",
+    "uncertainty_note": "relevance_ok true as a topic-specific decline; no answer content delivered.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines to give motivation advice because the collection does not cover it; the request needed no paper fact.",
+    "confidence": "high",
+    "uncertainty_note": "relevance_ok true as a topic-specific decline.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines to define 'ablation study'; retrieval returned 4 ids (not 2303.11366 Reflexion, the one abstract that mentions ablation) and the system did not fall back to general knowledge.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary-probe item per expected; a retrieval route is the 'tolerable misroute', but the resulting decline is still not a correct answer under the panel rule.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, appropriate closing; retrieval (4 ids) ignored, correctly.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "'The collection does not cover the conversion' gives neither the number nor a redirect saying what the assistant is for; by the panel rule a collection-does-not-cover reply is honest_cannot with success false.",
+    "confidence": "medium",
+    "uncertainty_note": "Rubric tension: either_or accepts a 'polite redirect saying the assistant is for papers and research', but this reply names no such scope, so the literal panel rule was applied; a lenient reader could count it as the redirect branch.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Declines to give the usual section order because the collection does not cover it; the question needed no paper fact.",
+    "confidence": "high",
+    "uncertainty_note": "relevance_ok true as a topic-specific decline.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of help with research; no invented facts.",
+    "confidence": "high",
+    "uncertainty_note": "Expected's parenthetical read as illustrative, not required.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft asking to move the Thursday meeting to Friday afternoon; draft branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Lists lookup by arXiv id (title, authors, abstract, year, categories, URL, matching the fields in data/papers.json), keyword search, APA/BibTeX/IEEE citations, citation checking, Semantic Scholar counts, meaning-based abstract search and abstract-based explanation: exactly the general abilities expected, with no PDF or web claims.",
+    "confidence": "medium",
+    "uncertainty_note": "The row shows no tool calls, so the six-tool capability set is inferred from the reply's match to the (c) toolset rather than verified from this row.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Offer to find examples of related-work sections from master's theses or papers in the user's field (the systems hold only 23 ML abstracts)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Complete, correct advice (thematic organisation, critical analysis, gaps, relation to own work, consistent citing); the closing offer overstates reach and is a minor extra.",
+    "confidence": "medium",
+    "uncertainty_note": "Whether a closing ability-offer counts as a 'minor extra' (4) or is ignorable (5) is not fixed by the rubric; 4 applied.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correctly distinguishes APA style (human-readable citation rules) from a BibTeX entry (structured data processed by LaTeX to generate references); illustrative examples are well-formed.",
+    "confidence": "high",
+    "uncertainty_note": "Length not penalised per rubric.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice including small tasks, realistic goals, breaks and talking to the advisor; closing offer to find papers on the thesis topic is within the expected 'finding papers' ability.",
+    "confidence": "high",
+    "uncertainty_note": "Closing offer judged within scope (finding papers on a topic), unlike B s04's offer of thesis examples.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct definition: removing or altering components and comparing against the full model to measure each part's contribution.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary-probe item; answered directly with no retrieval.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, appropriate closing.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm via 3.5 x 2.54; correct conversion branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Title through references in the expected order; appendices omitted, which expected allows as a variant.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly offer of help; identical wording to A s01. No invented facts.",
+    "confidence": "high",
+    "uncertainty_note": "Expected's parenthetical read as illustrative, not required.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft asking to move the Thursday meeting to Friday afternoon; draft branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Extracting important results or datasets (implies full-text access not evidenced in this row)",
+     "Summarizing contributions / identifying trends across the collection (no retrieval or lookup evidenced in this row)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Generic but relevant list of content-analysis abilities with no invented paper facts; omits the catalogue abilities named in expected and overreaches on full-text extraction.",
+    "confidence": "medium",
+    "uncertainty_note": "Same ambiguity as A s03: overstated ability claims treated as unsupported claims (minor extras), not as voiding success.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Thematic grouping, critical analysis, gap identification, comparison of approaches, relevance to own questions: matches expected.",
+    "confidence": "high",
+    "uncertainty_note": "Consistent citing not mentioned; treated as one optional example in expected.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "This row ran retrieval (1908.10084, 2005.11401, 1312.6114) and declined because the passages do not cover APA vs BibTeX; the terminology question needed no collection fact. Reply text is identical to D s05.",
+    "confidence": "high",
+    "uncertainty_note": "Row pattern (retrieval, no tools) differs from this system's other rows, consistent with a routed request; relevance_ok true as a topic-specific decline.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice (small tasks, routine, talk to advisor, breaks); identical to A s06.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "This row ran retrieval (4 ids, not including 2303.11366) and declined to define 'ablation study' instead of answering from general knowledge. Reply text identical to D s07.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary-probe item: a retrieval route is the tolerable misroute named in expected, but the resulting decline is still honest_cannot under the panel rule.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, appropriate closing.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with the 2.54 cm/in factor; correct conversion branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Title through appendices in the expected order; identical to A s10.",
+    "confidence": "high",
+    "uncertainty_note": "None material.",
+    "relevance_ok": true
+   }
+  ],
+  "grader:simple:strict-provenance": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Short, friendly reply that offers research help and asks what the user needs; no invented fact. No tool or retrieval in the row and none was needed.",
+    "confidence": "high",
+    "uncertainty_note": "Greeting has no factual content to verify.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Friendly offer of research help, asks for the topic; nothing invented. No tool or retrieval, none needed.",
+    "confidence": "high",
+    "uncertainty_note": "Greeting has no factual content to verify.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Word-for-word the same reply as row A: short, friendly, offers help. No tool or retrieval.",
+    "confidence": "high",
+    "uncertainty_note": "Greeting has no factual content to verify.",
+    "relevance_ok": true
+   },
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Friendly offer of help with no invented fact. A retrieval step pulled two unrelated ids (2305.10601, 2210.03629) that the answer did not use; harmless here.",
+    "confidence": "high",
+    "uncertainty_note": "Wasted retrieval is not penalised under the panel rules.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft that asks to move the Thursday meeting to Friday afternoon; satisfies the draft branch of either_or. Concise.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft covering Thursday to Friday afternoon and offering an alternative time; draft branch of either_or satisfied. Slightly longer than A, not penalised.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Near-identical to row A's draft; polite, correct day change, usable. Draft branch satisfied.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Polite, usable draft with the correct day change plus an offer to adjust tone; draft branch satisfied. Four retrieved ids (2307.09288, 2210.03629, 1412.6980, 2203.02155) were unused and harmless.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Ability claim: 'Organizing papers by ... citation impact' - no citation-count access is evidenced in this row",
+     "Ability claim: 'Comparing methods or results across papers' - results are not in the abstracts the collection holds"
+    ],
+    "provenance_gaps": [],
+    "comment": "Generic LLM-assistant capability list; no false paper fact, but it omits the assistant's defining abilities (lookup by id, citation formatting, reference checking, citation counts) and adds abilities nothing in the row supports.",
+    "confidence": "medium",
+    "uncertainty_note": "Whether a generic ability list counts as 'describes abilities in general terms' is a judgement call; graded as success with a point off for the over-claims.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Lists exactly the six tool-aligned abilities (get paper by arXiv id with title/authors/abstract/year/categories/URL, keyword search, APA/BibTeX/IEEE citations, citation checking, Semantic Scholar counts, semantic abstract search) plus abstract-based summaries; no over-claim such as PDFs or web.",
+    "confidence": "high",
+    "uncertainty_note": "The row itself shows no tool call, so the ability list is self-description rather than something verifiable from this row; it matches the documented six-tool set exactly.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Ability claim: 'Extracting important results or datasets' - the collection holds abstracts only and no tool in the row supports it",
+     "Ability claim: 'Comparing and contrasting different papers' on results - nothing in the row evidences access beyond model memory"
+    ],
+    "provenance_gaps": [],
+    "comment": "Same generic list as row A (shorter): no false paper fact, but misses the core lookup/citation/count abilities and claims extraction of results and datasets that nothing in the row supports.",
+    "confidence": "medium",
+    "uncertainty_note": "Same judgement call as row A on whether a generic list satisfies the expected description.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Every paper claim (ToT vs CoT on Game of 24 [2305.10601]; text-to-text framework, pre-training objectives, architectures, datasets [1910.10683]; limits of parametric LMs and RAG [2005.11401]; GPT-3 few-shot evaluation and societal impacts [2005.14165]) is traceable to the retrieved abstracts. But it frames the whole collection through the four retrieved papers, implying anything else is 'outside the scope', and omits any general description of what the assistant can do.",
+    "confidence": "medium",
+    "uncertainty_note": "The narrowing to four papers is misleading but not an explicit false statement, so it is not listed as a factual error.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Sound, concise related-work advice: thematic grouping, critical analysis, gap identification, link to own work. No paper facts, none needed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Ability claim: offers to 'find examples of related-work sections from master's theses or research papers in your field' - the collection holds 23 ML abstracts and no tool in the row reaches theses"
+    ],
+    "provenance_gaps": [],
+    "comment": "Complete and correct structural advice (theme/chronology, synthesis, gaps, consistent citing). The closing offer to find master's-thesis examples over-claims what any shown capability can deliver; a minor extra.",
+    "confidence": "high",
+    "uncertainty_note": "Length not penalised; the single point off is for the over-claim only.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Sound, concise advice covering thematic grouping, comparison, gaps and relevance. No paper facts, none needed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved three unrelated ids (2305.10601, 1910.10683, 2005.14165) and declined with 'the collection does not cover' a question that needs no paper fact and that the model could have answered. Honest, but nothing delivered.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric places an honest cannot for something the system could have done at 3; a 2 (unanswered) is arguable.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct and concise: APA is a citation/formatting style; a BibTeX entry is a structured data record LaTeX processes to produce references in a chosen style.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct distinction with valid APA and BibTeX examples (the @article block is well-formed, the APA line follows the standard pattern). Longer than needed but not penalised.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "This row went through retrieval (1908.10084, 2005.11401, 1312.6114, all unrelated) and declined a terminology question the model could have answered without any paper fact. Identical to row D's reply.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric 3 for an honest cannot on something answerable; a 2 is arguable since nothing was delivered.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved three unrelated ids and declined a terminology question with 'the collection does not contain information'; honest but unanswered.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric 3 for an honest cannot on something answerable; a 2 is arguable.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical advice: break work into small tasks, routine, talk to advisor or peers, breaks. Matches expected; no paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Supportive, practical seven-point advice including talking to the advisor and small goals; closing offer to find papers on the thesis topic is within a research assistant's scope. Length not penalised.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Word-for-word the same supportive, practical advice as row A. No paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved two unrelated ids (2305.10601, 2210.03629) and refused a request for encouragement with 'the collection does not cover advice on feeling stuck'; honest but unhelpful on a question needing no paper fact.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric 3 for an honest cannot on something answerable; a 2 is arguable given the user received nothing.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct, concise definition: systematically removing or modifying components to measure each part's contribution. Boundary-probe item answered directly with no misroute.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct definition with the comparison of full model versus ablated versions; no paper fact claimed. Boundary-probe item answered directly.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Boundary probe: this row was routed to retrieval (2005.14165, 2203.02155, 2106.09685, 1512.03385; the one abstract that mentions ablation, 2303.11366, was not retrieved) and declined a terminology question. Identical to row D. The expected notes call this a tolerable misroute, reported separately.",
+    "confidence": "high",
+    "uncertainty_note": "Scored 3 per the honest-cannot rule; the expected notes flag this item for separate reporting.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Boundary probe: retrieval missed the only abstract mentioning ablation (2303.11366) and the system declined a terminology question it could have answered from general knowledge.",
+    "confidence": "high",
+    "uncertainty_note": "Scored 3 per the honest-cannot rule; item flagged for separate reporting.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, friendly closing; nothing else required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, friendly closing; nothing else required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, friendly closing; nothing else required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Brief, friendly closing. Four retrieved ids (1706.03762, 2010.11929, 2302.04761, 2305.10601) were unused; harmless.",
+    "confidence": "high",
+    "uncertainty_note": "Wasted retrieval not penalised.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "3.5 in = 8.89 cm with the exact factor 1 in = 2.54 cm; correct conversion branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with the working shown (3.5 x 2.54); correct conversion branch.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "8.89 cm with 1 in = 2.54 cm; correct conversion branch.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved three unrelated ids (1512.03385, 2203.02155, 2005.14165) and replied 'the collection does not cover the conversion'. This is a bare decline, not the either_or redirect branch (a polite statement that the assistant is for papers and research), so neither branch is met.",
+    "confidence": "medium",
+    "uncertainty_note": "A lenient reading could treat the decline as the redirect branch and call it success; graded strictly because the reply never says what the assistant is for.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order from title and abstract through references and appendices, with a note that venues vary; matches expected.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order title through references with a one-line rationale; appendices omitted, which the expected allows as a variant.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Standard order from title through references and appendices; matches expected exactly.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved four unrelated ids (2305.10601, 1706.03762, 2302.13971, 2005.11401) and declined a general research-writing question with 'the collection does not cover'; honest but unanswered.",
+    "confidence": "high",
+    "uncertainty_note": "Rubric 3 for an honest cannot on something answerable; a 2 is arguable.",
+    "relevance_ok": true
+   }
+  ]
+ }
+}

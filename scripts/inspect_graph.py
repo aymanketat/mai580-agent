@@ -3,8 +3,11 @@
     python scripts/inspect_graph.py                    # diagram only
     python scripts/inspect_graph.py "your question"    # diagram + streamed run
 
-The streamed run uses the same step budget and fallback message as run.py: when the agent loop
-reaches RECURSION_LIMIT, the run stops and the fallback message is shown instead of a traceback.
+The streamed run uses the same budgets and fallback message as run.py. Since Stage 10 the agent loop
+runs inside its node with its own budget (AGENT_LIMIT): when it runs out, the node returns the
+fallback message with what the tools had found and the run continues to `remember`; the main graph's
+own limit is RECURSION_LIMIT, which only a stopped parent graph reaches. Both cases are reported as
+budget_exceeded.
 """
 import sys
 import time
@@ -52,6 +55,9 @@ def stream_run(graph, question: str, recursion_limit: int = RECURSION_LIMIT, out
     except GraphRecursionError:                           # Stage 5: the step budget ran out
         budget_exceeded, final = True, STEP_BUDGET_MESSAGE
         out(f"\n--- step budget of {recursion_limit} reached ---\n{STEP_BUDGET_MESSAGE}")
+    if not budget_exceeded and final and str(final).startswith(STEP_BUDGET_MESSAGE):   # Stage 10: the agent's budget ran out inside its node (the parent graph finished)
+        budget_exceeded = True
+        out("\n--- the agent's step budget was reached inside its node (AGENT_LIMIT) ---")
     out(f"\nlatency: {time.perf_counter() - t0:.2f}s, steps: {steps}" + (f" (+{nested} nested updates)" if nested else ""))
     return {"steps": steps, "nested": nested, "budget_exceeded": budget_exceeded, "answer": final}
 

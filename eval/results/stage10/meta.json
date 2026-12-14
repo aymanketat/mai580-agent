@@ -1,0 +1,96 @@
+{
+ "runs": [
+  {
+   "started": "2026-12-14T05:25:31+00:00",
+   "commit": "5dbfc29",
+   "requests": "eval\\stage10_requests.jsonl",
+   "n_requests": 30,
+   "only": null,
+   "versions": [
+    "direct",
+    "workflow",
+    "agent",
+    "hybrid"
+   ],
+   "env": {
+    "ARXIV_LIVE": "0",
+    "S2_LIVE": "0",
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    },
+    "text-embedding-3-small": {
+     "input": 0.02
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "note": "hybrid rows of this run used COMPLEXITY_GUIDE v3 (the process started before v4 was measured); kept as hybrid_v3guide.jsonl. The headline hybrid.jsonl is the v4 re-run recorded below.",
+   "code_note": "app/ as committed in 5dbfc29 (HEAD at run time); the hybrid rows used the committed v3 COMPLEXITY_GUIDE"
+  },
+  {
+   "started": "2026-12-14T05:32:26+00:00",
+   "commit": "5dbfc29",
+   "requests": "eval\\stage10_requests.jsonl",
+   "n_requests": 10,
+   "only": "complex",
+   "versions": [
+    "planner"
+   ],
+   "env": {
+    "ARXIV_LIVE": "0",
+    "S2_LIVE": "0",
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    },
+    "text-embedding-3-small": {
+     "input": 0.02
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "code_note": "app/ as committed in 5dbfc29 (HEAD at run time)"
+  },
+  {
+   "started": "2026-12-14T05:35:32+00:00",
+   "commit": "5dbfc29",
+   "requests": "eval\\stage10_requests.jsonl",
+   "n_requests": 30,
+   "only": null,
+   "versions": [
+    "hybrid"
+   ],
+   "env": {
+    "ARXIV_LIVE": "0",
+    "S2_LIVE": "0",
+    "S2_CACHE_TTL_HOURS": null,
+    "MAX_HISTORY_MESSAGES": null
+   },
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    },
+    "text-embedding-3-small": {
+     "input": 0.02
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 14,
+   "note": "hybrid re-run with COMPLEXITY_GUIDE v4 (deployed guide); this is the headline hybrid.jsonl",
+   "code_note": "HEAD was 5dbfc29 but app/nodes.py carried the uncommitted v4 COMPLEXITY_GUIDE; that file was committed unchanged as 6e0a27a, so the code of this run is 6e0a27a"
+  }
+ ]
+}

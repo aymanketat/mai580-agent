@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+<rect width="720" height="420" fill="#ffffff"/>
+<line x1="70" x2="690" y1="350.0" y2="350.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="354.0" text-anchor="end" fill="#59636e">0</text>
+<line x1="70" x2="690" y1="298.3" y2="298.3" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="302.3" text-anchor="end" fill="#59636e">5</text>
+<line x1="70" x2="690" y1="246.7" y2="246.7" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="250.7" text-anchor="end" fill="#59636e">10</text>
+<line x1="70" x2="690" y1="195.0" y2="195.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="199.0" text-anchor="end" fill="#59636e">15</text>
+<line x1="70" x2="690" y1="143.3" y2="143.3" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="147.3" text-anchor="end" fill="#59636e">20</text>
+<line x1="70" x2="690" y1="91.7" y2="91.7" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="95.7" text-anchor="end" fill="#59636e">25</text>
+<line x1="70" x2="690" y1="40.0" y2="40.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="62" y="44.0" text-anchor="end" fill="#59636e">30</text>
+<line x1="70.0" x2="70.0" y1="40" y2="350" stroke="#d0d7de" stroke-width="1"/>
+<text x="70.0" y="368" text-anchor="middle" fill="#59636e">$0.0001</text>
+<line x1="380.0" x2="380.0" y1="40" y2="350" stroke="#d0d7de" stroke-width="1"/>
+<text x="380.0" y="368" text-anchor="middle" fill="#59636e">$0.001</text>
+<line x1="690.0" x2="690.0" y1="40" y2="350" stroke="#d0d7de" stroke-width="1"/>
+<text x="690.0" y="368" text-anchor="middle" fill="#59636e">$0.01</text>
+<text x="380.0" y="398" text-anchor="middle" fill="#1f2328">mean cost per request, USD (log scale; list prices of 2026-12-14)</text>
+<text transform="translate(16,195.0) rotate(-90)" text-anchor="middle" fill="#1f2328">requests solved (of 30)</text>
+<line x1="134.1" x2="134.1" y1="246.7" y2="143.3" stroke="#257de0" stroke-width="2"/>
+<circle cx="134.1" cy="143.3" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<circle cx="134.1" cy="246.7" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="146.1" y="250.7" text-anchor="start" fill="#1f2328" font-weight="600">direct</text>
+<text x="146.1" y="264.7" text-anchor="start" fill="#59636e">10/30 · median 1.8 s</text>
+<line x1="266.1" x2="266.1" y1="164.0" y2="153.7" stroke="#257de0" stroke-width="2"/>
+<circle cx="266.1" cy="153.7" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<circle cx="266.1" cy="164.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="278.1" y="168.0" text-anchor="start" fill="#1f2328" font-weight="600">workflow</text>
+<text x="278.1" y="182.0" text-anchor="start" fill="#59636e">18/30 · median 1.4 s</text>
+<circle cx="438.4" cy="60.7" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="450.4" y="64.7" text-anchor="start" fill="#1f2328" font-weight="600">agent</text>
+<text x="450.4" y="78.7" text-anchor="start" fill="#59636e">28/30 · median 3.9 s · 1 budget stop</text>
+<line x1="385.4" x2="385.4" y1="71.0" y2="60.7" stroke="#257de0" stroke-width="2"/>
+<circle cx="385.4" cy="60.7" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<circle cx="385.4" cy="71.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="373.4" y="75.0" text-anchor="end" fill="#1f2328" font-weight="600">hybrid</text>
+<text x="373.4" y="89.0" text-anchor="end" fill="#59636e">27/30 · median 3.5 s</text>
+<polygon points="319.7,32.0 327.7,40.0 319.7,48.0 311.7,40.0" fill="#ffffff" stroke="#59636e" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="307.7" y="44.0" text-anchor="end" fill="#59636e" font-weight="600">oracle</text>
+<text x="307.7" y="58.0" text-anchor="end" fill="#59636e">30/30 · cheapest successful system (optimistic)</text>
+<circle cx="76" cy="18" r="6" fill="#257de0"/><text x="88" y="22" fill="#1f2328">verified success</text>
+<circle cx="206" cy="18" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2"/><text x="218" y="22" fill="#1f2328">content-only success (provenance ignored)</text>
+</svg>

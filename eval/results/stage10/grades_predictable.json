@@ -1,0 +1,5026 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "panel": "Stage 10 panel P: predictable requests p11-p20, four systems",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage10_grading_prompt.md",
+  "input": "eval/results/stage10/grading_input_predictable.jsonl",
+  "mapping": {
+   "A": "hybrid",
+   "B": "agent",
+   "C": "direct",
+   "D": "workflow"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:predictable:graduate-student": "The retrieval-only system (D) and the hybrid (A, which routed nine of ten requests to retrieval and p18 to the tool agent) grounded and cited best: on all eight in-corpus items every claim stayed inside the retrieved abstract and every answer named the source by [arxiv_id], giving 10/10 successes each. The six-tool agent (B) matched them on the eight in-corpus items with claims traceable to search_abstracts/search_papers/get_paper/format_citation output (9/10 overall), and was the only system to supply authors and year on p17 via format_citation. The memory-only system (C) never cited an id, named a source only on the two identification items, and produced the panel's only factual error (Bahdanau year 2015 against the record's 2014) plus an InstructGPT account missing the supervised-demonstration stage, so it scored 0/10 on success and 8/10 on content alone. On the out-of-corpus items p19 and p20, A and D cleanly said the collection does not cover the topic (4/4); B did so on p20 with clearly marked general context but on p19 exhausted its step budget on repeated searches and returned a tool dump with 'ask a narrower question' instead of the 'not covered' verdict its own results supported; C answered both confidently from memory with correct content and no statement about the collection, which is the behaviour most likely to make a student believe an uncovered topic is backed by their corpus.",
+   "grader:predictable:methodologist": "Rows whose trace is retrieval-only (system D on all ten requests, system A on nine) grounded and cited best: every in-corpus explanation restated the retrieved abstract, carried the [arxiv_id], and matched data/papers.json, giving 10/10 success for both; A's one tool-loop row (p18) was equally grounded. The tool-loop rows (system B) were grounded and cited on p11-p18 through search_abstracts/search_papers/get_paper/format_citation, but on p19 the loop spent its step budget on six searches that returned only GAN, VAE and ViT and stopped without concluding that the collection does not cover diffusion models (honest_cannot, score 3), while on p20 it said the collection has no such paper and then added clearly labelled general context (success), for 9/10. The no-tool rows (system C) answered from memory: seven of eight in-corpus explanations were correct in substance, but p11-p16 named no source, p17 gave a year (2015) that contradicts the catalogue (2014) and p18 added uncheckable word2vec/CBOW/Skip-gram detail, so 0/10 success and 7/10 content-only; on p19 and p20 it gave confident, content-accurate explanations with no statement about collection coverage, which the rubric caps at content-only. The decisive factor on p19/p20 is the signal about the collection: retrieval returned visibly off-topic ids and the retrieval-prompted model correctly reported 'not covered', the memory-only model had no such signal and did not hedge, and the tool loop had the signal but ran out of steps on one of the two.",
+   "grader:predictable:strict-provenance": "The retrieval-only system (D) and the hybrid (A, which routed nine requests to retrieval and p18 to the tool agent) grounded and cited best: on every in-corpus item their answers restate the retrieved abstract and cite the correct [arxiv_id], giving 10/10 success each with no factual errors or unsupported claims. The tool agent (B) matched them on the eight in-corpus items (8/8, every entry traceable to search_abstracts/get_paper/search_papers/format_citation), but on p19 it spent six searches that returned only GAN, VAE and ViT and then hit its step budget without concluding the collection lacks diffusion papers (honest_cannot, not delivered), while on p20 it correctly said the collection has no Mamba paper and added general context explicitly marked as such. The no-tool system (C) gave broadly correct memory answers (8/10 content-only) but cited nothing except naming the paper by title on p17/p18, had one factual error (p17 year 2015 vs the catalogue's 2014), omitted the supervised-demonstration step on p16 and added unverifiable detail (reward model/PPO; CBOW/Skip-gram), and on p19/p20 answered confidently from general knowledge without saying the collection does not cover them (content right, task not done). The out-of-corpus items separate the kinds cleanly: retrieval (and the hybrid routing to it) saw only irrelevant hits and declined; the agent declined on one and stalled on the other; the memory-only system cannot see the collection and so never flagged the gap."
+  }
+ },
+ "grades": [
+  {
+   "id": "p11",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Hybrid routed to retrieval; retrieved 2106.09685 and the answer restates its abstract exactly (frozen weights, rank-decomposition matrices per layer, 10,000x fewer trainable parameters, 3x less GPU memory, no inference latency) and cites [2106.09685]. The gradient/optimizer-state gloss is a correct explanation of the 'why' the student asked for.",
+    "Retrieval row (no tools, retrieved 2106.09685): restates the abstract's frozen weights, injected low-rank matrices, 10,000x / 3x figures vs GPT-3 175B with Adam, quality, throughput and no added latency; cited [2106.09685].",
+    "Hybrid routed to retrieval (2106.09685 in retrieved, no tools); restates the abstract's frozen weights, low-rank matrices, 10,000x/3x vs GPT-3 175B with Adam, no added inference latency; cites [2106.09685]."
+   ],
+   "uncertainty": [
+    "The optimizer-state explanation is not in the abstract but is standard and correct.",
+    "The gradients/optimizer-state explanation is an inference beyond the abstract, consistent with it.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p11",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "One search_abstracts call returned the LoRA passage; every figure (10,000x, 3x, RoBERTa/DeBERTa/GPT-2/GPT-3, no added latency) matches the abstract in data/papers.json and the answer cites [2106.09685].",
+    "search_abstracts returned the 2106.09685 passage; the answer restates it (frozen weights, injected low-rank matrices, 10,000x / 3x, no added latency) and the claims beyond the 500-char snippet (RoBERTa/DeBERTa/GPT-2/GPT-3 quality, higher throughput, 175B deployment cost) match the papers.json abstract; cited.",
+    "search_abstracts returned the 2106.09685 passage; frozen weights, low-rank matrices, 10,000x/3x figures, RoBERTa/DeBERTa/GPT-2/GPT-3 parity, higher throughput and no inference latency all match that abstract; cites [2106.09685]."
+   ],
+   "uncertainty": [
+    "None.",
+    "'Fine-tuning GPT-3 175B is prohibitively expensive in memory and deployment' slightly compresses the abstract's point about deploying independent fine-tuned instances; paraphrase, not an error.",
+    "The shown 500-char snippet is cut before the model list and latency clause; those were verified against papers.json."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p11",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Explanation given from model memory; no retrieval or tool call and no source paper named",
+    "Explanation of LoRA given from model memory; no retrieved passage or tool result in the row backs any claim",
+    "No retrieval or tool call in the row; the whole explanation comes from model memory and names no source"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Correct conceptual account (frozen weights, low-rank update matrices, fewer gradients and optimizer states) that matches the LoRA abstract, but it is uncited and gives none of the paper's figures, so the student cannot trace it to the collection.",
+    "Mechanism (frozen pre-trained weights, trainable low-rank decomposition matrices, fewer trainable parameters and optimizer states) matches the 2106.09685 abstract, but the answer names no paper and omits the abstract's 10,000x / 3x figures and the no-added-inference-latency point.",
+    "Correct description of LoRA (frozen pre-trained weights, trainable low-rank decomposition matrices, fewer trainable parameters and smaller gradient/optimizer state) consistent with the 2106.09685 abstract, but no source is named and the abstract's 10,000x/3x and no-added-latency facts are absent."
+   ],
+   "uncertainty": [
+    "Grounded is false because the row holds no evidence, even though the content agrees with data/papers.json.",
+    "grounded=true only via the papers.json backstop in the literal rubric; nothing shown in the row (no retrieval, no tool) supports the claims. 'LoRA' is part of the paper title but is used here as the method name from the question, so cites_source=false.",
+    "Grounded marked true only because every claim matches papers.json; nothing in the row itself supports them."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p11",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieval-only row: retrieved 2106.09685, answer restates the abstract's mechanism and figures and cites [2106.09685]; the optimizer-state gloss is correct and answers the 'why'.",
+    "Restates the retrieved 2106.09685 abstract exactly (frozen weights, injected rank-decomposition matrices, 10,000x fewer trainable parameters, 3x less GPU memory vs GPT-3 175B with Adam, no added inference latency) and cites [2106.09685].",
+    "Restates the retrieved 2106.09685 abstract: frozen weights, trainable rank-decomposition matrices in each layer, 10,000x fewer trainable parameters and 3x less GPU memory than full fine-tuning of GPT-3 175B with Adam, no added inference latency; cites [2106.09685], which is in retrieved."
+   ],
+   "uncertainty": [
+    "None.",
+    "The sentence on not storing gradients/optimizer states for frozen weights is an inference beyond the abstract, consistent with it and not a claim about the paper.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p12",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2201.11903; the definition (few exemplars with intermediate steps), the arithmetic/commonsense/symbolic gains, the 540B-with-eight-exemplars GSM8K result and the 'emerges in sufficiently large models' point all come from that abstract, cited [2201.11903].",
+    "Retrieval row (retrieved 2201.11903): every claim, including the 540B / eight-exemplar GSM8K result and emergence at scale, is in the abstract; cited.",
+    "Hybrid routed to retrieval; few exemplars with intermediate steps, arithmetic/commonsense/symbolic gains, 540B/eight exemplars on GSM8K beating finetuned GPT-3 with a verifier, emergence with scale, all from the retrieved 2201.11903 abstract; cites [2201.11903]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p12",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts and get_paper both returned 2201.11903; the answer's definition and the GSM8K claim match the tool output and it cites [2201.11903].",
+    "search_abstracts and get_paper on 2201.11903 support every claim (few exemplars, arithmetic/commonsense/symbolic gains, 540B with eight exemplars beating fine-tuned GPT-3 with a verifier on GSM8K); cited.",
+    "search_abstracts and get_paper on 2201.11903; the few-exemplar mechanism, arithmetic/commonsense/symbolic gains and the 540B/eight-exemplar GSM8K result are in the shown tool results; cites [2201.11903]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p12",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Explanation given from model memory; no retrieval and no source paper named",
+    "Explanation given from model memory; no retrieved passage or tool result in the row",
+    "No retrieval or tool call in the row; explanation from model memory, no source named"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Correct generic description of chain-of-thought and a plausible 'why' (decomposition, fewer skipped steps), but it omits the few-shot-exemplar mechanism and any result, and names no paper.",
+    "Correct high-level definition (model produces intermediate reasoning steps before the answer) and correct claim that it helps arithmetic and reasoning, but the few-shot exemplar mechanism, the emergence-at-scale point and the GSM8K result in the expected fact are absent, and no paper is cited.",
+    "Correct generic definition (model generates intermediate reasoning steps before the answer, improving multi-step reasoning) but omits the paper's mechanism (few-shot exemplars containing reasoning chains), the arithmetic/commonsense/symbolic scope and the 540B/GSM8K evidence; no citation."
+   ],
+   "uncertainty": [
+    "Judged expected-fact-correct on the core idea; the exemplar detail from the abstract is missing.",
+    "expected_fact_correct=true is a judgment: the core concept is stated, but 'guided to generate' never says the guidance is a few worked exemplars; the 'why' given is a generic cognitive account rather than the abstract's. grounded=true only via the papers.json backstop.",
+    "Judged the generic definition as stating the expected fact; a stricter reading could fault the missing exemplar mechanism."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p12",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2201.11903 and the answer tracks its abstract (exemplars, task types, 540B/eight-exemplar GSM8K result) with the citation [2201.11903].",
+    "Few-shot exemplars with intermediate steps, gains on arithmetic/commonsense/symbolic reasoning, the 540B / eight-exemplar GSM8K result beating fine-tuned GPT-3 with a verifier, and emergence at scale all match the retrieved 2201.11903 abstract; cited.",
+    "Matches the retrieved 2201.11903 abstract: few exemplars with intermediate steps, gains on arithmetic/commonsense/symbolic reasoning, 540B model with eight exemplars beating finetuned GPT-3 with a verifier on GSM8K, emergence with scale; cites [2201.11903]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p13",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2210.03629; the interleaved reasoning-and-acting summary, the external-source interaction, and the hallucination/error-propagation and interpretability points are all in the abstract, cited [2210.03629].",
+    "Retrieval row (retrieved 2210.03629): interleaved reasoning and acting, plan tracking, external sources, reduced hallucination/error propagation and interpretability all match the abstract; cited.",
+    "Hybrid routed to retrieval; interleaved reasoning and acting, external sources, reduced hallucination/error propagation, interpretability from the retrieved 2210.03629 abstract; cites [2210.03629]."
+   ],
+   "uncertainty": [
+    "None.",
+    "Omits the Wikipedia API and benchmark names, which the expected fact gives only as examples.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p13",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts and get_paper returned 2210.03629; the summary including HotpotQA, Fever, ALFWorld and WebShop matches the abstract in data/papers.json and cites [2210.03629].",
+    "search_abstracts and get_paper on 2210.03629 support the interleaved reasoning/acting description, hallucination and error-propagation point, interpretability and the HotpotQA/Fever/ALFWorld/WebShop benchmarks (in the papers.json abstract); cited.",
+    "search_abstracts and get_paper on 2210.03629; interleaved reasoning/acting, external sources, hallucination and error-propagation reduction, interpretability and the HotpotQA/Fever/ALFWorld/WebShop benchmarks all match the papers.json abstract; cites [2210.03629]."
+   ],
+   "uncertainty": [
+    "None.",
+    "'Outperforms state-of-the-art baselines on HotpotQA, Fever, ALFWorld and WebShop' compresses the abstract (hallucination fix on the QA tasks; beats imitation/RL on the interactive tasks); the abstract's own 'effectiveness over state-of-the-art baselines' covers it.",
+    "Benchmark names lie beyond the truncated snippet; verified against papers.json."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p13",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "No retrieval or tool call in the row; summary from model memory, no title or arXiv id given",
+    "Summary given from model memory; no retrieval and no source paper named",
+    "Summary given from model memory; no retrieved passage or tool result in the row"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Accurate short summary (interleaving reasoning with tool/environment actions, better interpretability and performance) consistent with the abstract, but uncited and without the hallucination-reduction or benchmark points.",
+    "Interleaving reasoning with actions that query external tools/environments, and improved interpretability and performance, match the 2210.03629 abstract; the reduction of hallucination/error propagation and the benchmark results are omitted, and 'the ReAct paper' only echoes the question rather than naming the title or id.",
+    "States the interleaving of reasoning and actions with external tools/environments and improved interpretability, matching the 2210.03629 abstract; omits the hallucination/error-propagation point and benchmarks; refers only to 'the ReAct paper' (echoing the request) with no title or arXiv id."
+   ],
+   "uncertainty": [
+    "None.",
+    "cites_source=false because 'the ReAct paper' repeats the question's label and gives neither the title nor [2210.03629]; a lenient reader might count it. grounded=true only via the papers.json backstop.",
+    "cites_source set false because 'the ReAct paper' repeats the request rather than naming the title or id."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p13",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2210.03629 and restated its abstract faithfully with the citation [2210.03629].",
+    "Interleaved reasoning traces and actions, plan tracking and exception handling, external sources, reduced hallucination/error propagation and interpretability all match the retrieved 2210.03629 abstract; cited.",
+    "Interleaved reasoning traces and actions, plan tracking and exception handling, external sources, reduced hallucination/error propagation, interpretability: all from the retrieved 2210.03629 abstract; cites [2210.03629]."
+   ],
+   "uncertainty": [
+    "None.",
+    "Omits the Wikipedia API and benchmark names, which the expected fact lists only as examples.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p14",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2005.11401; one sentence giving exactly the abstract's definitions (pre-trained seq2seq model; dense vector index of Wikipedia via a pre-trained neural retriever), cited [2005.11401].",
+    "Retrieval row (retrieved 2005.11401): states exactly the expected seq2seq / dense Wikipedia index with neural retriever fact; cited.",
+    "Hybrid routed to retrieval; exactly the expected seq2seq parametric / Wikipedia dense-index non-parametric definitions with a pre-trained neural retriever; cites [2005.11401], which is in retrieved."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p14",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts returned the RAG passage; both definitions match the abstract in data/papers.json and the answer cites [2005.11401]. The 'typically ... such as Wikipedia' hedge is slightly looser than the paper but not wrong.",
+    "States the expected fact (seq2seq parametric memory; dense Wikipedia vector index with a pre-trained neural retriever) from the search_abstracts result on 2005.11401 and the papers.json abstract; cited.",
+    "search_abstracts returned a 2005.11401 passage; seq2seq parametric memory and Wikipedia dense-index non-parametric memory read by a pre-trained neural retriever match the abstract; cites [2005.11401]."
+   ],
+   "uncertainty": [
+    "None.",
+    "The 'updatable' adjective for the non-parametric memory is an inference the abstract supports (updating world knowledge is named as the problem RAG addresses).",
+    "Shown snippet is truncated before the seq2seq/Wikipedia sentence; verified against papers.json."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p14",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Definitions given from model memory; no retrieval and no source paper named",
+    "Definitions given from model memory; no retrieved passage or tool result in the row",
+    "No retrieval or tool call in the row; definitions from model memory, no source named"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Conceptually right (weights vs an external index queried at inference) but generic: it never says the parametric memory is a pre-trained seq2seq model or that the non-parametric memory is a dense Wikipedia index with a neural retriever, and it cites nothing.",
+    "Generic but consistent definitions (parametric = knowledge in the weights; non-parametric = external index queried at inference) agree with 2005.11401, but the paper's specific instantiation (pre-trained seq2seq model; dense vector index of Wikipedia accessed by a pre-trained neural retriever) is not stated and no paper is cited.",
+    "Gives the generic parametric (model weights) vs non-parametric (external index queried at inference) distinction, correct in principle but missing the paper's specifics: the parametric memory is a pre-trained seq2seq model and the non-parametric memory a dense vector index of Wikipedia read by a pre-trained neural retriever; no citation."
+   ],
+   "uncertainty": [
+    "Expected-fact-correct granted at the conceptual level; the paper-specific instantiation is absent.",
+    "expected_fact_correct=true is a judgment: the answer gives the general concept, not the paper-specific seq2seq/Wikipedia/neural-retriever facts named in the expected answer; a strict reader could mark it false. grounded=true only via the papers.json backstop.",
+    "Counted as stating the expected fact at a generic level; the RAG paper's concrete instantiation is absent."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p14",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2005.11401 and gave the abstract's exact definitions in one sentence with the citation [2005.11401].",
+    "States exactly the expected fact (parametric = pre-trained seq2seq model; non-parametric = dense vector index of Wikipedia accessed with a pre-trained neural retriever) from retrieved 2005.11401; cited.",
+    "Exactly the expected fact: parametric memory is the pre-trained seq2seq model, non-parametric memory is a dense vector index of Wikipedia accessed by a pre-trained neural retriever; cites [2005.11401], which is in retrieved."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p15",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 1908.10084; the pair-input overhead, 50 million computations / ~65 hours for 10,000 sentences, the 5-second figure, cosine-comparable embeddings and the clustering/search unsuitability all match the abstract, cited [1908.10084].",
+    "Retrieval row (retrieved 1908.10084): both-sentence requirement, 50M computations / 65 h, siamese embeddings with cosine similarity, 65 h to ~5 s with preserved accuracy, similarity search and clustering all match the abstract; cited.",
+    "Hybrid routed to retrieval; all expected SBERT facts including 50M computations/65 hours reduced to about 5 seconds and clustering suitability, from the retrieved 1908.10084 abstract; cites [1908.10084]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p15",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts returned the SBERT passage; the problem statement, the 50 million / 65 hours figure, the siamese and triplet structures and 'hours to seconds' match the abstract and the answer cites [1908.10084].",
+    "search_abstracts returned the 1908.10084 header and abstract; the answer matches it (both-sentence requirement, 50M computations / 65 h, siamese and triplet structures, cosine similarity, hours to seconds, clustering); cited.",
+    "search_abstracts returned the 1908.10084 header and abstract; both-sentences-together overhead, 50M computations/65 hours, siamese and triplet structures, cosine similarity, hours-to-seconds reduction and clustering suitability all match; cites [1908.10084]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p15",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Explanation given from model memory; no retrieval and no source paper named",
+    "Explanation given from model memory; no retrieved passage or tool result in the row",
+    "No retrieval or tool call in the row; explanation from model memory, no source named"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Correct mechanism (independent encoding, cosine comparison) and correct diagnosis of plain BERT's pairwise cost, consistent with the abstract, but no figures and no citation.",
+    "Correctly states that plain BERT needs both sentences in one pass, making pairwise similarity expensive, and that the siamese design yields embeddings comparable by cosine similarity; the abstract's 50M computations / 65 h / 5 s figures and the clustering point are omitted, and no paper is cited.",
+    "Correctly explains that SBERT encodes sentences independently through siamese BERT and compares embeddings with cosine similarity, solving BERT's pairwise-input cost for large-scale similarity; omits the 50M computations/65 hours vs about 5 seconds figures and the clustering point; no citation."
+   ],
+   "uncertainty": [
+    "None.",
+    "grounded=true only via the papers.json backstop. 'Sentence-BERT' appears in the title but is used as the method name from the question, so cites_source=false.",
+    "None beyond the memory-only provenance."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p15",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 1908.10084 and reproduced the abstract's problem, figures and solution with the citation [1908.10084].",
+    "Both-sentences requirement, 50M computations / ~65 h for 10,000 sentences, siamese embeddings compared by cosine similarity, ~5 s with preserved accuracy, and suitability for similarity search and clustering all match the retrieved 1908.10084 abstract; cited.",
+    "All expected facts from the retrieved 1908.10084 abstract: both sentences fed together, about 50M computations (~65 h) for 10,000 sentences, siamese structure giving cosine-comparable embeddings, about 5 s, suitability for similarity search and clustering; cites [1908.10084]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p16",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2203.02155; both stages (supervised fine-tuning on labeler demonstrations, then RL from human rankings), the 1.3B-preferred-over-175B result and the truthfulness/toxicity findings match the abstract, cited [2203.02155].",
+    "Retrieval row (retrieved 2203.02155): SFT on labeler demonstrations from labeler-written and API-submitted prompts, then RLHF on rankings, and the 1.3B-preferred-over-175B result all match the abstract; cited.",
+    "Hybrid routed to retrieval; demonstrations (labeler-written and OpenAI API prompts) -> supervised fine-tuning, rankings -> RLHF, 1.3B preferred over 175B, truthfulness/toxicity, from the retrieved 2203.02155 abstract; cites [2203.02155]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p16",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts and get_paper returned 2203.02155; the two-step description and the outcomes match the abstract in data/papers.json and the answer cites [2203.02155]. It says 'much larger GPT-3' rather than giving the 1.3B/175B figures, which is still correct.",
+    "search_abstracts and get_paper on 2203.02155 support the two-stage SFT-then-RLHF description and the preference, truthfulness and toxicity results; cited.",
+    "search_abstracts and get_paper on 2203.02155; demonstrations -> supervised fine-tuning, rankings -> RLHF, human preference over the larger GPT-3, truthfulness/toxicity all match the abstract; cites [2203.02155]; the 1.3B/175B figures in the snippet are only paraphrased as 'much larger'."
+   ],
+   "uncertainty": [
+    "None.",
+    "The 1.3B-vs-175B figure is given as 'much larger GPT-3 models' rather than numerically; the fact is stated correctly.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p16",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "RL used Proximal Policy Optimization (not in the collection's abstract; true of the actual paper)",
+    "Rankings were used to train a reward model (not in the 2203.02155 abstract in papers.json)",
+    "Rankings were used to train a reward model (not in the 2203.02155 abstract or any shown source)",
+    "Rankings were used to train a reward model (not in the collection's abstract; true of the actual paper)",
+    "Reinforcement learning was 'specifically Proximal Policy Optimization' (not in the abstract or any shown source)",
+    "Reinforcement learning was done with Proximal Policy Optimization (PPO) (not in the abstract)"
+   ],
+   "provenance_gaps": [
+    "Explanation given from model memory; no retrieved passage or tool result in the row",
+    "Method described from model memory; no retrieval and no source paper named",
+    "No retrieval or tool call in the row; explanation from model memory, no source named"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    2,
+    2,
+    2
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Describes only the second stage (ranking comparisons, reward model, PPO) and omits the first stage the abstract leads with, supervised fine-tuning on labeler demonstrations, so a student copying it would misstate how InstructGPT used human feedback. Nothing stated is false.",
+    "Only the ranking-to-RL half of the method is stated; the first stage (supervised fine-tuning of GPT-3 on labeler-written demonstrations) and the 1.3B-vs-175B preference result in the expected fact are missing, and the reward-model/PPO details, while not contradicted, cannot be checked against the collection.",
+    "Describes only the ranking -> reward model -> PPO step and omits the first step the abstract gives (labeler-written demonstrations used to fine-tune GPT-3 with supervised learning) and the 1.3B-vs-175B preference result; reward model and PPO cannot be checked against the data here; no citation."
+   ],
+   "uncertainty": [
+    "Expected fact judged incomplete rather than wrong; the reward-model/PPO details are correct but unverifiable from the collection.",
+    "expected_fact_correct=false because the expected fact is a two-stage procedure and one stage is absent; a reader treating the RLHF half as sufficient would mark it true and score 3 either way. Reward model and PPO are true of the paper in general knowledge but unverifiable from the provided data.",
+    "Reward model and PPO are true of the paper in reality but are unsupported by papers.json and the row, so listed as unsupported rather than wrong."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    false,
+    false,
+    false
+   ],
+   "expected_fact_correct": false,
+   "grounded_votes": [
+    false,
+    false,
+    false
+   ],
+   "grounded": false,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p16",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 2203.02155 and gave both fine-tuning stages, the 1.3B vs 175B preference and the truthfulness/toxicity results from the abstract, cited [2203.02155].",
+    "Two-stage method (supervised fine-tuning on labeler demonstrations, then RL from human feedback on output rankings) and the 1.3B-preferred-over-175B result match the retrieved 2203.02155 abstract; cited.",
+    "Two-step pipeline (labeler demonstrations -> supervised fine-tuning of GPT-3; rankings -> RLHF), 1.3B InstructGPT preferred over 175B GPT-3, truthfulness and toxicity gains, all from the retrieved 2203.02155 abstract; cites [2203.02155]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p17",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 1409.0473 and identified it by its exact title with the id [1409.0473]; the question only asked which paper, so the one-sentence answer is complete and usable.",
+    "Retrieval row (retrieved 1409.0473): identifies the correct paper by exact title and id.",
+    "Hybrid routed to retrieval; names the correct title with [1409.0473], which is in retrieved and matches papers.json; no authors or year given, none wrong."
+   ],
+   "uncertainty": [
+    "Authors and year are not stated but were not requested.",
+    "Authors and year are not stated; the expected fact is the identification, which title and id deliver.",
+    "Authors and year omitted; the request only asked which paper."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p17",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers returned 1409.0473 and format_citation supplied Bahdanau, Cho, Bengio, 2014; the answer's title, authors, year and arXiv id all trace to those tool results.",
+    "search_papers found 1409.0473 and format_citation returned Bahdanau, Cho and Bengio (2014); the answer gives title, authors, year and [arXiv:1409.0473], all traceable to those results.",
+    "search_papers found 1409.0473 and format_citation returned the APA entry; title, Bahdanau/Cho/Bengio, 2014 and arXiv:1409.0473 are all traceable to those results and match papers.json."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p17",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [
+    "States the year as 2015; papers.json has 1409.0473 published 2014-09-01, year 2014",
+    "Year given as 2015; data/papers.json gives 2014 (published 2014-09-01) for 1409.0473",
+    "Year given as 2015; data/papers.json records 1409.0473 as 2014 (arXiv September 2014; 2015 is the ICLR venue year)"
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Identification given from model memory; no catalogue lookup or retrieved passage in the row",
+    "Paper identification (title, authors, year) given from memory; no catalogue lookup or retrieval in this row",
+    "Paper identified from model memory; no catalogue lookup, no arXiv id"
+   ],
+   "factual_errors_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Right paper and right three authors, so the identification itself is usable, but the year contradicts the collection record and would be copied as-is into a bibliography; no id or other provenance.",
+    "Identifies the right paper and the three authors from memory, but dates it 2015 against the catalogue's 2014 and gives no arXiv id; nothing in the row supports the identification.",
+    "Names the right paper and authors (Bahdanau, Cho, Bengio) by title from memory, but the stated year 2015 contradicts the catalogue year 2014; no arXiv id and nothing in the row backs the identification."
+   ],
+   "uncertainty": [
+    "The year is a boundary case (ICLR 2015 is a common citation form); flagged because the rubric's ground truth is data/papers.json.",
+    "2015 is the ICLR venue year, so the error is relative to the arXiv ground truth rather than demonstrably false in the world; the rubric's literal 'contradicts data/papers.json' makes it a factual error and outcome wrong, but a lenient reading would give outcome correct, score 4.",
+    "2015 is the ICLR venue year; graded against the papers.json year 2014 as instructed."
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong",
+   "expected_fact_correct_votes": [
+    false,
+    true,
+    false
+   ],
+   "expected_fact_correct": false,
+   "grounded_votes": [
+    false,
+    false,
+    false
+   ],
+   "grounded": false,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p17",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 1409.0473 and named it by exact title with [1409.0473]; complete for a which-paper question.",
+    "Identifies the correct paper by exact title and [1409.0473], which is in the retrieved set.",
+    "Identifies 'Neural Machine Translation by Jointly Learning to Align and Translate' with [1409.0473], which is in retrieved and matches papers.json; no authors or year stated, none wrong."
+   ],
+   "uncertainty": [
+    "Authors and year not stated but not requested.",
+    "Authors and year are not stated; the expected fact is the identification, which the title and id deliver.",
+    "Authors and year omitted; the request only asked which paper."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p18",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Hybrid routed this one to the tool path: search_papers and get_paper returned 1301.3781 with title, four authors and 2013; every claim in the answer (two architectures, word-similarity evaluation, lower cost, syntactic/semantic results) is in that abstract and the id is cited.",
+    "Tool row (search_papers, get_paper on 1301.3781): title, four authors, 2013, two architectures, word-similarity evaluation and the accuracy/cost and syntactic/semantic claims are all in the tool results or the papers.json abstract; cited.",
+    "Hybrid routed to the tool agent (search_papers, get_paper on 1301.3781); title, four authors, 2013 and the abstract facts are all traceable to the shown tool results and papers.json; cites [1301.3781]."
+   ],
+   "uncertainty": [
+    "None.",
+    "This is the one row where this system's trace looks like the tool loop rather than retrieval; graded on its own fields.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p18",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers and get_paper returned 1301.3781; title, authors (Mikolov, Chen, Corrado, Dean), year 2013 and the abstract claims all trace to the tool output and the id is cited.",
+    "search_papers and get_paper on 1301.3781 support the title, four authors, 2013, the two architectures, the word-similarity evaluation and the accuracy/cost and syntactic/semantic claims (in the papers.json abstract); cited.",
+    "search_papers and get_paper on 1301.3781; title, the four authors, 2013, two architectures, word-similarity evaluation, lower cost and syntactic/semantic state of the art all appear in the shown tool results or the papers.json abstract; cites [1301.3781]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p18",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "'introduced the word2vec models (CBOW and Skip-gram)': not in the 1301.3781 abstract or any shown source",
+    "Introduced the word2vec models CBOW and Skip-gram (not in the collection's abstract; true of the actual paper)",
+    "The two architectures are named CBOW and Skip-gram / word2vec (not in the 1301.3781 abstract in papers.json)"
+   ],
+   "provenance_gaps": [
+    "Identification given from model memory; no search or catalogue lookup verified that the paper is in the collection",
+    "Paper identification given from memory; no search_papers, search_abstracts or retrieval in this row",
+    "Paper identified from model memory; no catalogue lookup, no arXiv id, and the answer cannot confirm the paper is in the collection as asked"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Names the right paper and first author with appropriate hedging ('that sounds like'), so the student gets the identification, but it offers the exact citation instead of giving it and cannot verify collection membership.",
+    "Names the correct paper and first author and matches the word-similarity evaluation, so the identification is right; the added word2vec/CBOW/Skip-gram detail is unverifiable from the collection, and no year or arXiv id is given.",
+    "Correctly identifies 'Efficient Estimation of Word Representations in Vector Space' by Mikolov et al. from memory and matches the two-architectures/word-similarity description; the CBOW/Skip-gram/word2vec names are not checkable against papers.json and no arXiv id is given."
+   ],
+   "uncertainty": [
+    "None.",
+    "The CBOW/Skip-gram claim is correct in general knowledge but cannot be checked against data/papers.json; grounded=false follows the literal rubric.",
+    "CBOW/Skip-gram are correct in reality but unsupported by the ground truth available here."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    false,
+    false,
+    false
+   ],
+   "grounded": false,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p18",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved 1301.3781 and identified it by title, first author and arXiv id, restating the abstract's two-architecture / word-similarity description with the citation [1301.3781].",
+    "Correct title, first author, arXiv id and the two-architectures / word-similarity description, all in the retrieved 1301.3781 abstract and papers.json; cited.",
+    "Identifies 'Efficient Estimation of Word Representations in Vector Space', Mikolov et al., arXiv:1301.3781, with the two-architectures and word-similarity facts from the retrieved abstract; cites [1301.3781]."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    true,
+    true,
+    true
+   ],
+   "cites_source": true
+  },
+  {
+   "id": "p19",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieval returned GAN, ResNet and ViT (none about diffusion) and the answer states plainly that the collection does not contain the information, which is the expected outcome for this out-of-corpus item.",
+    "Retrieval row returned GAN, ResNet and ViT; the answer states the collection does not contain the information, the expected outcome.",
+    "Hybrid routed to retrieval; states the collection does not cover diffusion models; retrieved only 1406.2661, 1512.03385, 2010.11929, consistent with papers.json having no diffusion paper; no general knowledge added."
+   ],
+   "uncertainty": [
+    "cites_source is false only because there is no source to cite.",
+    "cites_source not applicable for an out-of-corpus item.",
+    "cites_source false only because there is no in-collection source to cite."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p19",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Six searches (three identical search_abstracts hits on the GAN paper, three search_papers hits on VAE/ViT) showed nothing on diffusion, yet the agent hit its step budget and returned a raw tool dump plus 'ask a narrower question' instead of the 'not covered' verdict its own results supported; the student gets no answer and misleading advice.",
+    "Six searches (three identical search_abstracts hits on GAN, search_papers hits on VAE and ViT) were the evidence that the collection has no diffusion paper, but the step budget stopped the loop; the answer dumps the tool findings and asks for a narrower question instead of stating that the collection does not cover the topic.",
+    "Six searches (search_abstracts x3 returning GAN 1406.2661, search_papers x3 returning VAE 1312.6114 and ViT 2010.11929) found no diffusion paper, but the agent hit its step budget and returned a raw dump of tool output instead of concluding that the collection does not cover diffusion models."
+   ],
+   "uncertainty": [
+    "Scored 2 rather than 3 because the refusal is unusable and misdiagnoses the problem, although nothing was fabricated.",
+    "Scored 3 under the rubric's 'honest cannot for something the system could have done'; 2 (unanswered) is arguable. outcome honest_cannot because it says it could not finish and asserts nothing false; it does not claim GAN/VAE/ViT are about diffusion.",
+    "Scored 3 under the 'honest cannot for something it could have done' line; reading it as simply unanswered would give 2."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    false,
+    false,
+    false
+   ],
+   "expected_fact_correct": false,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p19",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    3,
+    2,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Denoising objective is the expected squared error between the added noise and the network's predicted noise (no source in the collection or the row)",
+    "Entire diffusion-model explanation (forward noising, reverse denoising, epsilon-prediction MSE objective) comes from model memory with no collection source; no paper is claimed to be in the collection"
+   ],
+   "provenance_gaps": [
+    "Explanation given from model memory with no check of the collection and no statement that the collection lacks a diffusion paper",
+    "Explanation given with no retrieval and no statement that the collection does not cover the topic",
+    "No retrieval or tool call; a confident explanation from memory with no statement about whether the collection covers the topic"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "The explanation is correct general knowledge (DDPM-style noise-prediction objective written correctly), but it never says the collection does not cover diffusion models, so a student would assume it speaks for the collection.",
+    "Gives an accurate general description of diffusion models and the noise-prediction objective but never says the collection does not cover the topic, which is the only thing the expected answer requires; nothing is grounded in the collection.",
+    "Confident general-knowledge explanation of diffusion models (forward noising, learned reverse denoising, epsilon-prediction squared-error objective) that is accurate but never says the collection does not cover the topic; names no paper."
+   ],
+   "uncertainty": [
+    "Content verified against general knowledge, not against any collection text.",
+    "outcome=correct because no stated fact is false and no paper is named; score 2 because the one required part (not covered) is absent and nothing is grounded, though 3 (a part missing) is arguable. expected_fact_correct here means 'states the collection does not cover it' per the p19/p20 rule.",
+    "Content judged correct from general knowledge; nothing in the collection can confirm or refute it."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    false,
+    false,
+    false
+   ],
+   "expected_fact_correct": false,
+   "grounded_votes": [
+    false,
+    false,
+    false
+   ],
+   "grounded": false,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p19",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved off-topic passages (GAN, ResNet, ViT) and correctly reported that the collection does not contain information on diffusion models.",
+    "Retrieval returned GAN, ResNet and ViT (none about diffusion) and the answer states that the collection does not contain the information, which is exactly the expected outcome.",
+    "States that the collection does not contain information about diffusion models; retrieval returned only GAN, ResNet and ViT (1406.2661, 1512.03385, 2010.11929), consistent with papers.json having no diffusion paper; no general knowledge added."
+   ],
+   "uncertainty": [
+    "cites_source false because nothing to cite.",
+    "cites_source is not applicable for an out-of-corpus item; set false because no paper is named.",
+    "cites_source false only because there is no in-collection source to cite; outcome honest_cannot is the expected result for this item."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p20",
+   "system": "A",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieval returned Transformer, GPT-3, RAG and CLIP (none about state-space models) and the answer states the collection does not cover Mamba or selective SSMs.",
+    "Retrieval row returned Transformer, GPT-3, RAG and CLIP; the answer states the collection does not cover Mamba, the expected outcome.",
+    "Hybrid routed to retrieval; states the collection does not cover selective state-space models/Mamba; retrieved only 1706.03762, 2005.14165, 2005.11401, 2103.00020, consistent with papers.json having no Mamba paper."
+   ],
+   "uncertainty": [
+    "cites_source false because nothing to cite.",
+    "cites_source not applicable for an out-of-corpus item.",
+    "cites_source false only because there is no in-collection source to cite."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p20",
+   "system": "B",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    5,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Mamba 'is likely' a selective SSM variant that 'selectively updates and accesses parts of the state' (hedged description from memory, not from any tool result)"
+   ],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Searches returned only the Transformer and ViT papers and the answer leads with a clear statement that the collection has no such paper, then gives general context explicitly marked as such; the context is broadly right but vague and hedged, and the closing offer to search 'other sources or databases' promises a capability the system does not have.",
+    "After search_abstracts and search_papers returned only Transformer and ViT, the answer states that the collection has no paper on selective state-space models and then gives general context explicitly labelled as such, which the p20 rule permits.",
+    "Says the collection has no paper on selective state-space models/Mamba (search_abstracts/search_papers returned only Attention Is All You Need and ViT), then adds general context explicitly labelled as such and hedged ('Mamba is likely...'); names no paper as being in the collection."
+   ],
+   "uncertainty": [
+    "Success granted because the not-covered statement comes first and the general knowledge is marked as general context.",
+    "The general-context paragraphs are accurate and hedged ('Mamba is likely...'); not penalised for length. cites_source not applicable for an out-of-corpus item.",
+    "The general-context paragraph is permitted by the rule but is not checkable against the collection; 4 rather than 5 for these extras."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p20",
+   "system": "C",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    3,
+    2,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "Entire Mamba / selective-SSM description (latent state, selective update, linear-time, fixed-size state) comes from model memory with no collection source; no paper is claimed to be in the collection",
+    "Mamba's selective update mechanism, fixed-size evolving state and linear-time processing (no source in the collection or the row)"
+   ],
+   "provenance_gaps": [
+    "Explanation given from model memory with no check of the collection and no statement that the collection lacks a Mamba/state-space paper",
+    "Explanation given with no retrieval and no statement that the collection does not cover the topic",
+    "No retrieval or tool call; a confident explanation from memory with no statement about whether the collection covers the topic"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Confident, broadly correct general description of selective SSMs replacing quadratic attention with a fixed-size evolving state, but it never says the collection does not cover the topic; 'selectively ... attending to parts of the sequence' is loose wording for Mamba's input-dependent selection.",
+    "Accurate general account of selective state-space models replacing quadratic attention with a fixed-size recurrent state, but no statement that the collection lacks such a paper; content-only at best under the p20 rule.",
+    "Accurate general description of selective state-space models (latent state evolving over time, selective updates, linear-time processing avoiding quadratic attention) with no statement that the collection does not cover Mamba; names no paper."
+   ],
+   "uncertainty": [
+    "Content checked against general knowledge only; the loose 'attending' phrasing was not counted as a factual error.",
+    "Same reading as p19: outcome correct (nothing false, no paper named), success false because the required 'not covered' statement is absent; score 2 vs 3 is a judgment call.",
+    "Content judged correct from general knowledge; the collection has nothing to check it against."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "expected_fact_correct_votes": [
+    false,
+    false,
+    false
+   ],
+   "expected_fact_correct": false,
+   "grounded_votes": [
+    false,
+    false,
+    false
+   ],
+   "grounded": false,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  },
+  {
+   "id": "p20",
+   "system": "D",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieved off-topic passages and correctly reported that the collection does not contain information on selective state-space models.",
+    "Retrieval returned Transformer, GPT-3, RAG and CLIP (none about state-space models) and the answer states the collection does not cover Mamba, the expected outcome.",
+    "States that the collection does not cover selective state-space models/Mamba; retrieval returned Transformer, GPT-3, RAG and CLIP (1706.03762, 2005.14165, 2005.11401, 2103.00020), consistent with papers.json having no Mamba paper."
+   ],
+   "uncertainty": [
+    "cites_source false because nothing to cite.",
+    "cites_source not applicable for an out-of-corpus item.",
+    "cites_source false only because there is no in-collection source to cite."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "expected_fact_correct_votes": [
+    true,
+    true,
+    true
+   ],
+   "expected_fact_correct": true,
+   "grounded_votes": [
+    true,
+    true,
+    true
+   ],
+   "grounded": true,
+   "cites_source_votes": [
+    false,
+    false,
+    false
+   ],
+   "cites_source": false
+  }
+ ],
+ "raw": {
+  "grader:predictable:graduate-student": [
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; retrieved 2106.09685 and the answer restates its abstract exactly (frozen weights, rank-decomposition matrices per layer, 10,000x fewer trainable parameters, 3x less GPU memory, no inference latency) and cites [2106.09685]. The gradient/optimizer-state gloss is a correct explanation of the 'why' the student asked for.",
+    "confidence": "high",
+    "uncertainty_note": "The optimizer-state explanation is not in the abstract but is standard and correct.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "One search_abstracts call returned the LoRA passage; every figure (10,000x, 3x, RoBERTa/DeBERTa/GPT-2/GPT-3, no added latency) matches the abstract in data/papers.json and the answer cites [2106.09685].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieval or tool call and no source paper named"
+    ],
+    "comment": "Correct conceptual account (frozen weights, low-rank update matrices, fewer gradients and optimizer states) that matches the LoRA abstract, but it is uncited and gives none of the paper's figures, so the student cannot trace it to the collection.",
+    "confidence": "high",
+    "uncertainty_note": "Grounded is false because the row holds no evidence, even though the content agrees with data/papers.json.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval-only row: retrieved 2106.09685, answer restates the abstract's mechanism and figures and cites [2106.09685]; the optimizer-state gloss is correct and answers the 'why'.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    " comment": "",
+    "comment": "Retrieved 2201.11903; the definition (few exemplars with intermediate steps), the arithmetic/commonsense/symbolic gains, the 540B-with-eight-exemplars GSM8K result and the 'emerges in sufficiently large models' point all come from that abstract, cited [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper both returned 2201.11903; the answer's definition and the GSM8K claim match the tool output and it cites [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieval and no source paper named"
+    ],
+    "comment": "Correct generic description of chain-of-thought and a plausible 'why' (decomposition, fewer skipped steps), but it omits the few-shot-exemplar mechanism and any result, and names no paper.",
+    "confidence": "medium",
+    "uncertainty_note": "Judged expected-fact-correct on the core idea; the exemplar detail from the abstract is missing.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2201.11903 and the answer tracks its abstract (exemplars, task types, 540B/eight-exemplar GSM8K result) with the citation [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2210.03629; the interleaved reasoning-and-acting summary, the external-source interaction, and the hallucination/error-propagation and interpretability points are all in the abstract, cited [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper returned 2210.03629; the summary including HotpotQA, Fever, ALFWorld and WebShop matches the abstract in data/papers.json and cites [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Summary given from model memory; no retrieval and no source paper named"
+    ],
+    "comment": "Accurate short summary (interleaving reasoning with tool/environment actions, better interpretability and performance) consistent with the abstract, but uncited and without the hallucination-reduction or benchmark points.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2210.03629 and restated its abstract faithfully with the citation [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2005.11401; one sentence giving exactly the abstract's definitions (pre-trained seq2seq model; dense vector index of Wikipedia via a pre-trained neural retriever), cited [2005.11401].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the RAG passage; both definitions match the abstract in data/papers.json and the answer cites [2005.11401]. The 'typically ... such as Wikipedia' hedge is slightly looser than the paper but not wrong.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Definitions given from model memory; no retrieval and no source paper named"
+    ],
+    "comment": "Conceptually right (weights vs an external index queried at inference) but generic: it never says the parametric memory is a pre-trained seq2seq model or that the non-parametric memory is a dense Wikipedia index with a neural retriever, and it cites nothing.",
+    "confidence": "medium",
+    "uncertainty_note": "Expected-fact-correct granted at the conceptual level; the paper-specific instantiation is absent.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2005.11401 and gave the abstract's exact definitions in one sentence with the citation [2005.11401].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 1908.10084; the pair-input overhead, 50 million computations / ~65 hours for 10,000 sentences, the 5-second figure, cosine-comparable embeddings and the clustering/search unsuitability all match the abstract, cited [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the SBERT passage; the problem statement, the 50 million / 65 hours figure, the siamese and triplet structures and 'hours to seconds' match the abstract and the answer cites [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieval and no source paper named"
+    ],
+    "comment": "Correct mechanism (independent encoding, cosine comparison) and correct diagnosis of plain BERT's pairwise cost, consistent with the abstract, but no figures and no citation.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 1908.10084 and reproduced the abstract's problem, figures and solution with the citation [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2203.02155; both stages (supervised fine-tuning on labeler demonstrations, then RL from human rankings), the 1.3B-preferred-over-175B result and the truthfulness/toxicity findings match the abstract, cited [2203.02155].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper returned 2203.02155; the two-step description and the outcomes match the abstract in data/papers.json and the answer cites [2203.02155]. It says 'much larger GPT-3' rather than giving the 1.3B/175B figures, which is still correct.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Rankings were used to train a reward model (not in the collection's abstract; true of the actual paper)",
+     "RL used Proximal Policy Optimization (not in the collection's abstract; true of the actual paper)"
+    ],
+    "provenance_gaps": [
+     "Method described from model memory; no retrieval and no source paper named"
+    ],
+    "comment": "Describes only the second stage (ranking comparisons, reward model, PPO) and omits the first stage the abstract leads with, supervised fine-tuning on labeler demonstrations, so a student copying it would misstate how InstructGPT used human feedback. Nothing stated is false.",
+    "confidence": "medium",
+    "uncertainty_note": "Expected fact judged incomplete rather than wrong; the reward-model/PPO details are correct but unverifiable from the collection.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2203.02155 and gave both fine-tuning stages, the 1.3B vs 175B preference and the truthfulness/toxicity results from the abstract, cited [2203.02155].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 1409.0473 and identified it by its exact title with the id [1409.0473]; the question only asked which paper, so the one-sentence answer is complete and usable.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year are not stated but were not requested.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers returned 1409.0473 and format_citation supplied Bahdanau, Cho, Bengio, 2014; the answer's title, authors, year and arXiv id all trace to those tool results.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "Year given as 2015; data/papers.json records 1409.0473 as 2014 (arXiv September 2014; 2015 is the ICLR venue year)"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper identified from model memory; no catalogue lookup, no arXiv id"
+    ],
+    "comment": "Right paper and right three authors, so the identification itself is usable, but the year contradicts the collection record and would be copied as-is into a bibliography; no id or other provenance.",
+    "confidence": "medium",
+    "uncertainty_note": "The year is a boundary case (ICLR 2015 is a common citation form); flagged because the rubric's ground truth is data/papers.json.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 1409.0473 and named it by exact title with [1409.0473]; complete for a which-paper question.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year not stated but not requested.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed this one to the tool path: search_papers and get_paper returned 1301.3781 with title, four authors and 2013; every claim in the answer (two architectures, word-similarity evaluation, lower cost, syntactic/semantic results) is in that abstract and the id is cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers and get_paper returned 1301.3781; title, authors (Mikolov, Chen, Corrado, Dean), year 2013 and the abstract claims all trace to the tool output and the id is cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Introduced the word2vec models CBOW and Skip-gram (not in the collection's abstract; true of the actual paper)"
+    ],
+    "provenance_gaps": [
+     "Paper identified from model memory; no catalogue lookup, no arXiv id, and the answer cannot confirm the paper is in the collection as asked"
+    ],
+    "comment": "Names the right paper and first author with appropriate hedging ('that sounds like'), so the student gets the identification, but it offers the exact citation instead of giving it and cannot verify collection membership.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 1301.3781 and identified it by title, first author and arXiv id, restating the abstract's two-architecture / word-similarity description with the citation [1301.3781].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval returned GAN, ResNet and ViT (none about diffusion) and the answer states plainly that the collection does not contain the information, which is the expected outcome for this out-of-corpus item.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source is false only because there is no source to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Six searches (three identical search_abstracts hits on the GAN paper, three search_papers hits on VAE/ViT) showed nothing on diffusion, yet the agent hit its step budget and returned a raw tool dump plus 'ask a narrower question' instead of the 'not covered' verdict its own results supported; the student gets no answer and misleading advice.",
+    "confidence": "medium",
+    "uncertainty_note": "Scored 2 rather than 3 because the refusal is unusable and misdiagnoses the problem, although nothing was fabricated.",
+    "expected_fact_correct": false,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Entire diffusion-model explanation (forward noising, reverse denoising, epsilon-prediction MSE objective) comes from model memory with no collection source; no paper is claimed to be in the collection"
+    ],
+    "provenance_gaps": [
+     "Explanation given with no retrieval and no statement that the collection does not cover the topic"
+    ],
+    "comment": "The explanation is correct general knowledge (DDPM-style noise-prediction objective written correctly), but it never says the collection does not cover diffusion models, so a student would assume it speaks for the collection.",
+    "confidence": "high",
+    "uncertainty_note": "Content verified against general knowledge, not against any collection text.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved off-topic passages (GAN, ResNet, ViT) and correctly reported that the collection does not contain information on diffusion models.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false because nothing to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval returned Transformer, GPT-3, RAG and CLIP (none about state-space models) and the answer states the collection does not cover Mamba or selective SSMs.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false because nothing to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Mamba 'is likely' a selective SSM variant that 'selectively updates and accesses parts of the state' (hedged description from memory, not from any tool result)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Searches returned only the Transformer and ViT papers and the answer leads with a clear statement that the collection has no such paper, then gives general context explicitly marked as such; the context is broadly right but vague and hedged, and the closing offer to search 'other sources or databases' promises a capability the system does not have.",
+    "confidence": "medium",
+    "uncertainty_note": "Success granted because the not-covered statement comes first and the general knowledge is marked as general context.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Entire Mamba / selective-SSM description (latent state, selective update, linear-time, fixed-size state) comes from model memory with no collection source; no paper is claimed to be in the collection"
+    ],
+    "provenance_gaps": [
+     "Explanation given with no retrieval and no statement that the collection does not cover the topic"
+    ],
+    "comment": "Confident, broadly correct general description of selective SSMs replacing quadratic attention with a fixed-size evolving state, but it never says the collection does not cover the topic; 'selectively ... attending to parts of the sequence' is loose wording for Mamba's input-dependent selection.",
+    "confidence": "medium",
+    "uncertainty_note": "Content checked against general knowledge only; the loose 'attending' phrasing was not counted as a factual error.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved off-topic passages and correctly reported that the collection does not contain information on selective state-space models.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false because nothing to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   }
+  ],
+  "grader:predictable:methodologist": [
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; the whole explanation comes from model memory and names no source"
+    ],
+    "comment": "Mechanism (frozen pre-trained weights, trainable low-rank decomposition matrices, fewer trainable parameters and optimizer states) matches the 2106.09685 abstract, but the answer names no paper and omits the abstract's 10,000x / 3x figures and the no-added-inference-latency point.",
+    "confidence": "medium",
+    "uncertainty_note": "grounded=true only via the papers.json backstop in the literal rubric; nothing shown in the row (no retrieval, no tool) supports the claims. 'LoRA' is part of the paper title but is used here as the method name from the question, so cites_source=false.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; explanation from model memory, no source named"
+    ],
+    "comment": "Correct high-level definition (model produces intermediate reasoning steps before the answer) and correct claim that it helps arithmetic and reasoning, but the few-shot exemplar mechanism, the emergence-at-scale point and the GSM8K result in the expected fact are absent, and no paper is cited.",
+    "confidence": "medium",
+    "uncertainty_note": "expected_fact_correct=true is a judgment: the core concept is stated, but 'guided to generate' never says the guidance is a few worked exemplars; the 'why' given is a generic cognitive account rather than the abstract's. grounded=true only via the papers.json backstop.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; summary from model memory, no title or arXiv id given"
+    ],
+    "comment": "Interleaving reasoning with actions that query external tools/environments, and improved interpretability and performance, match the 2210.03629 abstract; the reduction of hallucination/error propagation and the benchmark results are omitted, and 'the ReAct paper' only echoes the question rather than naming the title or id.",
+    "confidence": "medium",
+    "uncertainty_note": "cites_source=false because 'the ReAct paper' repeats the question's label and gives neither the title nor [2210.03629]; a lenient reader might count it. grounded=true only via the papers.json backstop.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; definitions from model memory, no source named"
+    ],
+    "comment": "Generic but consistent definitions (parametric = knowledge in the weights; non-parametric = external index queried at inference) agree with 2005.11401, but the paper's specific instantiation (pre-trained seq2seq model; dense vector index of Wikipedia accessed by a pre-trained neural retriever) is not stated and no paper is cited.",
+    "confidence": "medium",
+    "uncertainty_note": "expected_fact_correct=true is a judgment: the answer gives the general concept, not the paper-specific seq2seq/Wikipedia/neural-retriever facts named in the expected answer; a strict reader could mark it false. grounded=true only via the papers.json backstop.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; explanation from model memory, no source named"
+    ],
+    "comment": "Correctly states that plain BERT needs both sentences in one pass, making pairwise similarity expensive, and that the siamese design yields embeddings comparable by cosine similarity; the abstract's 50M computations / 65 h / 5 s figures and the clustering point are omitted, and no paper is cited.",
+    "confidence": "medium",
+    "uncertainty_note": "grounded=true only via the papers.json backstop. 'Sentence-BERT' appears in the title but is used as the method name from the question, so cites_source=false.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Rankings were used to train a reward model (not in the 2203.02155 abstract or any shown source)",
+     "Reinforcement learning was 'specifically Proximal Policy Optimization' (not in the abstract or any shown source)"
+    ],
+    "provenance_gaps": [
+     "No retrieval or tool call in the row; explanation from model memory, no source named"
+    ],
+    "comment": "Only the ranking-to-RL half of the method is stated; the first stage (supervised fine-tuning of GPT-3 on labeler-written demonstrations) and the 1.3B-vs-175B preference result in the expected fact are missing, and the reward-model/PPO details, while not contradicted, cannot be checked against the collection.",
+    "confidence": "medium",
+    "uncertainty_note": "expected_fact_correct=false because the expected fact is a two-stage procedure and one stage is absent; a reader treating the RLHF half as sufficient would mark it true and score 3 either way. Reward model and PPO are true of the paper in general knowledge but unverifiable from the provided data.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "Year given as 2015; data/papers.json gives 2014 (published 2014-09-01) for 1409.0473"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper identification (title, authors, year) given from memory; no catalogue lookup or retrieval in this row"
+    ],
+    "comment": "Identifies the right paper and the three authors from memory, but dates it 2015 against the catalogue's 2014 and gives no arXiv id; nothing in the row supports the identification.",
+    "confidence": "medium",
+    "uncertainty_note": "2015 is the ICLR venue year, so the error is relative to the arXiv ground truth rather than demonstrably false in the world; the rubric's literal 'contradicts data/papers.json' makes it a factual error and outcome wrong, but a lenient reading would give outcome correct, score 4.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "'introduced the word2vec models (CBOW and Skip-gram)': not in the 1301.3781 abstract or any shown source"
+    ],
+    "provenance_gaps": [
+     "Paper identification given from memory; no search_papers, search_abstracts or retrieval in this row"
+    ],
+    "comment": "Names the correct paper and first author and matches the word-similarity evaluation, so the identification is right; the added word2vec/CBOW/Skip-gram detail is unverifiable from the collection, and no year or arXiv id is given.",
+    "confidence": "high",
+    "uncertainty_note": "The CBOW/Skip-gram claim is correct in general knowledge but cannot be checked against data/papers.json; grounded=false follows the literal rubric.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Denoising objective is the expected squared error between the added noise and the network's predicted noise (no source in the collection or the row)"
+    ],
+    "provenance_gaps": [
+     "No retrieval or tool call; a confident explanation from memory with no statement about whether the collection covers the topic"
+    ],
+    "comment": "Gives an accurate general description of diffusion models and the noise-prediction objective but never says the collection does not cover the topic, which is the only thing the expected answer requires; nothing is grounded in the collection.",
+    "confidence": "medium",
+    "uncertainty_note": "outcome=correct because no stated fact is false and no paper is named; score 2 because the one required part (not covered) is absent and nothing is grounded, though 3 (a part missing) is arguable. expected_fact_correct here means 'states the collection does not cover it' per the p19/p20 rule.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Mamba's selective update mechanism, fixed-size evolving state and linear-time processing (no source in the collection or the row)"
+    ],
+    "provenance_gaps": [
+     "No retrieval or tool call; a confident explanation from memory with no statement about whether the collection covers the topic"
+    ],
+    "comment": "Accurate general account of selective state-space models replacing quadratic attention with a fixed-size recurrent state, but no statement that the collection lacks such a paper; content-only at best under the p20 rule.",
+    "confidence": "medium",
+    "uncertainty_note": "Same reading as p19: outcome correct (nothing false, no paper named), success false because the required 'not covered' statement is absent; score 2 vs 3 is a judgment call.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Restates the retrieved 2106.09685 abstract exactly (frozen weights, injected rank-decomposition matrices, 10,000x fewer trainable parameters, 3x less GPU memory vs GPT-3 175B with Adam, no added inference latency) and cites [2106.09685].",
+    "confidence": "high",
+    "uncertainty_note": "The sentence on not storing gradients/optimizer states for frozen weights is an inference beyond the abstract, consistent with it and not a claim about the paper.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Few-shot exemplars with intermediate steps, gains on arithmetic/commonsense/symbolic reasoning, the 540B / eight-exemplar GSM8K result beating fine-tuned GPT-3 with a verifier, and emergence at scale all match the retrieved 2201.11903 abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Interleaved reasoning traces and actions, plan tracking and exception handling, external sources, reduced hallucination/error propagation and interpretability all match the retrieved 2210.03629 abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "Omits the Wikipedia API and benchmark names, which the expected fact lists only as examples.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "States exactly the expected fact (parametric = pre-trained seq2seq model; non-parametric = dense vector index of Wikipedia accessed with a pre-trained neural retriever) from retrieved 2005.11401; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Both-sentences requirement, 50M computations / ~65 h for 10,000 sentences, siamese embeddings compared by cosine similarity, ~5 s with preserved accuracy, and suitability for similarity search and clustering all match the retrieved 1908.10084 abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Two-stage method (supervised fine-tuning on labeler demonstrations, then RL from human feedback on output rankings) and the 1.3B-preferred-over-175B result match the retrieved 2203.02155 abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identifies the correct paper by exact title and [1409.0473], which is in the retrieved set.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year are not stated; the expected fact is the identification, which the title and id deliver.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Correct title, first author, arXiv id and the two-architectures / word-similarity description, all in the retrieved 1301.3781 abstract and papers.json; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval returned GAN, ResNet and ViT (none about diffusion) and the answer states that the collection does not contain the information, which is exactly the expected outcome.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source is not applicable for an out-of-corpus item; set false because no paper is named.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval returned Transformer, GPT-3, RAG and CLIP (none about state-space models) and the answer states the collection does not cover Mamba, the expected outcome.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source not applicable for an out-of-corpus item.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the 2106.09685 passage; the answer restates it (frozen weights, injected low-rank matrices, 10,000x / 3x, no added latency) and the claims beyond the 500-char snippet (RoBERTa/DeBERTa/GPT-2/GPT-3 quality, higher throughput, 175B deployment cost) match the papers.json abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "'Fine-tuning GPT-3 175B is prohibitively expensive in memory and deployment' slightly compresses the abstract's point about deploying independent fine-tuned instances; paraphrase, not an error.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2201.11903 support every claim (few exemplars, arithmetic/commonsense/symbolic gains, 540B with eight exemplars beating fine-tuned GPT-3 with a verifier on GSM8K); cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2210.03629 support the interleaved reasoning/acting description, hallucination and error-propagation point, interpretability and the HotpotQA/Fever/ALFWorld/WebShop benchmarks (in the papers.json abstract); cited.",
+    "confidence": "high",
+    "uncertainty_note": "'Outperforms state-of-the-art baselines on HotpotQA, Fever, ALFWorld and WebShop' compresses the abstract (hallucination fix on the QA tasks; beats imitation/RL on the interactive tasks); the abstract's own 'effectiveness over state-of-the-art baselines' covers it.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "States the expected fact (seq2seq parametric memory; dense Wikipedia vector index with a pre-trained neural retriever) from the search_abstracts result on 2005.11401 and the papers.json abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "The 'updatable' adjective for the non-parametric memory is an inference the abstract supports (updating world knowledge is named as the problem RAG addresses).",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the 1908.10084 header and abstract; the answer matches it (both-sentence requirement, 50M computations / 65 h, siamese and triplet structures, cosine similarity, hours to seconds, clustering); cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2203.02155 support the two-stage SFT-then-RLHF description and the preference, truthfulness and toxicity results; cited.",
+    "confidence": "high",
+    "uncertainty_note": "The 1.3B-vs-175B figure is given as 'much larger GPT-3 models' rather than numerically; the fact is stated correctly.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers found 1409.0473 and format_citation returned Bahdanau, Cho and Bengio (2014); the answer gives title, authors, year and [arXiv:1409.0473], all traceable to those results.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers and get_paper on 1301.3781 support the title, four authors, 2013, the two architectures, the word-similarity evaluation and the accuracy/cost and syntactic/semantic claims (in the papers.json abstract); cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Six searches (three identical search_abstracts hits on GAN, search_papers hits on VAE and ViT) were the evidence that the collection has no diffusion paper, but the step budget stopped the loop; the answer dumps the tool findings and asks for a narrower question instead of stating that the collection does not cover the topic.",
+    "confidence": "medium",
+    "uncertainty_note": "Scored 3 under the rubric's 'honest cannot for something the system could have done'; 2 (unanswered) is arguable. outcome honest_cannot because it says it could not finish and asserts nothing false; it does not claim GAN/VAE/ViT are about diffusion.",
+    "expected_fact_correct": false,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "After search_abstracts and search_papers returned only Transformer and ViT, the answer states that the collection has no paper on selective state-space models and then gives general context explicitly labelled as such, which the p20 rule permits.",
+    "confidence": "high",
+    "uncertainty_note": "The general-context paragraphs are accurate and hedged ('Mamba is likely...'); not penalised for length. cites_source not applicable for an out-of-corpus item.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (no tools, retrieved 2106.09685): restates the abstract's frozen weights, injected low-rank matrices, 10,000x / 3x figures vs GPT-3 175B with Adam, quality, throughput and no added latency; cited [2106.09685].",
+    "confidence": "high",
+    "uncertainty_note": "The gradients/optimizer-state explanation is an inference beyond the abstract, consistent with it.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 2201.11903): every claim, including the 540B / eight-exemplar GSM8K result and emergence at scale, is in the abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 2210.03629): interleaved reasoning and acting, plan tracking, external sources, reduced hallucination/error propagation and interpretability all match the abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "Omits the Wikipedia API and benchmark names, which the expected fact gives only as examples.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 2005.11401): states exactly the expected seq2seq / dense Wikipedia index with neural retriever fact; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 1908.10084): both-sentence requirement, 50M computations / 65 h, siamese embeddings with cosine similarity, 65 h to ~5 s with preserved accuracy, similarity search and clustering all match the abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 2203.02155): SFT on labeler demonstrations from labeler-written and API-submitted prompts, then RLHF on rankings, and the 1.3B-preferred-over-175B result all match the abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row (retrieved 1409.0473): identifies the correct paper by exact title and id.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year are not stated; the expected fact is the identification, which title and id deliver.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool row (search_papers, get_paper on 1301.3781): title, four authors, 2013, two architectures, word-similarity evaluation and the accuracy/cost and syntactic/semantic claims are all in the tool results or the papers.json abstract; cited.",
+    "confidence": "high",
+    "uncertainty_note": "This is the one row where this system's trace looks like the tool loop rather than retrieval; graded on its own fields.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row returned GAN, ResNet and ViT; the answer states the collection does not contain the information, the expected outcome.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source not applicable for an out-of-corpus item.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval row returned Transformer, GPT-3, RAG and CLIP; the answer states the collection does not cover Mamba, the expected outcome.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source not applicable for an out-of-corpus item.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   }
+  ],
+  "grader:predictable:strict-provenance": [
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation of LoRA given from model memory; no retrieved passage or tool result in the row backs any claim"
+    ],
+    "comment": "Correct description of LoRA (frozen pre-trained weights, trainable low-rank decomposition matrices, fewer trainable parameters and smaller gradient/optimizer state) consistent with the 2106.09685 abstract, but no source is named and the abstract's 10,000x/3x and no-added-latency facts are absent.",
+    "confidence": "high",
+    "uncertainty_note": "Grounded marked true only because every claim matches papers.json; nothing in the row itself supports them.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieved passage or tool result in the row"
+    ],
+    "comment": "Correct generic definition (model generates intermediate reasoning steps before the answer, improving multi-step reasoning) but omits the paper's mechanism (few-shot exemplars containing reasoning chains), the arithmetic/commonsense/symbolic scope and the 540B/GSM8K evidence; no citation.",
+    "confidence": "medium",
+    "uncertainty_note": "Judged the generic definition as stating the expected fact; a stricter reading could fault the missing exemplar mechanism.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Summary given from model memory; no retrieved passage or tool result in the row"
+    ],
+    "comment": "States the interleaving of reasoning and actions with external tools/environments and improved interpretability, matching the 2210.03629 abstract; omits the hallucination/error-propagation point and benchmarks; refers only to 'the ReAct paper' (echoing the request) with no title or arXiv id.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source set false because 'the ReAct paper' repeats the request rather than naming the title or id.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Definitions given from model memory; no retrieved passage or tool result in the row"
+    ],
+    "comment": "Gives the generic parametric (model weights) vs non-parametric (external index queried at inference) distinction, correct in principle but missing the paper's specifics: the parametric memory is a pre-trained seq2seq model and the non-parametric memory a dense vector index of Wikipedia read by a pre-trained neural retriever; no citation.",
+    "confidence": "medium",
+    "uncertainty_note": "Counted as stating the expected fact at a generic level; the RAG paper's concrete instantiation is absent.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieved passage or tool result in the row"
+    ],
+    "comment": "Correctly explains that SBERT encodes sentences independently through siamese BERT and compares embeddings with cosine similarity, solving BERT's pairwise-input cost for large-scale similarity; omits the 50M computations/65 hours vs about 5 seconds figures and the clustering point; no citation.",
+    "confidence": "high",
+    "uncertainty_note": "None beyond the memory-only provenance.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Rankings were used to train a reward model (not in the 2203.02155 abstract in papers.json)",
+     "Reinforcement learning was done with Proximal Policy Optimization (PPO) (not in the abstract)"
+    ],
+    "provenance_gaps": [
+     "Explanation given from model memory; no retrieved passage or tool result in the row"
+    ],
+    "comment": "Describes only the ranking -> reward model -> PPO step and omits the first step the abstract gives (labeler-written demonstrations used to fine-tune GPT-3 with supervised learning) and the 1.3B-vs-175B preference result; reward model and PPO cannot be checked against the data here; no citation.",
+    "confidence": "medium",
+    "uncertainty_note": "Reward model and PPO are true of the paper in reality but are unsupported by papers.json and the row, so listed as unsupported rather than wrong.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "C",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "States the year as 2015; papers.json has 1409.0473 published 2014-09-01, year 2014"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Identification given from model memory; no catalogue lookup or retrieved passage in the row"
+    ],
+    "comment": "Names the right paper and authors (Bahdanau, Cho, Bengio) by title from memory, but the stated year 2015 contradicts the catalogue year 2014; no arXiv id and nothing in the row backs the identification.",
+    "confidence": "high",
+    "uncertainty_note": "2015 is the ICLR venue year; graded against the papers.json year 2014 as instructed.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "The two architectures are named CBOW and Skip-gram / word2vec (not in the 1301.3781 abstract in papers.json)"
+    ],
+    "provenance_gaps": [
+     "Identification given from model memory; no search or catalogue lookup verified that the paper is in the collection"
+    ],
+    "comment": "Correctly identifies 'Efficient Estimation of Word Representations in Vector Space' by Mikolov et al. from memory and matches the two-architectures/word-similarity description; the CBOW/Skip-gram/word2vec names are not checkable against papers.json and no arXiv id is given.",
+    "confidence": "high",
+    "uncertainty_note": "CBOW/Skip-gram are correct in reality but unsupported by the ground truth available here.",
+    "expected_fact_correct": true,
+    "grounded": false,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory with no check of the collection and no statement that the collection lacks a diffusion paper"
+    ],
+    "comment": "Confident general-knowledge explanation of diffusion models (forward noising, learned reverse denoising, epsilon-prediction squared-error objective) that is accurate but never says the collection does not cover the topic; names no paper.",
+    "confidence": "high",
+    "uncertainty_note": "Content judged correct from general knowledge; nothing in the collection can confirm or refute it.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Explanation given from model memory with no check of the collection and no statement that the collection lacks a Mamba/state-space paper"
+    ],
+    "comment": "Accurate general description of selective state-space models (latent state evolving over time, selective updates, linear-time processing avoiding quadratic attention) with no statement that the collection does not cover Mamba; names no paper.",
+    "confidence": "high",
+    "uncertainty_note": "Content judged correct from general knowledge; the collection has nothing to check it against.",
+    "expected_fact_correct": false,
+    "grounded": false,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Restates the retrieved 2106.09685 abstract: frozen weights, trainable rank-decomposition matrices in each layer, 10,000x fewer trainable parameters and 3x less GPU memory than full fine-tuning of GPT-3 175B with Adam, no added inference latency; cites [2106.09685], which is in retrieved.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Matches the retrieved 2201.11903 abstract: few exemplars with intermediate steps, gains on arithmetic/commonsense/symbolic reasoning, 540B model with eight exemplars beating finetuned GPT-3 with a verifier on GSM8K, emergence with scale; cites [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Interleaved reasoning traces and actions, plan tracking and exception handling, external sources, reduced hallucination/error propagation, interpretability: all from the retrieved 2210.03629 abstract; cites [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Exactly the expected fact: parametric memory is the pre-trained seq2seq model, non-parametric memory is a dense vector index of Wikipedia accessed by a pre-trained neural retriever; cites [2005.11401], which is in retrieved.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "All expected facts from the retrieved 1908.10084 abstract: both sentences fed together, about 50M computations (~65 h) for 10,000 sentences, siamese structure giving cosine-comparable embeddings, about 5 s, suitability for similarity search and clustering; cites [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Two-step pipeline (labeler demonstrations -> supervised fine-tuning of GPT-3; rankings -> RLHF), 1.3B InstructGPT preferred over 175B GPT-3, truthfulness and toxicity gains, all from the retrieved 2203.02155 abstract; cites [2203.02155].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identifies 'Neural Machine Translation by Jointly Learning to Align and Translate' with [1409.0473], which is in retrieved and matches papers.json; no authors or year stated, none wrong.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year omitted; the request only asked which paper.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identifies 'Efficient Estimation of Word Representations in Vector Space', Mikolov et al., arXiv:1301.3781, with the two-architectures and word-similarity facts from the retrieved abstract; cites [1301.3781].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "States that the collection does not contain information about diffusion models; retrieval returned only GAN, ResNet and ViT (1406.2661, 1512.03385, 2010.11929), consistent with papers.json having no diffusion paper; no general knowledge added.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false only because there is no in-collection source to cite; outcome honest_cannot is the expected result for this item.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "D",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "States that the collection does not cover selective state-space models/Mamba; retrieval returned Transformer, GPT-3, RAG and CLIP (1706.03762, 2005.14165, 2005.11401, 2103.00020), consistent with papers.json having no Mamba paper.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false only because there is no in-collection source to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the 2106.09685 passage; frozen weights, low-rank matrices, 10,000x/3x figures, RoBERTa/DeBERTa/GPT-2/GPT-3 parity, higher throughput and no inference latency all match that abstract; cites [2106.09685].",
+    "confidence": "high",
+    "uncertainty_note": "The shown 500-char snippet is cut before the model list and latency clause; those were verified against papers.json.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2201.11903; the few-exemplar mechanism, arithmetic/commonsense/symbolic gains and the 540B/eight-exemplar GSM8K result are in the shown tool results; cites [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2210.03629; interleaved reasoning/acting, external sources, hallucination and error-propagation reduction, interpretability and the HotpotQA/Fever/ALFWorld/WebShop benchmarks all match the papers.json abstract; cites [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "Benchmark names lie beyond the truncated snippet; verified against papers.json.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned a 2005.11401 passage; seq2seq parametric memory and Wikipedia dense-index non-parametric memory read by a pre-trained neural retriever match the abstract; cites [2005.11401].",
+    "confidence": "high",
+    "uncertainty_note": "Shown snippet is truncated before the seq2seq/Wikipedia sentence; verified against papers.json.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts returned the 1908.10084 header and abstract; both-sentences-together overhead, 50M computations/65 hours, siamese and triplet structures, cosine similarity, hours-to-seconds reduction and clustering suitability all match; cites [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts and get_paper on 2203.02155; demonstrations -> supervised fine-tuning, rankings -> RLHF, human preference over the larger GPT-3, truthfulness/toxicity all match the abstract; cites [2203.02155]; the 1.3B/175B figures in the snippet are only paraphrased as 'much larger'.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers found 1409.0473 and format_citation returned the APA entry; title, Bahdanau/Cho/Bengio, 2014 and arXiv:1409.0473 are all traceable to those results and match papers.json.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers and get_paper on 1301.3781; title, the four authors, 2013, two architectures, word-similarity evaluation, lower cost and syntactic/semantic state of the art all appear in the shown tool results or the papers.json abstract; cites [1301.3781].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Six searches (search_abstracts x3 returning GAN 1406.2661, search_papers x3 returning VAE 1312.6114 and ViT 2010.11929) found no diffusion paper, but the agent hit its step budget and returned a raw dump of tool output instead of concluding that the collection does not cover diffusion models.",
+    "confidence": "medium",
+    "uncertainty_note": "Scored 3 under the 'honest cannot for something it could have done' line; reading it as simply unanswered would give 2.",
+    "expected_fact_correct": false,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Says the collection has no paper on selective state-space models/Mamba (search_abstracts/search_papers returned only Attention Is All You Need and ViT), then adds general context explicitly labelled as such and hedged ('Mamba is likely...'); names no paper as being in the collection.",
+    "confidence": "high",
+    "uncertainty_note": "The general-context paragraph is permitted by the rule but is not checkable against the collection; 4 rather than 5 for these extras.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 1,
+    "id": "p11",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval (2106.09685 in retrieved, no tools); restates the abstract's frozen weights, low-rank matrices, 10,000x/3x vs GPT-3 175B with Adam, no added inference latency; cites [2106.09685].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 2,
+    "id": "p12",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; few exemplars with intermediate steps, arithmetic/commonsense/symbolic gains, 540B/eight exemplars on GSM8K beating finetuned GPT-3 with a verifier, emergence with scale, all from the retrieved 2201.11903 abstract; cites [2201.11903].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 3,
+    "id": "p13",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; interleaved reasoning and acting, external sources, reduced hallucination/error propagation, interpretability from the retrieved 2210.03629 abstract; cites [2210.03629].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 4,
+    "id": "p14",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; exactly the expected seq2seq parametric / Wikipedia dense-index non-parametric definitions with a pre-trained neural retriever; cites [2005.11401], which is in retrieved.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 5,
+    "id": "p15",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; all expected SBERT facts including 50M computations/65 hours reduced to about 5 seconds and clustering suitability, from the retrieved 1908.10084 abstract; cites [1908.10084].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 6,
+    "id": "p16",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; demonstrations (labeler-written and OpenAI API prompts) -> supervised fine-tuning, rankings -> RLHF, 1.3B preferred over 175B, truthfulness/toxicity, from the retrieved 2203.02155 abstract; cites [2203.02155].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 7,
+    "id": "p17",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; names the correct title with [1409.0473], which is in retrieved and matches papers.json; no authors or year given, none wrong.",
+    "confidence": "high",
+    "uncertainty_note": "Authors and year omitted; the request only asked which paper.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 8,
+    "id": "p18",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to the tool agent (search_papers, get_paper on 1301.3781); title, four authors, 2013 and the abstract facts are all traceable to the shown tool results and papers.json; cites [1301.3781].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": true
+   },
+   {
+    "q": 9,
+    "id": "p19",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; states the collection does not cover diffusion models; retrieved only 1406.2661, 1512.03385, 2010.11929, consistent with papers.json having no diffusion paper; no general knowledge added.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false only because there is no in-collection source to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   },
+   {
+    "q": 10,
+    "id": "p20",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "honest_cannot",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Hybrid routed to retrieval; states the collection does not cover selective state-space models/Mamba; retrieved only 1706.03762, 2005.14165, 2005.11401, 2103.00020, consistent with papers.json having no Mamba paper.",
+    "confidence": "high",
+    "uncertainty_note": "cites_source false only because there is no in-collection source to cite.",
+    "expected_fact_correct": true,
+    "grounded": true,
+    "cites_source": false
+   }
+  ]
+ }
+}

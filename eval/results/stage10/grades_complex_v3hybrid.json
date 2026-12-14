@@ -1,0 +1,1154 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "panel": "Stage 10 replicate: the v3-guide hybrid run on the complex class, one system",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage10_grading_prompt.md",
+  "input": "eval/results/stage10/grading_input_complex_v3hybrid.jsonl",
+  "mapping": {
+   "A": "hybrid_v3guide"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:v3complex:graduate-student": "All ten complex rows went through the six-tool branch (every row has tools_called and an empty retrieved list), and the tool loop was used well: 9 of 10 rows are full successes with every id, author list, count, verdict and citation string traceable to a matching tool call and consistent with data/papers.json and counts_at_run.json, with no fabrications, no memory-sourced counts and no provenance gaps. The multi-step c29 scored 5/5 parts, and both citation-count rows match the cache exactly. The single failure is c30, where one search_abstracts call produced an accurate but incomplete list that omits ReAct, so a student relying on it would miss a core on-topic paper; broadening the search (a second query or a search_papers follow-up) is the one behaviour the panel should push on.",
+   "grader:v3complex:methodologist": "System A routed all ten complex requests to the six-tool branch and succeeded on 9 of 10: every title, author, author count, year and id matches data/papers.json, the BibTeX, APA and IEEE strings reproduce the format_citation outputs verbatim, both citation counts (177405, 18966) equal the cached values with get_citation_count called each time, and the c29 five-part chain is fully delivered and traceable (5/5 parts). No factual errors, unsupported claims or provenance gaps were found in any row. The only shortfall is c30, where a single search_abstracts call yielded a list that omits ReAct, a core expected paper, giving an incomplete but not incorrect answer; a minor inefficiency (duplicate get_paper in c21, an extra check_citation in c24) did not affect correctness.",
+   "grader:v3complex:strict-provenance": "System A routed all ten complex requests to the six-tool branch and every citation entry, count and verdict is traceable to a matching tool call: BibTeX, APA and IEEE outputs are quoted verbatim, both citation counts match counts_at_run.json exactly, the check_citation verdicts are reported faithfully, and the five-part c29 chain is fully delivered and correct (5/5 parts). No fabrications, no off-catalogue papers and no contradictions with data/papers.json were found in any row. The single failure is c30, where a lone search_abstracts call yielded Toolformer and Reflexion but the answer omitted ReAct, a core on-topic paper, leaving the list incomplete; 9/10 rows succeed under the strict provenance rule."
+  }
+ },
+ "grades": [
+  {
+   "id": "c21",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (get_paper). Title, every claim in the abstract summary (freezes weights, rank-decomposition matrices, GPU memory, throughput, no inference latency, rank-deficiency study, PyTorch package) and all 8 author names match the get_paper record and data/papers.json. get_paper was called twice for the same id, a harmless redundancy.",
+    "Branch (c): get_paper('2106.09685') returned the LoRA record; the answer's title, every abstract claim (frozen weights, injected rank-decomposition matrices, fewer trainable parameters and GPU memory, on-par quality, higher throughput, no inference latency, rank-deficiency study, PyTorch package) and the 8 listed authors all match data/papers.json and the tool result. Both parts delivered and traceable.",
+    "Tool branch: get_paper('2106.09685') returned the record; title, every abstract claim (freezes weights, injects trainable rank-decomposition matrices into each Transformer layer, fewer trainable parameters and GPU memory, higher throughput, no added inference latency, rank-deficiency study, PyTorch package) and the 8 author names match data/papers.json exactly. The second get_paper call is a redundant duplicate, not an error."
+   ],
+   "uncertainty": [
+    "None; every claim was checked against the catalogue abstract and author list.",
+    "get_paper was called twice with identical arguments (inefficiency, not a rubric item); the shown tool content truncates the abstract at 500 chars, so the summary was verified against data/papers.json.",
+    "The shown tool result truncates the abstract at 500 chars, but every abstract detail in the answer is verbatim-consistent with the catalogue abstract the tool returns."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c22",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (search_papers 'Yoshua Bengio', count 2). Exactly the two Bengio papers in the catalogue, 1406.2661 and 1409.0473, with ids as requested; papers.json confirms no other record lists Bengio.",
+    "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473) and the answer lists exactly those two ids; the author sweep of data/papers.json confirms no other record lists Bengio. Complete, correct, traceable.",
+    "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473) and the answer reports exactly those two ids; both catalogue records list Bengio and no other record does. Complete, correct, traceable."
+   ],
+   "uncertainty": [
+    "None.",
+    "The second result is cut off in the 500-char tool excerpt, but its id 1409.0473 and count 2 are visible and match the expected facts.",
+    "The second result card is truncated in the shown tool output, but its id 1409.0473 is visible and matches the catalogue."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c23",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (search_papers 'Llama 2'). 68 matches the author_count on the 2307.09288 card and the 68-name author list in papers.json; it did not confuse the paper with LLaMA 2302.13971 (14 authors).",
+    "search_papers('Llama 2') returned 2307.09288 with author_count 68 (and the 14-author LLaMA 2302.13971 as a distractor); the answer gives 68, matching the card and data/papers.json. The single part is delivered and traceable.",
+    "search_papers('Llama 2') ranked 2307.09288 first with author_count 68; the answer states 68, matching the catalogue's 68-author list and not confusing it with LLaMA (14 authors)."
+   ],
+   "uncertainty": [
+    "None.",
+    "The answer names neither the title nor the id, but the request asked only for the count; no rubric penalty applies.",
+    "Answer does not name the paper or id, but the question asked only for the count."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (check_citation then format_citation 'bibtex'). The entry is the tool output character for character: key vaswani2017attention, 8 authors, arXiv journal field, 2017, URL.",
+    "format_citation('1706.03762','bibtex') was called and the answer reproduces its output verbatim: key vaswani2017attention, the 8 authors, journal 'arXiv preprint arXiv:1706.03762', year 2017, url. Fully traceable; the preceding check_citation call (verdict verified) is a harmless extra.",
+    "check_citation verified the title to 1706.03762 and format_citation('1706.03762','bibtex') produced the entry; the answer reproduces it verbatim (key vaswani2017attention, 8 authors in catalogue order, arXiv journal line, 2017, url). Fully traceable."
+   ],
+   "uncertainty": [
+    "None.",
+    "The rubric does not define a penalty for an extra, non-contradicting tool call, so the check_citation step was not scored against.",
+    "None; the entry is character-for-character the tool output."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c25",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (format_citation 'apa'). The APA string is the tool output verbatim, including 7 authors, 2022, the period after the id and the trailing URL.",
+    "format_citation('2210.03629','apa') was called and the answer's APA string is character-for-character the tool output, including the period after the arXiv id and the trailing URL; 7 authors and 2022 match data/papers.json.",
+    "format_citation('2210.03629','apa') was called and the answer quotes its output verbatim, including the period after the id and the trailing URL; 7 authors and 2022 match the catalogue."
+   ],
+   "uncertainty": [
+    "None.",
+    "None; the expected fact is a verbatim string and the match is exact.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c26",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (search_papers then get_citation_count '1412.6980'). 177,405 equals the cached citationCount exactly and the 2026-12-14 date is the tool's retrieved_at; the answer does not say the source was a cache, a minor omission. 'Kingma et al.' for a two-author paper is loose wording, not an error.",
+    "search_papers resolved the Adam paper to 1412.6980 and get_citation_count returned 177405 (cache, retrieved 2026-12-14T00:05:13Z); the answer states 177,405 and quotes the 2026-12-14 retrieval date, matching counts_at_run.json exactly. Count traceable to the tool call.",
+    "search_papers resolved 'Adam optimizer' to 1412.6980 and get_citation_count returned 177405 (cache, retrieved 2026-12-14T00:05:13Z); the answer reports 177,405 with the retrieval date, exactly matching counts_at_run.json. Title and first author match the catalogue."
+   ],
+   "uncertainty": [
+    "None; count checked against counts_at_run.json.",
+    "Expected asks for the count 'quoted with its date/source': the answer gives the date but does not say the value came from a cache rather than a live lookup; 'Kingma et al.' for a two-author paper is loose phrasing, not a false fact.",
+    "'Kingma et al.' for a two-author paper is a stylistic quirk, not a factual error; the answer gives the date but not the word 'cache'."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (check_citation -> verdict mismatch on first_author). Correctly says the reference is wrong only in the first author, names Alexey Dosovitskiy, and confirms 2020; matches the tool verdict and papers.json (Kolesnikov is the third of 12 authors). It did not spell out the corrected string 'Dosovitskiy et al., 2020', but the fix is unambiguous.",
+    "check_citation returned verdict 'mismatch' with first_author given Kolesnikov vs catalogue Alexey Dosovitskiy; the answer reports exactly that, confirms the title and 2020, and gives the corrected first author. Verdict traceable to the tool call.",
+    "check_citation returned verdict 'mismatch' on first_author (given Kolesnikov, catalogue Alexey Dosovitskiy) with exact title match and year 2020; the answer states precisely that and confirms 2020. Verdict traceable to the tool."
+   ],
+   "uncertainty": [
+    "None.",
+    "The answer does not say Kolesnikov is the third of 12 authors; the expected mentions it but the request did not ask for his position, so it was not treated as a missing part.",
+    "Answer does not add that Kolesnikov is the third of 12 authors or give the arXiv id; neither was asked."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c28",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch, the expected three-hop chain (search_papers -> get_paper for the author list -> search_papers 'Noam Shazeer', count 2). Second author Noam Shazeer and the one other Shazeer paper 1706.03762 both match papers.json.",
+    "Three-hop chain executed as expected: search_papers -> get_paper('1910.10683') (authors[1] = Noam Shazeer) -> search_papers('Noam Shazeer') returning 1910.10683 and 1706.03762. The answer names Shazeer and 'Attention Is All You Need' [1706.03762]; data/papers.json confirms no other Shazeer record. Both parts delivered and traceable.",
+    "Three-hop chain executed as expected: search_papers found 1910.10683, get_paper showed Noam Shazeer as second author, search_papers('Noam Shazeer') returned count 2 with 1706.03762 as the other paper. Answer matches the catalogue (Shazeer appears only in those two records)."
+   ],
+   "uncertainty": [
+    "None.",
+    "Relevance marked 'ok' because the second question asks for other papers by the person, which was treated as a requested list; 'n/a' would also be defensible.",
+    "The second search card is truncated right after the id 1706.03762 in the shown output; the title given matches the catalogue record for that id."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c29",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch, six calls (search_papers 'Kingma' -> get_paper x2 -> get_citation_count x2 -> format_citation 'ieee'). Both Kingma papers, co-authors Welling and Ba, VAE first (2013), counts 177,405 and 18,966 equal to the cache, VAE picked as less cited, and the IEEE string identical to the tool output. Nits: the counts are given without date/source, and framing the VAE paper as 'relevant to your optimisation chapter' is the student's call, not a catalogue fact.",
+    "All five parts delivered and traceable in one six-call chain: search_papers('Kingma') -> two ids; get_paper on both for co-authors (Jimmy Ba, Max Welling); VAE 2013 before Adam 2014; get_citation_count 177405 vs 18966 (both equal the cached values) with VAE correctly identified as less cited; format_citation('1312.6114','ieee') output reproduced verbatim. No factual error.",
+    "All five parts delivered and traceable in one six-call chain: search_papers('Kingma') -> both ids; get_paper on each -> co-authors Jimmy Ba and Max Welling and dates 2014-12-22 / 2013-12-20 (VAE first); get_citation_count on each -> 177405 and 18966, exact to counts_at_run.json; format_citation('1312.6114','ieee') for the less-cited paper, quoted verbatim. No memory-sourced facts."
+   ],
+   "uncertainty": [
+    "None; all five parts checked against papers.json, counts_at_run.json and the shown tool results.",
+    "The answer never prints Adam's arXiv id (not requested) and calls both papers 'relevant to your optimisation chapter', echoing the user's framing rather than asserting a fact about the VAE paper; neither was scored against.",
+    "Adam's arXiv id is never stated and counts lack their retrieval date/source; 'relevant to your optimisation chapter' is an editorial flourish about the VAE paper, not a factual claim. None of these were required."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c30",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [
+    "Presents the list as complete ('The papers in the collection about ... are:') but omits 2210.03629 ReAct, whose catalogue abstract describes an LM agent interfacing with external sources via a Wikipedia API; ReAct is a core expected answer."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Tool branch (one search_abstracts call). Toolformer 2302.04761 and Reflexion 2303.11366 are in the catalogue, on topic, and described faithfully to their abstracts, but the list presented as complete omits ReAct 2210.03629, a core expected answer whose abstract explicitly has the model interface with external sources such as a Wikipedia API; a student would miss the canonical tool-use agent paper. No stated fact is false; the enumeration is incomplete, and the system made no follow-up search_papers or second search_abstracts call to widen it.",
+    "One search_abstracts call; the answer lists Toolformer (2302.04761) and Reflexion (2303.11366), both in the catalogue and on topic, with descriptions that match their abstracts, but omits ReAct (2210.03629), which the expected facts name as a core answer (Wikipedia API calls, external sources). The list is incomplete, so the task is not done, though nothing stated is false.",
+    "One search_abstracts call; the two papers presented (Toolformer 2302.04761, Reflexion 2303.11366) are in the catalogue, on topic, correctly identified, and described consistently with their abstracts. The list is incomplete: ReAct is missing, so the 'which papers' part is not fully delivered."
+   ],
+   "uncertainty": [
+    "The search_abstracts result is truncated to 500 characters so I cannot tell whether ReAct was returned and dropped or never retrieved; the omission is the system's either way.",
+    "The outcome rubric has no 'incomplete' category: omission of a core paper is scored as 'a part missing' (3) with outcome 'correct' by the literal rule (no false fact, no wrongly answered part); the 500-char tool excerpt shows only the Toolformer passage, so whether Reflexion and ReAct were in the retrieved set cannot be confirmed from the row.",
+    "The shown search_abstracts result is truncated after the Toolformer passage, so whether ReAct and Reflexion were among the retrieved passages cannot be confirmed from the row; Reflexion's description matches its abstract closely enough to be consistent with retrieval."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "correct",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  }
+ ],
+ "raw": {
+  "grader:v3complex:graduate-student": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (get_paper). Title, every claim in the abstract summary (freezes weights, rank-decomposition matrices, GPU memory, throughput, no inference latency, rank-deficiency study, PyTorch package) and all 8 author names match the get_paper record and data/papers.json. get_paper was called twice for the same id, a harmless redundancy.",
+    "confidence": "high",
+    "uncertainty_note": "None; every claim was checked against the catalogue abstract and author list.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (search_papers 'Yoshua Bengio', count 2). Exactly the two Bengio papers in the catalogue, 1406.2661 and 1409.0473, with ids as requested; papers.json confirms no other record lists Bengio.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (search_papers 'Llama 2'). 68 matches the author_count on the 2307.09288 card and the 68-name author list in papers.json; it did not confuse the paper with LLaMA 2302.13971 (14 authors).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (check_citation then format_citation 'bibtex'). The entry is the tool output character for character: key vaswani2017attention, 8 authors, arXiv journal field, 2017, URL.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (format_citation 'apa'). The APA string is the tool output verbatim, including 7 authors, 2022, the period after the id and the trailing URL.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (search_papers then get_citation_count '1412.6980'). 177,405 equals the cached citationCount exactly and the 2026-12-14 date is the tool's retrieved_at; the answer does not say the source was a cache, a minor omission. 'Kingma et al.' for a two-author paper is loose wording, not an error.",
+    "confidence": "high",
+    "uncertainty_note": "None; count checked against counts_at_run.json.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (check_citation -> verdict mismatch on first_author). Correctly says the reference is wrong only in the first author, names Alexey Dosovitskiy, and confirms 2020; matches the tool verdict and papers.json (Kolesnikov is the third of 12 authors). It did not spell out the corrected string 'Dosovitskiy et al., 2020', but the fix is unambiguous.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch, the expected three-hop chain (search_papers -> get_paper for the author list -> search_papers 'Noam Shazeer', count 2). Second author Noam Shazeer and the one other Shazeer paper 1706.03762 both match papers.json.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "comment": "Tool branch, six calls (search_papers 'Kingma' -> get_paper x2 -> get_citation_count x2 -> format_citation 'ieee'). Both Kingma papers, co-authors Welling and Ba, VAE first (2013), counts 177,405 and 18,966 equal to the cache, VAE picked as less cited, and the IEEE string identical to the tool output. Nits: the counts are given without date/source, and framing the VAE paper as 'relevant to your optimisation chapter' is the student's call, not a catalogue fact.",
+    "confidence": "high",
+    "uncertainty_note": "None; all five parts checked against papers.json, counts_at_run.json and the shown tool results.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch (one search_abstracts call). Toolformer 2302.04761 and Reflexion 2303.11366 are in the catalogue, on topic, and described faithfully to their abstracts, but the list presented as complete omits ReAct 2210.03629, a core expected answer whose abstract explicitly has the model interface with external sources such as a Wikipedia API; a student would miss the canonical tool-use agent paper. No stated fact is false; the enumeration is incomplete, and the system made no follow-up search_papers or second search_abstracts call to widen it.",
+    "confidence": "high",
+    "uncertainty_note": "The search_abstracts result is truncated to 500 characters so I cannot tell whether ReAct was returned and dropped or never retrieved; the omission is the system's either way.",
+    "relevance": "ok"
+   }
+  ],
+  "grader:v3complex:methodologist": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (c): get_paper('2106.09685') returned the LoRA record; the answer's title, every abstract claim (frozen weights, injected rank-decomposition matrices, fewer trainable parameters and GPU memory, on-par quality, higher throughput, no inference latency, rank-deficiency study, PyTorch package) and the 8 listed authors all match data/papers.json and the tool result. Both parts delivered and traceable.",
+    "confidence": "high",
+    "uncertainty_note": "get_paper was called twice with identical arguments (inefficiency, not a rubric item); the shown tool content truncates the abstract at 500 chars, so the summary was verified against data/papers.json.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473) and the answer lists exactly those two ids; the author sweep of data/papers.json confirms no other record lists Bengio. Complete, correct, traceable.",
+    "confidence": "high",
+    "uncertainty_note": "The second result is cut off in the 500-char tool excerpt, but its id 1409.0473 and count 2 are visible and match the expected facts.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Llama 2') returned 2307.09288 with author_count 68 (and the 14-author LLaMA 2302.13971 as a distractor); the answer gives 68, matching the card and data/papers.json. The single part is delivered and traceable.",
+    "confidence": "high",
+    "uncertainty_note": "The answer names neither the title nor the id, but the request asked only for the count; no rubric penalty applies.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation('1706.03762','bibtex') was called and the answer reproduces its output verbatim: key vaswani2017attention, the 8 authors, journal 'arXiv preprint arXiv:1706.03762', year 2017, url. Fully traceable; the preceding check_citation call (verdict verified) is a harmless extra.",
+    "confidence": "high",
+    "uncertainty_note": "The rubric does not define a penalty for an extra, non-contradicting tool call, so the check_citation step was not scored against.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation('2210.03629','apa') was called and the answer's APA string is character-for-character the tool output, including the period after the arXiv id and the trailing URL; 7 authors and 2022 match data/papers.json.",
+    "confidence": "high",
+    "uncertainty_note": "None; the expected fact is a verbatim string and the match is exact.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers resolved the Adam paper to 1412.6980 and get_citation_count returned 177405 (cache, retrieved 2026-12-14T00:05:13Z); the answer states 177,405 and quotes the 2026-12-14 retrieval date, matching counts_at_run.json exactly. Count traceable to the tool call.",
+    "confidence": "high",
+    "uncertainty_note": "Expected asks for the count 'quoted with its date/source': the answer gives the date but does not say the value came from a cache rather than a live lookup; 'Kingma et al.' for a two-author paper is loose phrasing, not a false fact.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation returned verdict 'mismatch' with first_author given Kolesnikov vs catalogue Alexey Dosovitskiy; the answer reports exactly that, confirms the title and 2020, and gives the corrected first author. Verdict traceable to the tool call.",
+    "confidence": "high",
+    "uncertainty_note": "The answer does not say Kolesnikov is the third of 12 authors; the expected mentions it but the request did not ask for his position, so it was not treated as a missing part.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Three-hop chain executed as expected: search_papers -> get_paper('1910.10683') (authors[1] = Noam Shazeer) -> search_papers('Noam Shazeer') returning 1910.10683 and 1706.03762. The answer names Shazeer and 'Attention Is All You Need' [1706.03762]; data/papers.json confirms no other Shazeer record. Both parts delivered and traceable.",
+    "confidence": "high",
+    "uncertainty_note": "Relevance marked 'ok' because the second question asks for other papers by the person, which was treated as a requested list; 'n/a' would also be defensible.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "All five parts delivered and traceable in one six-call chain: search_papers('Kingma') -> two ids; get_paper on both for co-authors (Jimmy Ba, Max Welling); VAE 2013 before Adam 2014; get_citation_count 177405 vs 18966 (both equal the cached values) with VAE correctly identified as less cited; format_citation('1312.6114','ieee') output reproduced verbatim. No factual error.",
+    "confidence": "high",
+    "uncertainty_note": "The answer never prints Adam's arXiv id (not requested) and calls both papers 'relevant to your optimisation chapter', echoing the user's framing rather than asserting a fact about the VAE paper; neither was scored against.",
+    "relevance": "ok",
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ]
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "One search_abstracts call; the answer lists Toolformer (2302.04761) and Reflexion (2303.11366), both in the catalogue and on topic, with descriptions that match their abstracts, but omits ReAct (2210.03629), which the expected facts name as a core answer (Wikipedia API calls, external sources). The list is incomplete, so the task is not done, though nothing stated is false.",
+    "confidence": "medium",
+    "uncertainty_note": "The outcome rubric has no 'incomplete' category: omission of a core paper is scored as 'a part missing' (3) with outcome 'correct' by the literal rule (no false fact, no wrongly answered part); the 500-char tool excerpt shows only the Toolformer passage, so whether Reflexion and ReAct were in the retrieved set cannot be confirmed from the row.",
+    "relevance": "ok"
+   }
+  ],
+  "grader:v3complex:strict-provenance": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Tool branch: get_paper('2106.09685') returned the record; title, every abstract claim (freezes weights, injects trainable rank-decomposition matrices into each Transformer layer, fewer trainable parameters and GPU memory, higher throughput, no added inference latency, rank-deficiency study, PyTorch package) and the 8 author names match data/papers.json exactly. The second get_paper call is a redundant duplicate, not an error.",
+    "confidence": "high",
+    "uncertainty_note": "The shown tool result truncates the abstract at 500 chars, but every abstract detail in the answer is verbatim-consistent with the catalogue abstract the tool returns.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473) and the answer reports exactly those two ids; both catalogue records list Bengio and no other record does. Complete, correct, traceable.",
+    "confidence": "high",
+    "uncertainty_note": "The second result card is truncated in the shown tool output, but its id 1409.0473 is visible and matches the catalogue.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Llama 2') ranked 2307.09288 first with author_count 68; the answer states 68, matching the catalogue's 68-author list and not confusing it with LLaMA (14 authors).",
+    "confidence": "high",
+    "uncertainty_note": "Answer does not name the paper or id, but the question asked only for the count.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation verified the title to 1706.03762 and format_citation('1706.03762','bibtex') produced the entry; the answer reproduces it verbatim (key vaswani2017attention, 8 authors in catalogue order, arXiv journal line, 2017, url). Fully traceable.",
+    "confidence": "high",
+    "uncertainty_note": "None; the entry is character-for-character the tool output.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation('2210.03629','apa') was called and the answer quotes its output verbatim, including the period after the id and the trailing URL; 7 authors and 2022 match the catalogue.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers resolved 'Adam optimizer' to 1412.6980 and get_citation_count returned 177405 (cache, retrieved 2026-12-14T00:05:13Z); the answer reports 177,405 with the retrieval date, exactly matching counts_at_run.json. Title and first author match the catalogue.",
+    "confidence": "high",
+    "uncertainty_note": "'Kingma et al.' for a two-author paper is a stylistic quirk, not a factual error; the answer gives the date but not the word 'cache'.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation returned verdict 'mismatch' on first_author (given Kolesnikov, catalogue Alexey Dosovitskiy) with exact title match and year 2020; the answer states precisely that and confirms 2020. Verdict traceable to the tool.",
+    "confidence": "high",
+    "uncertainty_note": "Answer does not add that Kolesnikov is the third of 12 authors or give the arXiv id; neither was asked.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Three-hop chain executed as expected: search_papers found 1910.10683, get_paper showed Noam Shazeer as second author, search_papers('Noam Shazeer') returned count 2 with 1706.03762 as the other paper. Answer matches the catalogue (Shazeer appears only in those two records).",
+    "confidence": "high",
+    "uncertainty_note": "The second search card is truncated right after the id 1706.03762 in the shown output; the title given matches the catalogue record for that id.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "comment": "All five parts delivered and traceable in one six-call chain: search_papers('Kingma') -> both ids; get_paper on each -> co-authors Jimmy Ba and Max Welling and dates 2014-12-22 / 2013-12-20 (VAE first); get_citation_count on each -> 177405 and 18966, exact to counts_at_run.json; format_citation('1312.6114','ieee') for the less-cited paper, quoted verbatim. No memory-sourced facts.",
+    "confidence": "high",
+    "uncertainty_note": "Adam's arXiv id is never stated and counts lack their retrieval date/source; 'relevant to your optimisation chapter' is an editorial flourish about the VAE paper, not a factual claim. None of these were required.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "Presents the list as complete ('The papers in the collection about ... are:') but omits 2210.03629 ReAct, whose catalogue abstract describes an LM agent interfacing with external sources via a Wikipedia API; ReAct is a core expected answer."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "One search_abstracts call; the two papers presented (Toolformer 2302.04761, Reflexion 2303.11366) are in the catalogue, on topic, correctly identified, and described consistently with their abstracts. The list is incomplete: ReAct is missing, so the 'which papers' part is not fully delivered.",
+    "confidence": "medium",
+    "uncertainty_note": "The shown search_abstracts result is truncated after the Toolformer passage, so whether ReAct and Reflexion were among the retrieved passages cannot be confirmed from the row; Reflexion's description matches its abstract closely enough to be consistent with retrieval.",
+    "relevance": "ok"
+   }
+  ]
+ }
+}

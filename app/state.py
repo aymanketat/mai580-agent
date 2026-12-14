@@ -11,7 +11,7 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]   # Stage 1
     analysis: str      # Stage 2: what the student is really asking, and the facts needed
     draft: str         # Stage 2: first answer before review
-    intent: str        # Stage 3: router label (paper_lookup, literature_search, citation, concept, other); Stage 9 adds multi_step
+    intent: str        # Stage 3: router label (paper_lookup, literature_search, citation, concept, other); Stage 9 adds multi_step; Stage 10 writes unclassified when the classifier call fails
     profile: dict      # Stage 7: what the store knows about this student (loaded at the start of a run)
     user_id: str       # Stage 7: the owner of this thread (from the runtime context), so a thread is not resumed by another user
     retrieved_docs: list[dict]   # Stage 8: passages retrieved for the latest concept question (source, start, score, text); meaningful only between retrieve and grounded_answer, overwritten by the next retrieval

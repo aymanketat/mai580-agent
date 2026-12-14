@@ -59,6 +59,8 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
                 steps.extend([list(s) for s in payload["past_steps"]])
     except GraphRecursionError:                           # Stage 5: the step budget ran out
         final, budget_exceeded = STEP_BUDGET_MESSAGE, True
+    if final and str(final).startswith(STEP_BUDGET_MESSAGE):   # Stage 10: the agent's budget ran out inside its node
+        budget_exceeded = True
     usage = usage_cb.usage_metadata.values()           # one entry per model name
     return {
         "answer": final,

@@ -43,3 +43,5 @@ subgraph checkpointing, agent budget five rounds / sixth stopped, raw-node seman
 end-to-end run with a budget stop, subgraphs write back once; 1 live test, 3 parametrized cases).
 
 Current working tree (2026-12-14, Stage 10, before the experiment run): `pytest -m "not live"` → 177 passed; `pytest -m live` → 16 passed.
+After the experiment run, the grading and the report (2026-12-14; `app/` as at `6e0a27a` = `5dbfc29` plus the v4 complexity guide, scripts added): `pytest -m "not live"` → 177 passed; `pytest -m live` → 16 passed.
+After the Stage 10 review fixes (2026-12-14, the commit tagged `stage-10`: subgraph output schema, error-payload filter in the budget note, budget detection in the scripts, two new offline tests and two extended ones): `pytest -m "not live"` → 179 passed; `pytest -m live` → 16 passed.

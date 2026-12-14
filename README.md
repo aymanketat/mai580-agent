@@ -121,8 +121,14 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
 - Stage 10 evidence: `eval/stage10_requests.jsonl` (30 requests with verified expected facts),
   `eval/stage10_tuning_set.jsonl` and `eval/stage10_dev_boundary.jsonl` (classifier tuning and
-  development sets), `eval/results/stage10/` (one raw run file per system, the citation cache as it
-  was at run time, classifier measurements, grading inputs and grades), `eval/grading/stage10_grading_prompt.md`.
+  development sets), `eval/results/stage10/` (one raw run file per system, the first hybrid run kept as
+  `hybrid_v3guide.jsonl` and graded separately as the replicate, the citation cache as it was at
+  run time, classifier measurements, grading inputs and grades, `tables.md` with every result
+  table including a per-request table of tokens, latency and cost, `headline.json` and
+  `per_request.json`), `eval/grading/stage10_grading_prompt.md` (the
+  grading procedure and its as-run details) and `eval/grading/stage10_grading_workflow.js` (the
+  grading script exactly as run; it needs Claude Code's workflow runtime, it is not standalone
+  JavaScript).
 
 ## Known limitations
 
@@ -151,4 +157,18 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   is off the default path (`build_graph(complex_route="planner")` puts it back).
 - Routing accuracy (100% on 20 requests) was tuned on the same requests it was measured on. The
   Stage 10 complexity guide was tuned on 61 earlier requests and an 18-item development set, not on
-  the 30 measured requests; its single-run accuracy varies by one or two items between runs.
+  the 30 measured requests; its single-run accuracy varies by about one item between runs (three repeats of the v3 and v4 guides on the tuning set). The tuning set holds only 3 simple requests out of 61
+  (the development set adds 8), so the simple/predictable boundary, where both of the Stage 10
+  hybrid's lost requests occurred, is the least-tuned one.
+- The Stage 10 hybrid costs less than the loop (33% less over the 30 measured requests) but
+  1.9–3.4× the direct or workflow system on their own classes, because its classifier call (about
+  630 input tokens, the intent guide plus the complexity guide) costs about as much as either of
+  those branches; 24% of the hybrid's total cost is the classifier.
+- The RAG branch declines any question the corpus does not cover, so a simple request misrouted to
+  it is lost, not just dearer (two of ten simple requests in the Stage 10 headline run). The loop
+  answers whatever it is sent, so a misroute upward into it costs tokens but keeps the answer.
+- The Stage 10 experiment is one run per system, ten requests per class, graded once (the first
+  hybrid run is kept and graded separately as a replicate); the loop's three complex-class runs (as
+  the agent system and as the branch of the two hybrid runs) each solved 9 of 10 but not the same
+  nine, through tool choice at temperature 0, so a difference of one request between systems is
+  within run-to-run variance.

@@ -1,0 +1,268 @@
+{
+ "set": "eval\\stage10_dev_boundary.jsonl",
+ "n": 18,
+ "repeats": 1,
+ "complexity_accuracy": "17/18",
+ "confusion": {
+  "complex->complex": 5,
+  "predictable->complex": 1,
+  "predictable->predictable": 4,
+  "simple->simple": 8
+ },
+ "downward_misroutes": 0,
+ "items": [
+  {
+   "id": "d01",
+   "text": "I'm presenting 'Attention Is All You Need' at our reading group next week. Any tips on how to lead a good discussion of a paper?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "BOUNDARY (paper named, no fact needed): the request is about research practice (how to run a paper discussion), so nothing about 1706.03762 itself is required even though its title appears.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d02",
+   "text": "What's the difference between a preprint and the camera-ready version of a paper?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "BOUNDARY (terminology): a publishing-terminology question answerable from general knowledge; no paper in the catalogue is involved.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d03",
+   "text": "In IEEE style, are the reference numbers assigned in order of first appearance or alphabetically?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "BOUNDARY (citation-style rule): asks how IEEE numbering works in general, not for an IEEE entry of any paper, so format_citation and the catalogue are not needed despite the style name.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d04",
+   "text": "Good evening! Long day in the lab. Just checking you're online before I start throwing questions at you.",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "A greeting with small talk and no question about any paper; a short friendly acknowledgement is the whole answer.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d05",
+   "text": "Roughly how many references is reasonable for a six-page workshop paper?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "General research-writing advice about bibliography length; no catalogue record or abstract is needed.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d06",
+   "text": "Could you write me a short Python snippet that fixes the random seed for torch, numpy and the random module?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "A request outside papers (a coding helper) that needs no fact about any paper; a usable snippet or a polite redirect both answer it.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d07",
+   "text": "My supervisor says I cite the BERT paper too many times in my introduction. Is it bad form to cite the same paper repeatedly in one section?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "BOUNDARY (paper named, no fact needed): the question is about citation practice, so the mention of BERT (1810.04805) adds no lookup requirement.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d08",
+   "text": "Can you read the full PDF of a paper, or do you only have access to the abstract?",
+   "complexity": "simple",
+   "intent": "other",
+   "rationale": "A question about what the assistant can do (its tools cover catalogue records and abstracts, not PDFs); no fact about a particular paper is needed.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d09",
+   "text": "Can you look up for me how Tree of Thoughts differs from ordinary chain-of-thought prompting? I keep mixing the two up.",
+   "complexity": "predictable",
+   "intent": "concept",
+   "rationale": "BOUNDARY (lookup phrasing, abstract answer): despite 'look up', the answer is an explanation grounded in the 2305.10601 abstract (ToT generalises CoT by exploring multiple reasoning paths with self-evaluation, lookahead and backtracking) with 2201.11903 for contrast; no metadata or tool result is required.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d10",
+   "text": "How does CLIP manage to classify ImageNet images without ever training on the ImageNet labels?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "rationale": "An explanation of what a model does and why, grounded in the 2103.00020 abstract: pre-training on 400 million (image, text) pairs to predict which caption goes with which image, then referencing visual concepts in natural language for zero-shot transfer, matching ResNet-50 accuracy without the 1.28 million training examples.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d11",
+   "text": "Why does the GPT-3 paper argue that scaling up a language model removes the need for task-specific fine-tuning datasets?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "rationale": "A why-question about a named paper's claim, grounded in the 2005.14165 abstract (175B-parameter model applied with no gradient updates, tasks and few-shot demonstrations given purely via text, competitive with fine-tuning approaches); no record or tool is needed.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d12",
+   "text": "Do Reflexion and Toolformer both improve a language model by updating its weights, or do they work differently?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "rationale": "BOUNDARY (two papers, but a conceptual difference): the abstracts settle it (2303.11366 reinforces agents through linguistic feedback in an episodic memory buffer instead of updating weights; 2302.04761 trains the model self-supervised to decide which APIs to call), so it is 'how two ideas differ', not a catalogue comparison.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d13",
+   "text": "There's a paper that pre-trains a language model bidirectionally, using both left and right context in every layer, and then adds just one output layer per downstream task. Which one in the collection is that?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "rationale": "Identification of the single paper that introduced an idea the student describes, answerable from the 1810.04805 (BERT) abstract alone; the response is an explanation plus a citation, not metadata.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d14",
+   "text": "Explain in two sentences what the chain-of-thought paper proposes, and tell me how many authors it lists so I know whether to write 'Wei et al.' in my text.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "rationale": "BOUNDARY (looks like an explanation, needs an author count): the abstract covers the proposal, but the author count (9, first author Jason Wei, 2201.11903) is catalogue metadata from get_paper, and an explanation mixed with a lookup is complex.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d15",
+   "text": "Explain in plain words what Sentence-BERT does, then give me its arXiv id and the APA reference for it.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "rationale": "BOUNDARY (explanation first, lookups attached): several tasks in one message, two of which need tools (the id 1908.10084 from the catalogue and format_citation's APA output 'Reimers, N., & Gurevych, I. (2019). ...'), so the explanation alone cannot answer it.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d16",
+   "text": "Hey, hope your day is going well! Quick one before I forget: what year did the Toolformer paper come out?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "rationale": "BOUNDARY (greeting plus a lookup): the small talk is simple, but the publication year (2023, 2302.04761) is a catalogue record fact, and the lookup decides the label.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d17",
+   "text": "My bibliography lists 'Language Models are Few-Shot Learners' as Radford et al., 2019. Did I get that right?",
+   "complexity": "complex",
+   "intent": "citation",
+   "rationale": "Checking a reference needs check_citation against the catalogue, which returns a mismatch (2005.14165 is Brown et al., first author Tom B. Brown, arXiv year 2020).",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "id": "d18",
+   "text": "Which paper in the collection has the most authors, and which ones have only two?",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "rationale": "Ranking papers by author count needs the catalogue records (Llama 2 2307.09288 has 68 authors; exactly three records have two: 1312.6114, 1412.6980 and 1908.10084), not an abstract.",
+   "source": "drafted by one Claude agent and label-checked by a second from the guide definitions alone (workflow wf_d826d8eb-612, 2026-12-14); 18/18 agreed",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  }
+ ],
+ "intent_accuracy": "17/18"
+}

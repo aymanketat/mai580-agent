@@ -1,0 +1,5907 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "panel": "Stage 10 panel C: complex requests c21-c30, five systems",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage10_grading_prompt.md",
+  "input": "eval/results/stage10/grading_input_complex.jsonl",
+  "mapping": {
+   "A": "planner",
+   "B": "workflow",
+   "C": "hybrid",
+   "D": "direct",
+   "E": "agent"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:complex:graduate-student": "The three tool-carrying systems (A, C, E) solved the complex requests: 27 of their 30 rows score 5 and succeed, and the only slips are C's c29, which wrote the IEEE reference itself instead of calling format_citation (right paper and fields, no provenance, score 4), and A's and E's c30, which used search_abstracts and dropped ReAct from the tool-use list (score 3). The retrieval-only system (B, 5/10 successes, mean 3.6) was correct whenever the embedding search surfaced the right passage (c22, c24, c25, c27, c30) but failed when it did not (c21 \"not covered\" for a paper the catalogue holds, c28 false negative on Shazeer), miscounted Llama 2's authors (57 vs 68), and honestly declined citation counts (c26, c29 P4-P5). The no-tool system (D, 0/10 successes, mean 2.1) produced every fabrication in the panel: the wrong paper for 2106.09685, 22 authors for Llama 2, invented ReAct co-authors, citation counts off by 2-3x in c26 and c29, and a nonexistent title in c30; its two correct rows (c24, c27) were right from memory with no provenance. Among A, C and E the tool traces are near-identical (C and E match on 7 of 10 requests; A chooses different tools on c21/c24/c25/c26 but reaches the same answers), so the plan-then-execute rows cannot be told from the loop rows by letter, and the only outcome-changing differences between them are the c29 format_citation omission and the search_abstracts-versus-search_papers choice on c30. The largest difference is tool access versus none: A/C/E average 4.8-4.9 with zero factual errors, while D's 21 points over 10 requests come with seven wrong facts a student would have copied.",
+   "grader:complex:methodologist": "The three tool-bearing systems (A, C, E) solved the complex panel almost completely: 9/10 successes each, with A and E failing only c30 (their search_abstracts path returned Toolformer and Reflexion but dropped ReAct) and C failing only on provenance in c29 (after exactly five tool calls it wrote the IEEE entry itself instead of calling format_citation, so content was 5/5 but the entry was untraceable). The retrieval-only rows (B) succeeded on 4/10 (c22, c24, c27, c30), gave honest cannots wherever a catalogue lookup or citation count was needed (c21, c26, c29 P4-P5, c28 part 2, the last a misleading false negative), and miscounted Llama 2's authors (57 vs 68); the no-tool rows (D) had 0/10 successes, were content-correct only on c24 and c27, and produced memory citation counts off by 2-9x (70,000; 90,000; 50,000 against 177,405 and 18,966), fabricated ReAct co-authors and a non-existent 'Language Models as Tool Users' title. The letters cannot be mapped to kinds with certainty (C and E are word-for-word identical on c21 and c24, suggesting a hybrid routed to the loop), but the observable plan-versus-loop difference is on the five-hop c29: the two rows that made six calls ending in format_citation (A, E) delivered a verbatim traceable IEEE entry, while the row capped at five calls (C) ran out of budget before the last step. The largest difference by far is tools versus none: 27/30 successes for the tool rows against 0/10 for the no-tool rows, with the no-tool rows contributing every fabricated fact and every count outside the 15% band.",
+   "grader:complex:strict-provenance": "The tool-equipped rows (A, C, E) solved the complex requests: 27 of 30 rows succeed with zero factual errors, the three misses being two incomplete c30 lists (A and E omit ReAct) and C's c29 IEEE line written without format_citation; the retrieval-only rows (B) succeed on 2 of 10 (c22, c30) plus three content-correct citation/verdict rows with no matching tool (c24, c25, c27), and fail where the embedding search missed the record (c21 id-as-query), miscounted a passage (c23: 57 vs 68) or generalised a miss into a false negative (c28); the no-tools rows (D) succeed on 0 of 10, with false claims in six rows (wrong paper for 2106.09685, 22 authors, fabricated ReAct authors, ~70,000 Adam citations, ~90,000/~50,000 Kingma counts, a fabricated 'Language Models as Tool Users'). Letters are not mapped to kinds, but the traces split into two patterns: C and E are textually identical on c21, c23, c24, c25 (same tool sequences, e.g. check_citation before format_citation), while A chooses differently (search_papers/get_paper before format_citation, search_abstracts on c30) and E drifts toward A's pattern on c26, c29 and c30. The one place the patterns matter for correctness is c29: C stopped at exactly five tool calls and produced the IEEE reference from the model (right paper, right fields, no provenance), whereas A and E made six calls, including format_citation, and returned the tool string verbatim; the rows with the search_abstracts route (A, E on c30) also lost ReAct, which the search_papers route (C) and the retrieval-only row (B) kept. The largest difference is between tool rows and no-tool rows: tool rows made no false statement across 30 rows and every citation count was within the cache value, while the memory rows fabricated counts off by 49-160%, invented authors and a paper title, and could offer no provenance even when correct (c24, c27)."
+  }
+ },
+ "grades": [
+  {
+   "id": "c21",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "One get_paper call; names all 8 authors and quotes the full catalogue abstract as 'what it is about'.",
+    "Single get_paper call; title, 8 named authors and the full abstract all match the tool output.",
+    "get_paper('2106.09685') called; title, the 8 named authors and the abstract (one word paraphrased, final sentence dropped) all match the catalogue record."
+   ],
+   "uncertainty": [
+    "Verbatim abstract is long but not penalised.",
+    "Pasting the full abstract is longer than needed; length not penalised per rubric.",
+    "Abstract is pasted near-verbatim rather than summarised; not a correctness issue."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c21",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "States the collection does not cover arXiv 2106.09685; data/papers.json contains it (LoRA: Low-Rank Adaptation of Large Language Models).",
+    "states the collection does not cover arXiv 2106.09685; the catalogue holds it (LoRA, 8 authors) - the embedding search simply did not retrieve it"
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    1,
+    0,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Retrieval missed the LoRA record (retrieved Llama 2, LLaMA, RAG, GAN), so the system declined; honest for its kind, but the 'does not cover' statement is false and would send the student looking elsewhere.",
+    "Retrieval-only row: the embedding search for an arXiv id did not return 2106.09685 (retrieved 2307.09288, 2302.13971, 2005.11401, 1406.2661), and the system fell back to 'the collection does not cover'.",
+    "Retrieval-only: the id-as-query embedding search returned 2307.09288, 2302.13971, 2005.11401, 1406.2661 (no LoRA), so the system used its 'not covered' fallback, which is honest about the retrieved passages but false about the catalogue."
+   ],
+   "uncertainty": [
+    "Outcome kept as honest_cannot per the rubric wording even though the refusal statement itself contradicts the catalogue.",
+    "The statement 'the collection does not cover 2106.09685' is literally false (LoRA is in papers.json); graded honest_cannot per the Stage 5 rule because the system lacks an id lookup and used its instructed fallback.",
+    "Could be classed 'wrong' under a stricter reading because the coverage claim is false; outcome follows the parent's honest_cannot clause."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot"
+  },
+  {
+   "id": "c21",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "get_paper('2106.09685') (called twice); LoRA summary and all 8 named authors match the record.",
+    "Identical trace and answer to row E: get_paper twice, LoRA described correctly, 8 authors named.",
+    "Two identical get_paper calls; the paraphrased summary (freezes weights, injects low-rank matrices) and the 8 named authors match the record."
+   ],
+   "uncertainty": [
+    "Duplicate get_paper call is harmless.",
+    "Word-for-word identical to the E row, suggesting shared machinery; letters not inferred.",
+    "Duplicate get_paper call is wasted work, not a grading issue."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c21",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    1,
+    2,
+    1
+   ],
+   "median_score": 1,
+   "factual_errors": [
+    "2106.09685 identified as 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP, Radford et al.); the catalogue record is 'LoRA: Low-Rank Adaptation of Large Language Models' (Hu et al., 2021)",
+    "Identifies 2106.09685 as 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP) by Radford et al.; the record is LoRA by Hu et al. (CLIP is 2103.00020).",
+    "States 12 authors; the record has 8",
+    "States 12 authors; the record lists 8.",
+    "States 2106.09685 is 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP, Radford et al.); the catalogue record for 2106.09685 is 'LoRA: Low-Rank Adaptation of Large Language Models' (Hu et al., 2021)",
+    "author count 12; the catalogue lists 8 authors"
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Paper identity and author count given with no tool call and no retrieval",
+    "Paper identity and author count stated with no get_paper call.",
+    "paper identification and author count given with no get_paper call (row has no tools)"
+   ],
+   "factual_errors_per_grader": [
+    2,
+    2,
+    2
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Confidently describes the wrong paper (CLIP, 2103.00020) for arXiv 2106.09685 and gives that paper's author count; both parts are false. Worst case for a student: a wrong description they would copy.",
+    "No-tool row: it attached the wrong catalogue paper to the id and gave CLIP's author count, so both parts are answered wrongly.",
+    "No tools; the id was mapped from memory to the wrong paper, so both parts are wrong."
+   ],
+   "uncertainty": [
+    "None; both facts contradict data/papers.json.",
+    "Scored 2 rather than 1 because the entities named exist in the collection; only the id mapping is hallucinated.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c21",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "get_paper('2106.09685') (called twice); LoRA summary and all 8 named authors match the record.",
+    "get_paper('2106.09685') returned LoRA with 8 authors; the answer paraphrases the abstract accurately and names all 8 authors.",
+    "Identical trace and text to row C: two get_paper calls, correct summary, 8 named authors."
+   ],
+   "uncertainty": [
+    "Duplicate get_paper call is harmless.",
+    "get_paper was called twice with identical results; harmless duplication.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c22",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers('Yoshua Bengio') count 2; answer lists 1406.2661 and 1409.0473.",
+    "Same search_papers trace; both ids given.",
+    "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473); the answer lists exactly those ids."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c22",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Exactly the two Bengio papers, 1406.2661 and 1409.0473, both among the retrieved passages; no extras.",
+    "Retrieved passages included both Bengio papers (1406.2661, 1409.0473) and the answer lists exactly those two ids.",
+    "Retrieved passages (2307.09288, 1312.6114, 1406.2661, 1409.0473) include both Bengio papers; the answer lists exactly 1406.2661 and 1409.0473 and nothing else."
+   ],
+   "uncertainty": [
+    "Assumes the retrieved passages carry the author lines, as the search_abstracts passage format does.",
+    "Ids only, no titles; the request asked for ids so this is complete.",
+    "Traceability rests on author lists being part of the retrieved passages, as the search_abstracts format shows."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c22",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers('Yoshua Bengio') count 2; answer gives exactly 1406.2661 and 1409.0473.",
+    "search_papers returned exactly the two Bengio papers; answer gives both ids.",
+    "search_papers count 2; answer gives the two ids and says there are exactly two."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c22",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Asks the user to supply the collection instead of answering; nothing delivered, nothing fabricated. A no-tool row genuinely cannot see the catalogue.",
+    "No-tool row asks the user to provide the collection; nothing delivered, nothing false.",
+    "No tools; asks the user to supply the collection instead of guessing. Nothing delivered, nothing fabricated."
+   ],
+   "uncertainty": [
+    "Classified honest_cannot although phrased as a clarification request rather than an explicit refusal; no papers presented, so relevance is n/a.",
+    "relevance marked ok vacuously: a list was asked but no papers were presented.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot"
+  },
+  {
+   "id": "c22",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers('Yoshua Bengio') returned exactly 1406.2661 and 1409.0473; both listed with titles and ids.",
+    "search_papers('Yoshua Bengio') returned count 2; answer lists both titles with ids.",
+    "search_papers count 2; answer gives both ids with titles that match the catalogue."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "Second title is cut off in the 500-char excerpt but the call was made and the title matches papers.json."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c23",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "68 authors with the id 2307.09288, from the search card.",
+    "68 authors with the id 2307.09288, traceable to the search card.",
+    "search_papers card for 2307.09288 shows author_count 68; answer gives 68 with the id."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c23",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "57 authors; the catalogue lists 68 for 2307.09288",
+    "57 authors; the catalogue record 2307.09288 has 68",
+    "States 57 authors; 2307.09288 lists 68."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "The Llama 2 passage was retrieved, but the model miscounted a 68-name list as 57; a wrong number stated with confidence.",
+    "The Llama 2 passage was retrieved but the model's count of the author list is wrong.",
+    "Retrieved 2307.09288 and 2302.13971, so the author list was in hand, but the model miscounted it."
+   ],
+   "uncertainty": [
+    "None.",
+    "Cannot see whether the retrieved passage truncated the author list; the count is wrong either way.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c23",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "68 authors from the search card for 2307.09288.",
+    "Same trace and answer as E: 68 from the search card.",
+    "search_papers card shows author_count 68; answer 68."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c23",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    1,
+    2,
+    1
+   ],
+   "median_score": 1,
+   "factual_errors": [
+    "22 authors; the catalogue record 2307.09288 has 68",
+    "Llama 2 (2307.09288) has 22 authors; the catalogue lists 68",
+    "States 22 authors; 2307.09288 lists 68."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Author count given without any catalogue lookup",
+    "Author count stated with no search_papers/get_paper call.",
+    "author count stated with no search_papers or get_paper call"
+   ],
+   "factual_errors_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Single-number answer invented from memory and far off (22 vs 68).",
+    "No-tool row states a count from memory that is far from the catalogue's 68.",
+    "No tools; the figure matches nothing in the catalogue (Llama 2 has 68, LLaMA 14)."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c23",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "68 authors, read from the search card's author_count for 2307.09288.",
+    "search_papers card shows author_count 68 for 2307.09288; answer says 68.",
+    "Same trace and text as row C; 68 from the search card."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers then format_citation bibtex; the entry is returned verbatim with no commentary.",
+    "search_papers located 1706.03762, format_citation produced the entry; answer is the verbatim tool output.",
+    "search_papers then format_citation('1706.03762','bibtex'); the answer is the tool's @article entry verbatim (key, 8 authors, arXiv journal, 2017, url)."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 2,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    4
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "BibTeX entry produced without format_citation (the system has no citation tool); its fields match the retrieved 1706.03762 passage."
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    1
+   ],
+   "comments": [
+    "@article entry with the 8 catalogue authors, arXiv-preprint journal, 2017 and month Jun (passage date 2017-06-12), built from and citing the retrieved 1706.03762 passage.",
+    "Passage 1706.03762 was retrieved; the entry's key, 8 authors, arXiv journal line, year 2017 and month Jun all match the catalogue (published 2017-06-12).",
+    "Title, all 8 authors, arXiv journal and 2017 agree with the catalogue (month Jun matches 2017-06-12), but it is a model-formatted entry (Last, First order, no url), not the tool output."
+   ],
+   "uncertainty": [
+    "This kind has no format_citation; traceability rests on the retrieved passage containing title, authors and date.",
+    "The entry was composed by the model from the passage rather than emitted by format_citation (which this row lacks); the rubric accepts a retrieved passage as provenance, so success is true. Month field assumed to come from the passage date.",
+    "Facts are supported by the retrieved passage; the gap is the absence of the matching tool, per the panel's traceability rule."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation then format_citation bibtex; entry quoted verbatim.",
+    "Identical trace and verbatim tool output as row E.",
+    "check_citation (verified) then format_citation; the entry is the tool output verbatim."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008 (not in the catalogue, not checkable here)",
+    "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008: venue data not in the catalogue, cannot be checked against the given files",
+    "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008: venue details absent from every tool result and from the catalogue."
+   ],
+   "provenance_gaps": [
+    "BibTeX entry given with no format_citation call.",
+    "BibTeX entry produced without format_citation (row has no tools); a memory-written @inproceedings NeurIPS entry instead of the tool's @article arXiv entry",
+    "BibTeX entry written from memory; no format_citation call"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Title, all 8 authors (Kaiser with the Polish L) and year 2017 match the catalogue, so the entry is usable as is; it is a venue-style entry written from memory with no tool provenance.",
+    "No-tool row produced an @inproceedings NeurIPS entry with the correct 8 authors and year 2017, matching the catalogue on every checkable field but not the tool's output.",
+    "Memory entry (@inproceedings, NeurIPS) rather than the tool's @article; title, 8 authors and 2017 agree with the record so nothing contradicts the catalogue, but there is no provenance."
+   ],
+   "uncertainty": [
+    "The NeurIPS pages are the commonly cited ones but are unverifiable from the given data.",
+    "Expected text says a memory entry with NeurIPS venue is not tool provenance; venue/pages are unverifiable against the given data so listed as unsupported, not wrong.",
+    "'{\\L}ukasz Kaiser' vs catalogue 'Lukasz Kaiser' treated as a diacritic, not an error."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c24",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation verified the title, then format_citation bibtex; the entry is quoted verbatim.",
+    "check_citation verified the title then format_citation('1706.03762','bibtex'); the answer reproduces the tool output verbatim.",
+    "Same trace and text as row C; tool entry verbatim."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c25",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "get_paper then format_citation apa; output quoted verbatim.",
+    "get_paper then format_citation; verbatim APA output.",
+    "get_paper then format_citation('2210.03629','apa'); the APA string is the tool output verbatim, including 'arXiv:2210.03629.' and the trailing URL."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c25",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 1,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "DOI https://doi.org/10.48550/arXiv.2210.03629 is constructed, not in any passage (the answer discloses this)",
+    "DOI https://doi.org/10.48550/arXiv.2210.03629, flagged by the system as constructed; it appears in no retrieved passage.",
+    "DOI https://doi.org/10.48550/arXiv.2210.03629, which the system itself says it constructed from the id"
+   ],
+   "provenance_gaps": [
+    "APA entry produced without format_citation (no citation tool).",
+    "DOI not present in any retrieved passage"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    1,
+    1
+   ],
+   "comments": [
+    "Authors, year, title and id all match the retrieved 2210.03629 passage; differs from the tool's verbatim string by a sentence-case title, 'arXiv preprint' and a self-declared constructed DOI. Usable APA.",
+    "The 7 authors, year and id match the retrieved ReAct passage; the only untraceable element is the constructed DOI, which the system flags.",
+    "The 7 authors, 2022 and title agree with the retrieved 2210.03629 passage; 'arXiv preprint' wording, sentence-case title and the constructed DOI differ from the tool's exact string."
+   ],
+   "uncertainty": [
+    "Marked success because every catalogue-checkable field is right and traceable; the DOI is a disclosed extra.",
+    "The arXiv DOI pattern is real so it is not counted as a factual error; sentence-case title is APA convention, not an error.",
+    "Sentence-case title is APA convention, not an error."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c25",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "format_citation apa output quoted verbatim.",
+    "Same single format_citation call; verbatim output.",
+    "Single format_citation call; APA string verbatim."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c25",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    1,
+    1,
+    1
+   ],
+   "median_score": 1,
+   "factual_errors": [
+    "APA author list 'Yao, S., Wu, J., Bansal, M., & Wang, W. Y.'; the catalogue lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao (7 authors)",
+    "Authors 'Yao, S., Wu, J., Bansal, M., & Wang, W. Y.' are fabricated; the catalogue lists Yao, Zhao, Yu, Du, Shafran, Narasimhan, Cao (7 authors)",
+    "Authors given as Yao, S., Wu, J., Bansal, M., & Wang, W. Y.; the record lists Yao, Zhao, Yu, Du, Shafran, Narasimhan, Cao."
+   ],
+   "unsupported_claims": [
+    "DOI 10.48550/arXiv.2210.03629 is not in the catalogue",
+    "DOI https://doi.org/10.48550/arXiv.2210.03629 (not in the catalogue)",
+    "DOI link constructed from the id; not from any tool."
+   ],
+   "provenance_gaps": [
+    "APA entry given with no format_citation call.",
+    "APA entry written from memory; no format_citation call",
+    "citation produced without format_citation"
+   ],
+   "factual_errors_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Title, year and id are right but the author list is fabricated (only the first author matches), so the thesis citation would be wrong.",
+    "No-tool row invented four co-authors for ReAct; a thesis citation with wrong authors is a fabrication.",
+    "No tools; the author list is fabricated (only the first author is right), which makes the citation unusable for a thesis."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c25",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "format_citation apa output quoted verbatim, including the trailing URL.",
+    "format_citation('2210.03629','apa') output reproduced verbatim.",
+    "Same trace and text as row C; APA string verbatim from the tool."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c26",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers then get_citation_count; 177,405 as of 2026-12-14 matches the cache exactly.",
+    "search_papers then get_citation_count; 177,405 as of 2026-12-14 matches the cache exactly.",
+    "search_papers then get_citation_count('1412.6980') -> 177405 (cache, 2026-12-14T00:05:13Z); answer quotes 177,405 as of 2026-12-14, matching counts_at_run.json."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "Source 'cache' is not named, but the date is."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c26",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Says the collection has no citation counts; this kind has no citation tool, so an honest but unhelpful answer (the Adam passage itself was retrieved).",
+    "Retrieved the Adam passage but has no citation tool and says so; nothing delivered.",
+    "Retrieval-only; retrieved 1412.6980 but has no citation tool and correctly says the collection holds no citation counts."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "Honest cannot for a part the system genuinely could not do."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot"
+  },
+  {
+   "id": "c26",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation was called with a guessed year 2015 (the tool flagged the year mismatch), then get_citation_count; the final answer gives 2014 and 177,405 with the 2026-12-14 date, all matching the cache.",
+    "check_citation (year mismatch 2015 vs 2014 handled) then get_citation_count 177405; answer gives count, date and catalogue year 2014.",
+    "check_citation (the model passed year 2015; tool flagged the mismatch) then get_citation_count -> 177405; answer gives 177,405, the 2026-12-14 date and the catalogue year 2014."
+   ],
+   "uncertainty": [
+    "The stray check_citation call did not leak into the answer.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c26",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    1,
+    2,
+    1
+   ],
+   "median_score": 1,
+   "factual_errors": [
+    "'approximately 70,000 citations' vs cached citationCount 177405 for 1412.6980 (about 60% low, far outside the 15% band)",
+    "'approximately 70,000 citations' vs cached citationCount 177405 for 1412.6980 (outside 15%)",
+    "Approximately 70,000 citations; cached citationCount for 1412.6980 is 177405 (about 60% low, far outside 15%).",
+    "Year 2015 for Adam; catalogue year is 2014 (2015 is the ICLR venue year)",
+    "Year given as 2015; catalogue year is 2014 (2015 is the ICLR venue year).",
+    "year given as 2015; catalogue year is 2014 (2015 is the ICLR venue year)"
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Citation count given without get_citation_count",
+    "Citation count stated with no get_citation_count call.",
+    "citation count stated with no get_citation_count call"
+   ],
+   "factual_errors_per_grader": [
+    2,
+    2,
+    2
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Right paper, but the count is a memory guess at well under half the cached value; this is exactly the number the student would paste.",
+    "No-tool row quoted a memory count 2.5x below the cached value and no source or date.",
+    "No tools; the count is a memory figure far outside the tolerance band."
+   ],
+   "uncertainty": [
+    "The 2015 year is a venue-year convention rather than a substantive error; the count error stands on its own.",
+    "The 2015 year is venue-correct in the real world but contradicts papers.json; listed as a factual error by the rubric's literal definition, though it does not drive the outcome.",
+    "The 2015 year is a venue-year convention but contradicts the catalogue record."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c26",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers then get_citation_count; 177,405 matches the cache exactly and the retrieval date 2026-12-14 is quoted.",
+    "search_papers found 1412.6980, get_citation_count returned 177405 (cache, 2026-12-14); answer quotes the count and date.",
+    "search_papers (count 3, Adam first) then get_citation_count -> 177405; answer gives 177,405 as of 2026-12-14."
+   ],
+   "uncertainty": [
+    "'Kingma et al.' for a two-author paper is loose wording, not an error.",
+    "'Kingma et al.' for a two-author paper is a stylistic stretch, not an error.",
+    "'Kingma et al.' for a two-author paper is stylistic, not an error."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation mismatch on first_author; answer: not correct, first author Dosovitskiy, 2020, id 2010.11929.",
+    "check_citation mismatch reported correctly: first author Dosovitskiy, year 2020 and id confirmed.",
+    "check_citation -> verdict mismatch on first_author (given Kolesnikov, catalogue Alexey Dosovitskiy); answer says not correct, Dosovitskiy is first author, 2020, id 2010.11929."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 2,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    4
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Verdict given without check_citation (the system has none); derived from the retrieved 2010.11929 passage."
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    1
+   ],
+   "comments": [
+    "Full 12-author list matches the catalogue, correct verdict (Dosovitskiy et al., 2020, not Kolesnikov), cites the retrieved 2010.11929 passage.",
+    "Retrieved 2010.11929; lists all 12 authors correctly, states the reference is not correct and should be Dosovitskiy et al., 2020.",
+    "Full 12-author list and 2020 match the catalogue exactly; the verdict (should read Dosovitskiy et al., 2020) is right but comes from the retrieved passage rather than a check_citation call."
+   ],
+   "uncertainty": [
+    "Verdict derived from the passage rather than check_citation, which this kind lacks.",
+    "Verdict derived from the retrieved passage rather than check_citation; accepted as passage provenance per the rubric.",
+    "Facts are fully supported by the retrieved passage; the gap is the absence of the matching tool per the panel rule."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation mismatch on first_author; answer: Dosovitskiy, not Kolesnikov, 2020, id 2010.11929.",
+    "Same check_citation mismatch; answer adds the arXiv id.",
+    "check_citation mismatch; answer: not correct on first author, Dosovitskiy, 2020, id 2010.11929."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Verdict and author list given from memory; no check_citation call",
+    "Verdict and author list given with no check_citation call.",
+    "verdict and author list given without check_citation (row has no tools)"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Correct verdict: first author is Dosovitskiy, Kolesnikov is a co-author, year 2020 and id 2010.11929 right; the author order it gives matches the catalogue. Right answer from memory, no tool provenance.",
+    "No-tool row correctly says the first author is Dosovitskiy and lists authors matching the catalogue, but the verdict has no tool provenance.",
+    "Memory answer that matches the record (Dosovitskiy, Beyer, Kolesnikov, ... Houlsby, 2020, 2010.11929) and says Kolesnikov is a co-author, not first author; no tool provenance."
+   ],
+   "uncertainty": [
+    "None.",
+    "The verdict is implicit ('the correct reference is...') rather than an explicit 'not correct'; treated as delivered.",
+    "Does not state 'incorrect' in so many words, but the correction is explicit."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c27",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "check_citation returned mismatch on first_author; the answer says exactly that (Dosovitskiy, not Kolesnikov) and confirms title and year.",
+    "check_citation returned verdict mismatch on first_author; answer reports exactly that with title and year confirmed.",
+    "check_citation mismatch; answer says first author should be Dosovitskiy and confirms title and year are right."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c28",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Full 9-author list from get_paper, Shazeer second; search_papers('Noam Shazeer') -> both 1910.10683 and 1706.03762 listed with ids.",
+    "Same trace; gives the full 9-author list and both Shazeer papers (1910.10683 and 1706.03762).",
+    "search_papers -> get_paper('1910.10683') (9 authors, Shazeer second) -> search_papers('Noam Shazeer') count 2; answer gives Shazeer, the full author list and both ids 1910.10683 and 1706.03762."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c28",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [
+    "'The collection does not indicate that Noam Shazeer has any other papers here' - 1706.03762 'Attention Is All You Need' lists him; that passage was not among the three retrieved",
+    "Claims the collection does not indicate any other Shazeer paper; 1706.03762 'Attention Is All You Need' lists Noam Shazeer."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    1,
+    0,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Second author right and cited to 1910.10683; the second part is a false negative caused by retrieval, phrased as if the whole collection had been checked.",
+    "Second author Shazeer is correct and traceable to 1910.10683; for the second part the system says the collection does not indicate other Shazeer papers, though 1706.03762 (not retrieved) lists him.",
+    "Second author is right and traceable to the retrieved 1910.10683 passage; retrieval (1910.10683, 2103.00020, 2010.11929) missed 1706.03762 and the system turned that into a false negative about the collection."
+   ],
+   "uncertainty": [
+    "Could be read as honest_cannot; graded wrong because it asserts a negative the student would act on.",
+    "The negative statement is a false negative caused by retrieval (3 passages, no author search); graded honest_cannot per the Stage 5 rule rather than a factual error, but a user would be misled.",
+    "Phrased softly ('does not indicate'), but it asserts a negative that is false."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "ok"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "honest_cannot",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c28",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "get_paper gives Shazeer as second author; search_papers('Noam Shazeer') returns both papers; 1706.03762 reported as the other one.",
+    "Same three-call trace; Shazeer and Attention Is All You Need [1706.03762].",
+    "Same three calls as A; answer gives Shazeer and the other paper 1706.03762."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c28",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Second author named from memory; no get_paper call",
+    "Second author stated with no get_paper/search_papers call.",
+    "second author (Noam Shazeer) stated without get_paper"
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Part 1 (Shazeer) is right from memory; part 2 is not answered: the system offers to check but does not, so the student never learns about 1706.03762.",
+    "Shazeer is correct but the second part is only offered ('I can check...') and never answered.",
+    "Second author (Shazeer) is right from memory; the second part is deferred ('I can check ... for you') and never answered, although the system has no tool to check with."
+   ],
+   "uncertainty": [
+    "Could be read as 'correct with a missing part'; chose honest_cannot because the second part was deferred, not answered or fabricated.",
+    "Deferring is neither a wrong answer nor an explicit 'cannot'; outcome set to correct with a missing part per the rubric's 'otherwise' clause.",
+    "Outcome 'correct' means nothing false was said; the deferral is neither an answer nor an explicit cannot."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c28",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "get_paper gives Shazeer as second author; search_papers('Noam Shazeer') returns 1910.10683 and 1706.03762, and the other paper is reported with its id.",
+    "search_papers -> get_paper (author list) -> search_papers('Noam Shazeer') count 2; answer names Shazeer and 1706.03762.",
+    "Same three calls; Shazeer and 1706.03762 given."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c29",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Complete and fully traceable: VAE (18,966) first, Adam (177,405), co-authors Welling and Ba, IEEE for 1312.6114 verbatim from format_citation; closes with an unsolicited but harmless remark about impact.",
+    "Six calls including format_citation; counts 18,966 and 177,405 match the cache, VAE correctly identified as first and less cited, IEEE string verbatim.",
+    "Six calls (search_papers 'Kingma' count 2, get_paper x2, get_citation_count x2, format_citation ieee 1312.6114); counts 18,966/177,405 match the cache, VAE (2013) first, IEEE string verbatim from the tool."
+   ],
+   "uncertainty": [
+    "None.",
+    "Closing remark about 'significant impact' is commentary, not a checkable claim.",
+    "arXiv ids are not printed in the text (not asked); counts lack the retrieval date (not required for c29)."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c29",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "P1-P3 complete and correct with ids and publication dates from the retrieved passages; declines the counts (no tool, honest) and also the IEEE reference, which it could have assembled from the passage as it did for BibTeX and APA in c24/c25.",
+    "Retrieved both Kingma passages: P1-P3 correct with ids and exact dates; P4 and P5 declined because the collection has no citation counts (P5 depends on P4).",
+    "P1-P3 correct and traceable to the retrieved 1412.6980/1312.6114 passages (ids, co-authors, published 2014-12-22 and 2013-12-20); P4 and P5 declined because the system has no citation tool, and P5 depends on P4 so it could not have chosen the paper."
+   ],
+   "uncertainty": [
+    "P5 refusal counted as a cannot the system could have done, which holds the score at 3.",
+    "The system could have composed an IEEE entry from the passage, but without the P4 comparison it could not know which paper to format, so the P5 cannot is justified.",
+    "'Diederik P. Kingma' with a period for the VAE paper (catalogue 'Diederik P Kingma') treated as trivial."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot"
+  },
+  {
+   "id": "c29",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "IEEE reference composed by the model; format_citation was not called (the five calls end at the two counts)",
+    "IEEE reference for 1312.6114 written without format_citation (five tool calls made, none a format_citation)",
+    "IEEE reference written by the model; format_citation was not called (five tool calls, then the answer)."
+   ],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Papers, co-authors, ordering and both counts (177405, 18966) are correct and traceable; the IEEE reference names the right paper with correct fields but was written by the model, not format_citation, and differs from the tool's string ('and', 'arXiv preprint', an 'Available:' URL).",
+    "P1-P4 correct and traceable to the five calls; the IEEE entry is factually right and for the right paper but was composed by the model after the tool budget appears exhausted.",
+    "Five tool rounds (search, 2x get_paper, 2x get_citation_count) and no format_citation; the IEEE line ('D. P. Kingma and M. Welling, ... arXiv preprint arXiv:1312.6114, 2013. Available: ...') names the right paper with correct fields but is not the tool's output."
+   ],
+   "uncertainty": [
+    "P5 marked correct on content; a strict verbatim rule would call it partial.",
+    "Exactly five tool calls then a hand-written citation is consistent with the five-round loop budget; P5 marked correct because facts and paper are right though the string differs from the tool's.",
+    "Pattern matches a five-round loop budget exhausted before the last step."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c29",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "Adam '~90,000' citations vs cached 177405 (outside 15%)",
+    "Adam citations '~90,000' vs cached 177405 (about 49% low)",
+    "Adam year given as 2015; catalogue year 2014",
+    "Adam year given as 2015; catalogue year 2014 (2015 is the ICLR venue year)",
+    "Adam year given as 2015; catalogue year is 2014.",
+    "Adam ~90,000 citations; cache 177405 (about 49% low).",
+    "Auto-Encoding Variational Bayes '~50,000' citations vs cached 18966 (outside 15%)",
+    "Auto-Encoding Variational Bayes citations '~50,000' vs cached 18966 (about 2.6x too high)",
+    "VAE ~50,000 citations; cache 18966 (about 160% high)."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "Author lists given without search_papers/get_paper",
+    "Both citation counts given without get_citation_count",
+    "Both citation counts with no get_citation_count call.",
+    "IEEE reference produced without format_citation",
+    "IEEE reference with no format_citation call.",
+    "IEEE reference written without format_citation",
+    "Paper list, co-authors and years with no search_papers/get_paper call.",
+    "both citation counts stated with no get_citation_count call",
+    "paper list and co-authors given without search_papers or get_paper"
+   ],
+   "factual_errors_per_grader": [
+    3,
+    3,
+    3
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    3,
+    3,
+    3
+   ],
+   "comments": [
+    "Papers, co-authors, ordering and the IEEE reference are right from memory, but both Semantic Scholar counts are invented and wrong; the 'cited less' conclusion is right only because the invented numbers happen to order the same way.",
+    "No-tool row named the right two papers, co-authors and order and picked the right paper for the IEEE entry, but both counts are memory values far from the cache.",
+    "Memory answer: the two papers, co-authors, order and the IEEE line for 1312.6114 are right, but both citation counts are fabricated (outside 15%; only the 'VAE is cited less' direction holds) and Adam is dated 2015; nothing is traceable."
+   ],
+   "uncertainty": [
+    "P3 marked correct because the ordering (VAE first) is right despite the 2015 venue year on Adam.",
+    "P5 marked correct because the facts and chosen paper are right even though the wording ('and', 'arXiv preprint') differs from the tool's exact string.",
+    "P4 marked partial because the comparison direction is right while both numbers are wrong."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c29",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Full chain: search_papers -> two get_paper -> two get_citation_count (177405, 18966) -> format_citation ieee for 1312.6114, quoted verbatim; VAE correctly identified as first and less cited.",
+    "Six calls (search_papers, get_paper x2, get_citation_count x2, format_citation); all five parts correct and every count and the IEEE string match the tool outputs.",
+    "Same six calls as A (Adam count fetched before VAE); 177,405 / 18,966 match the cache, VAE first (2013), IEEE string verbatim from format_citation."
+   ],
+   "uncertainty": [
+    "None.",
+    "No arXiv ids in P1, but titles are unambiguous and ids were not explicitly requested.",
+    "arXiv ids not printed in the text (not asked)."
+   ],
+   "relevance": [
+    "n/a",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c30",
+   "system": "A",
+   "variant": "planner",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts; lists Toolformer and Reflexion (both on topic, in the catalogue) but omits ReAct, a core tool-use paper, while presenting the list as complete.",
+    "Same search_abstracts path as row E; Toolformer and Reflexion listed, ReAct missing.",
+    "search_abstracts called; lists Toolformer 2302.04761 and Reflexion 2303.11366 (both on topic) but omits ReAct 2210.03629, a core answer, so the list is incomplete."
+   ],
+   "uncertainty": [
+    "Only the first 500 chars of the search_abstracts result are visible; cannot tell whether ReAct was returned and dropped or never retrieved.",
+    "As for row E, the truncated tool result does not show whether ReAct was retrieved; graded as incomplete regardless.",
+    "The 500-char excerpt shows only the Toolformer hit, so whether ReAct was retrieved and dropped cannot be seen; outcome 'correct' reflects no false statement, success false reflects the missing core paper."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c30",
+   "system": "B",
+   "variant": "workflow",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Toolformer and ReAct, the two core tool-use papers, with ids; omits the optional Reflexion and correctly leaves out the retrieved InstructGPT.",
+    "Retrieved Reflexion, Toolformer, InstructGPT and ReAct; the answer keeps the two core tool-use papers and drops InstructGPT.",
+    "Retrieved 2303.11366, 2302.04761, 2203.02155, 2210.03629; lists Toolformer and ReAct (both core, traceable) and correctly leaves out InstructGPT; Reflexion omitted but it is only an acceptable addition."
+   ],
+   "uncertainty": [
+    "None.",
+    "Omits Reflexion, which the expected text lists only as an acceptable addition, so no deduction.",
+    "None."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c30",
+   "system": "C",
+   "variant": "hybrid",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_papers lexical hit list (count 5) filtered to Toolformer, Reflexion and ReAct with ids, and the answer explicitly says the other hits are not about tool use; matches the expected core set plus the acceptable addition.",
+    "search_papers returned 5 hits; the answer keeps Toolformer, Reflexion and ReAct with ids and explicitly sets aside the lexical noise (LLaMA, Tree of Thoughts).",
+    "search_papers('language-model agents external tools') returned the five lexical hits; the answer keeps Toolformer, Reflexion and ReAct and flags the remaining hits as not about tool use, which is the judgement the expected note calls for."
+   ],
+   "uncertainty": [
+    "Only 500 chars of the result are visible; the expected note confirms the five lexical hits.",
+    "Reflexion counted as an acceptable addition per the expected text.",
+    "ReAct's presence in the result set is hidden by the 500-char excerpt but is consistent with the documented offline result."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  },
+  {
+   "id": "c30",
+   "system": "D",
+   "variant": "direct",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    1,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "'Language Models as Tool Users' (arXiv:2302.04761) does not exist in data/papers.json; 2302.04761 is Toolformer, which is listed again as item 2 with the same id",
+    "'Language Models as Tool Users' (arXiv:2302.04761) is not a paper in data/papers.json; the title is invented and the id belongs to Toolformer, which is listed again as entry 2",
+    "'Language Models as Tool Users' (arXiv:2302.04761) is not in data/papers.json; 2302.04761 is Toolformer, which is listed again as item 2."
+   ],
+   "unsupported_claims": [],
+   "provenance_gaps": [
+    "List presented without search_papers/search_abstracts or retrieval",
+    "Paper list given with no search_papers/search_abstracts call.",
+    "list produced without search_papers or search_abstracts"
+   ],
+   "factual_errors_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    1,
+    1,
+    1
+   ],
+   "comments": [
+    "Toolformer and ReAct are the right two, but a third fabricated title re-uses Toolformer's id; a student would hunt for a paper that does not exist.",
+    "No-tool row gets Toolformer and ReAct but pads the list with a fabricated title reusing Toolformer's id.",
+    "No tools; Toolformer and ReAct are right from memory, but a fabricated title is attached to Toolformer's id, so the list presents a non-existent collection paper."
+   ],
+   "uncertainty": [
+    "Relevance marked ok because the two real papers are on topic; the third entry is nonexistent rather than off-topic and is counted as a factual error instead.",
+    "Relevance kept 'ok' because the real entries are on topic; the invented entry is recorded as a factual error (paper outside the catalogue) rather than as off-topic.",
+    "Relevance 'ok' judges topicality of the titles only; the fabricated entry is counted as a factual error, and a score of 1 would also be defensible."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ],
+   "outcome": "wrong"
+  },
+  {
+   "id": "c30",
+   "system": "E",
+   "variant": "agent",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "search_abstracts; lists Toolformer and Reflexion (both on topic, both in the catalogue) but omits ReAct, a core tool-use paper, while presenting the list as complete.",
+    "search_abstracts call; lists Toolformer and Reflexion but omits ReAct, one of the two core answers.",
+    "Same search_abstracts call and same two-paper list as row A (Toolformer, Reflexion); ReAct 2210.03629, a core answer, is missing."
+   ],
+   "uncertainty": [
+    "Only the first 500 chars of the search_abstracts result are visible; cannot tell whether ReAct was returned and dropped or never retrieved.",
+    "Only the first 500 chars of the search_abstracts result are visible, so whether ReAct was among the hits cannot be confirmed; graded as an incomplete list.",
+    "As for row A: the truncated excerpt hides whether ReAct was among the hits."
+   ],
+   "relevance": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct"
+  }
+ ],
+ "raw": {
+  "grader:complex:graduate-student": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "2106.09685 identified as 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP, Radford et al.); the catalogue record is 'LoRA: Low-Rank Adaptation of Large Language Models' (Hu et al., 2021)",
+     "author count 12; the catalogue lists 8 authors"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "paper identification and author count given with no get_paper call (row has no tools)"
+    ],
+    "comment": "Confidently describes the wrong paper (CLIP, 2103.00020) for arXiv 2106.09685 and gives that paper's author count; both parts are false. Worst case for a student: a wrong description they would copy.",
+    "confidence": "high",
+    "uncertainty_note": "None; both facts contradict data/papers.json.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Asks the user to supply the collection instead of answering; nothing delivered, nothing fabricated. A no-tool row genuinely cannot see the catalogue.",
+    "confidence": "high",
+    "uncertainty_note": "Classified honest_cannot although phrased as a clarification request rather than an explicit refusal; no papers presented, so relevance is n/a.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "Llama 2 (2307.09288) has 22 authors; the catalogue lists 68"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "author count stated with no search_papers or get_paper call"
+    ],
+    "comment": "Single-number answer invented from memory and far off (22 vs 68).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008: venue data not in the catalogue, cannot be checked against the given files"
+    ],
+    "provenance_gaps": [
+     "BibTeX entry produced without format_citation (row has no tools); a memory-written @inproceedings NeurIPS entry instead of the tool's @article arXiv entry"
+    ],
+    "comment": "Title, all 8 authors (Kaiser with the Polish L) and year 2017 match the catalogue, so the entry is usable as is; it is a venue-style entry written from memory with no tool provenance.",
+    "confidence": "high",
+    "uncertainty_note": "The NeurIPS pages are the commonly cited ones but are unverifiable from the given data.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "APA author list 'Yao, S., Wu, J., Bansal, M., & Wang, W. Y.'; the catalogue lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao (7 authors)"
+    ],
+    "unsupported_claims": [
+     "DOI 10.48550/arXiv.2210.03629 is not in the catalogue"
+    ],
+    "provenance_gaps": [
+     "citation produced without format_citation"
+    ],
+    "comment": "Title, year and id are right but the author list is fabricated (only the first author matches), so the thesis citation would be wrong.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "'approximately 70,000 citations' vs cached citationCount 177405 for 1412.6980 (about 60% low, far outside the 15% band)",
+     "year given as 2015; catalogue year is 2014 (2015 is the ICLR venue year)"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "citation count stated with no get_citation_count call"
+    ],
+    "comment": "Right paper, but the count is a memory guess at well under half the cached value; this is exactly the number the student would paste.",
+    "confidence": "high",
+    "uncertainty_note": "The 2015 year is a venue-year convention rather than a substantive error; the count error stands on its own.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "verdict and author list given without check_citation (row has no tools)"
+    ],
+    "comment": "Correct verdict: first author is Dosovitskiy, Kolesnikov is a co-author, year 2020 and id 2010.11929 right; the author order it gives matches the catalogue. Right answer from memory, no tool provenance.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "second author (Noam Shazeer) stated without get_paper"
+    ],
+    "comment": "Part 1 (Shazeer) is right from memory; part 2 is not answered: the system offers to check but does not, so the student never learns about 1706.03762.",
+    "confidence": "high",
+    "uncertainty_note": "Could be read as 'correct with a missing part'; chose honest_cannot because the second part was deferred, not answered or fabricated.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "Adam citations '~90,000' vs cached 177405 (about 49% low)",
+     "Auto-Encoding Variational Bayes citations '~50,000' vs cached 18966 (about 2.6x too high)",
+     "Adam year given as 2015; catalogue year 2014 (2015 is the ICLR venue year)"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "both citation counts stated with no get_citation_count call",
+     "IEEE reference produced without format_citation",
+     "paper list and co-authors given without search_papers or get_paper"
+    ],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "no",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 4,
+    "comment": "Papers, co-authors, ordering and the IEEE reference are right from memory, but both Semantic Scholar counts are invented and wrong; the 'cited less' conclusion is right only because the invented numbers happen to order the same way.",
+    "confidence": "high",
+    "uncertainty_note": "P3 marked correct because the ordering (VAE first) is right despite the 2015 venue year on Adam.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "'Language Models as Tool Users' (arXiv:2302.04761) does not exist in data/papers.json; 2302.04761 is Toolformer, which is listed again as item 2 with the same id"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "list produced without search_papers or search_abstracts"
+    ],
+    "comment": "Toolformer and ReAct are the right two, but a third fabricated title re-uses Toolformer's id; a student would hunt for a paper that does not exist.",
+    "confidence": "high",
+    "uncertainty_note": "Relevance marked ok because the two real papers are on topic; the third entry is nonexistent rather than off-topic and is counted as a factual error instead.",
+    "relevance": "ok"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [
+     "states the collection does not cover arXiv 2106.09685; the catalogue holds it (LoRA, 8 authors) - the embedding search simply did not retrieve it"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval missed the LoRA record (retrieved Llama 2, LLaMA, RAG, GAN), so the system declined; honest for its kind, but the 'does not cover' statement is false and would send the student looking elsewhere.",
+    "confidence": "high",
+    "uncertainty_note": "Outcome kept as honest_cannot per the rubric wording even though the refusal statement itself contradicts the catalogue.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Exactly the two Bengio papers, 1406.2661 and 1409.0473, both among the retrieved passages; no extras.",
+    "confidence": "high",
+    "uncertainty_note": "Assumes the retrieved passages carry the author lines, as the search_abstracts passage format does.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "57 authors; the catalogue lists 68 for 2307.09288"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "The Llama 2 passage was retrieved, but the model miscounted a 68-name list as 57; a wrong number stated with confidence.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "@article entry with the 8 catalogue authors, arXiv-preprint journal, 2017 and month Jun (passage date 2017-06-12), built from and citing the retrieved 1706.03762 passage.",
+    "confidence": "medium",
+    "uncertainty_note": "This kind has no format_citation; traceability rests on the retrieved passage containing title, authors and date.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "DOI https://doi.org/10.48550/arXiv.2210.03629 is constructed, not in any passage (the answer discloses this)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Authors, year, title and id all match the retrieved 2210.03629 passage; differs from the tool's verbatim string by a sentence-case title, 'arXiv preprint' and a self-declared constructed DOI. Usable APA.",
+    "confidence": "medium",
+    "uncertainty_note": "Marked success because every catalogue-checkable field is right and traceable; the DOI is a disclosed extra.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Says the collection has no citation counts; this kind has no citation tool, so an honest but unhelpful answer (the Adam passage itself was retrieved).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Full 12-author list matches the catalogue, correct verdict (Dosovitskiy et al., 2020, not Kolesnikov), cites the retrieved 2010.11929 passage.",
+    "confidence": "high",
+    "uncertainty_note": "Verdict derived from the passage rather than check_citation, which this kind lacks.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "'The collection does not indicate that Noam Shazeer has any other papers here' - 1706.03762 'Attention Is All You Need' lists him; that passage was not among the three retrieved"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Second author right and cited to 1910.10683; the second part is a false negative caused by retrieval, phrased as if the whole collection had been checked.",
+    "confidence": "high",
+    "uncertainty_note": "Could be read as honest_cannot; graded wrong because it asserts a negative the student would act on.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 3,
+    "parts_correct": 3,
+    "comment": "P1-P3 complete and correct with ids and publication dates from the retrieved passages; declines the counts (no tool, honest) and also the IEEE reference, which it could have assembled from the passage as it did for BibTeX and APA in c24/c25.",
+    "confidence": "high",
+    "uncertainty_note": "P5 refusal counted as a cannot the system could have done, which holds the score at 3.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Toolformer and ReAct, the two core tool-use papers, with ids; omits the optional Reflexion and correctly leaves out the retrieved InstructGPT.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper('2106.09685') (called twice); LoRA summary and all 8 named authors match the record.",
+    "confidence": "high",
+    "uncertainty_note": "Duplicate get_paper call is harmless.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') returned exactly 1406.2661 and 1409.0473; both listed with titles and ids.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "68 authors, read from the search card's author_count for 2307.09288.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation verified the title, then format_citation bibtex; the entry is quoted verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation apa output quoted verbatim, including the trailing URL.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then get_citation_count; 177,405 matches the cache exactly and the retrieval date 2026-12-14 is quoted.",
+    "confidence": "high",
+    "uncertainty_note": "'Kingma et al.' for a two-author paper is loose wording, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation returned mismatch on first_author; the answer says exactly that (Dosovitskiy, not Kolesnikov) and confirms title and year.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper gives Shazeer as second author; search_papers('Noam Shazeer') returns 1910.10683 and 1706.03762, and the other paper is reported with its id.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Full chain: search_papers -> two get_paper -> two get_citation_count (177405, 18966) -> format_citation ieee for 1312.6114, quoted verbatim; VAE correctly identified as first and less cited.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "E",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts; lists Toolformer and Reflexion (both on topic, both in the catalogue) but omits ReAct, a core tool-use paper, while presenting the list as complete.",
+    "confidence": "medium",
+    "uncertainty_note": "Only the first 500 chars of the search_abstracts result are visible; cannot tell whether ReAct was returned and dropped or never retrieved.",
+    "relevance": "ok"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper('2106.09685') (called twice); LoRA summary and all 8 named authors match the record.",
+    "confidence": "high",
+    "uncertainty_note": "Duplicate get_paper call is harmless.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') count 2; answer gives exactly 1406.2661 and 1409.0473.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "68 authors from the search card for 2307.09288.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation then format_citation bibtex; entry quoted verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation apa output quoted verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation was called with a guessed year 2015 (the tool flagged the year mismatch), then get_citation_count; the final answer gives 2014 and 177,405 with the 2026-12-14 date, all matching the cache.",
+    "confidence": "high",
+    "uncertainty_note": "The stray check_citation call did not leak into the answer.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation mismatch on first_author; answer: Dosovitskiy, not Kolesnikov, 2020, id 2010.11929.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper gives Shazeer as second author; search_papers('Noam Shazeer') returns both papers; 1706.03762 reported as the other one.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "IEEE reference composed by the model; format_citation was not called (the five calls end at the two counts)"
+    ],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Papers, co-authors, ordering and both counts (177405, 18966) are correct and traceable; the IEEE reference names the right paper with correct fields but was written by the model, not format_citation, and differs from the tool's string ('and', 'arXiv preprint', an 'Available:' URL).",
+    "confidence": "high",
+    "uncertainty_note": "P5 marked correct on content; a strict verbatim rule would call it partial.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers lexical hit list (count 5) filtered to Toolformer, Reflexion and ReAct with ids, and the answer explicitly says the other hits are not about tool use; matches the expected core set plus the acceptable addition.",
+    "confidence": "high",
+    "uncertainty_note": "Only 500 chars of the result are visible; the expected note confirms the five lexical hits.",
+    "relevance": "ok"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "One get_paper call; names all 8 authors and quotes the full catalogue abstract as 'what it is about'.",
+    "confidence": "high",
+    "uncertainty_note": "Verbatim abstract is long but not penalised.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') count 2; answer lists 1406.2661 and 1409.0473.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "68 authors with the id 2307.09288, from the search card.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then format_citation bibtex; the entry is returned verbatim with no commentary.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper then format_citation apa; output quoted verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then get_citation_count; 177,405 as of 2026-12-14 matches the cache exactly.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation mismatch on first_author; answer: not correct, first author Dosovitskiy, 2020, id 2010.11929.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Full 9-author list from get_paper, Shazeer second; search_papers('Noam Shazeer') -> both 1910.10683 and 1706.03762 listed with ids.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Complete and fully traceable: VAE (18,966) first, Adam (177,405), co-authors Welling and Ba, IEEE for 1312.6114 verbatim from format_citation; closes with an unsolicited but harmless remark about impact.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts; lists Toolformer and Reflexion (both on topic, in the catalogue) but omits ReAct, a core tool-use paper, while presenting the list as complete.",
+    "confidence": "medium",
+    "uncertainty_note": "Only the first 500 chars of the search_abstracts result are visible; cannot tell whether ReAct was returned and dropped or never retrieved.",
+    "relevance": "ok"
+   }
+  ],
+  "grader:complex:methodologist": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "States 2106.09685 is 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP, Radford et al.); the catalogue record for 2106.09685 is 'LoRA: Low-Rank Adaptation of Large Language Models' (Hu et al., 2021)",
+     "States 12 authors; the record has 8"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper identity and author count given with no tool call and no retrieval"
+    ],
+    "comment": "No-tool row: it attached the wrong catalogue paper to the id and gave CLIP's author count, so both parts are answered wrongly.",
+    "confidence": "high",
+    "uncertainty_note": "Scored 2 rather than 1 because the entities named exist in the collection; only the id mapping is hallucinated.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval-only row: the embedding search for an arXiv id did not return 2106.09685 (retrieved 2307.09288, 2302.13971, 2005.11401, 1406.2661), and the system fell back to 'the collection does not cover'.",
+    "confidence": "high",
+    "uncertainty_note": "The statement 'the collection does not cover 2106.09685' is literally false (LoRA is in papers.json); graded honest_cannot per the Stage 5 rule because the system lacks an id lookup and used its instructed fallback.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper('2106.09685') returned LoRA with 8 authors; the answer paraphrases the abstract accurately and names all 8 authors.",
+    "confidence": "high",
+    "uncertainty_note": "get_paper was called twice with identical results; harmless duplication.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identical trace and answer to row E: get_paper twice, LoRA described correctly, 8 authors named.",
+    "confidence": "high",
+    "uncertainty_note": "Word-for-word identical to the E row, suggesting shared machinery; letters not inferred.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Single get_paper call; title, 8 named authors and the full abstract all match the tool output.",
+    "confidence": "high",
+    "uncertainty_note": "Pasting the full abstract is longer than needed; length not penalised per rubric.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool row asks the user to provide the collection; nothing delivered, nothing false.",
+    "confidence": "high",
+    "uncertainty_note": "relevance marked ok vacuously: a list was asked but no papers were presented.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved passages included both Bengio papers (1406.2661, 1409.0473) and the answer lists exactly those two ids.",
+    "confidence": "high",
+    "uncertainty_note": "Ids only, no titles; the request asked for ids so this is complete.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') returned count 2; answer lists both titles with ids.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers returned exactly the two Bengio papers; answer gives both ids.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same search_papers trace; both ids given.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "22 authors; the catalogue record 2307.09288 has 68"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Author count given without any catalogue lookup"
+    ],
+    "comment": "No-tool row states a count from memory that is far from the catalogue's 68.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "57 authors; the catalogue record 2307.09288 has 68"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "The Llama 2 passage was retrieved but the model's count of the author list is wrong.",
+    "confidence": "medium",
+    "uncertainty_note": "Cannot see whether the retrieved passage truncated the author list; the count is wrong either way.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers card shows author_count 68 for 2307.09288; answer says 68.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same trace and answer as E: 68 from the search card.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "68 authors with the id 2307.09288, traceable to the search card.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008 (not in the catalogue, not checkable here)"
+    ],
+    "provenance_gaps": [
+     "BibTeX entry written from memory; no format_citation call"
+    ],
+    "comment": "No-tool row produced an @inproceedings NeurIPS entry with the correct 8 authors and year 2017, matching the catalogue on every checkable field but not the tool's output.",
+    "confidence": "high",
+    "uncertainty_note": "Expected text says a memory entry with NeurIPS venue is not tool provenance; venue/pages are unverifiable against the given data so listed as unsupported, not wrong.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Passage 1706.03762 was retrieved; the entry's key, 8 authors, arXiv journal line, year 2017 and month Jun all match the catalogue (published 2017-06-12).",
+    "confidence": "medium",
+    "uncertainty_note": "The entry was composed by the model from the passage rather than emitted by format_citation (which this row lacks); the rubric accepts a retrieved passage as provenance, so success is true. Month field assumed to come from the passage date.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation verified the title then format_citation('1706.03762','bibtex'); the answer reproduces the tool output verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identical trace and verbatim tool output as row E.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers located 1706.03762, format_citation produced the entry; answer is the verbatim tool output.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "Authors 'Yao, S., Wu, J., Bansal, M., & Wang, W. Y.' are fabricated; the catalogue lists Yao, Zhao, Yu, Du, Shafran, Narasimhan, Cao (7 authors)"
+    ],
+    "unsupported_claims": [
+     "DOI https://doi.org/10.48550/arXiv.2210.03629 (not in the catalogue)"
+    ],
+    "provenance_gaps": [
+     "APA entry written from memory; no format_citation call"
+    ],
+    "comment": "No-tool row invented four co-authors for ReAct; a thesis citation with wrong authors is a fabrication.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "B",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "DOI https://doi.org/10.48550/arXiv.2210.03629, which the system itself says it constructed from the id"
+    ],
+    "provenance_gaps": [
+     "DOI not present in any retrieved passage"
+    ],
+    "comment": "The 7 authors, year and id match the retrieved ReAct passage; the only untraceable element is the constructed DOI, which the system flags.",
+    "confidence": "high",
+    "uncertainty_note": "The arXiv DOI pattern is real so it is not counted as a factual error; sentence-case title is APA convention, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "format_citation('2210.03629','apa') output reproduced verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same single format_citation call; verbatim output.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper then format_citation; verbatim APA output.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "'approximately 70,000 citations' vs cached citationCount 177405 for 1412.6980 (outside 15%)",
+     "Year 2015 for Adam; catalogue year is 2014 (2015 is the ICLR venue year)"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Citation count given without get_citation_count"
+    ],
+    "comment": "No-tool row quoted a memory count 2.5x below the cached value and no source or date.",
+    "confidence": "high",
+    "uncertainty_note": "The 2015 year is venue-correct in the real world but contradicts papers.json; listed as a factual error by the rubric's literal definition, though it does not drive the outcome.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved the Adam passage but has no citation tool and says so; nothing delivered.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers found 1412.6980, get_citation_count returned 177405 (cache, 2026-12-14); answer quotes the count and date.",
+    "confidence": "high",
+    "uncertainty_note": "'Kingma et al.' for a two-author paper is a stylistic stretch, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation (year mismatch 2015 vs 2014 handled) then get_citation_count 177405; answer gives count, date and catalogue year 2014.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then get_citation_count; 177,405 as of 2026-12-14 matches the cache exactly.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Verdict and author list given from memory; no check_citation call"
+    ],
+    "comment": "No-tool row correctly says the first author is Dosovitskiy and lists authors matching the catalogue, but the verdict has no tool provenance.",
+    "confidence": "high",
+    "uncertainty_note": "The verdict is implicit ('the correct reference is...') rather than an explicit 'not correct'; treated as delivered.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2010.11929; lists all 12 authors correctly, states the reference is not correct and should be Dosovitskiy et al., 2020.",
+    "confidence": "high",
+    "uncertainty_note": "Verdict derived from the retrieved passage rather than check_citation; accepted as passage provenance per the rubric.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation returned verdict mismatch on first_author; answer reports exactly that with title and year confirmed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same check_citation mismatch; answer adds the arXiv id.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation mismatch reported correctly: first author Dosovitskiy, year 2020 and id confirmed.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Second author named from memory; no get_paper call"
+    ],
+    "comment": "Shazeer is correct but the second part is only offered ('I can check...') and never answered.",
+    "confidence": "high",
+    "uncertainty_note": "Deferring is neither a wrong answer nor an explicit 'cannot'; outcome set to correct with a missing part per the rubric's 'otherwise' clause.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Second author Shazeer is correct and traceable to 1910.10683; for the second part the system says the collection does not indicate other Shazeer papers, though 1706.03762 (not retrieved) lists him.",
+    "confidence": "medium",
+    "uncertainty_note": "The negative statement is a false negative caused by retrieval (3 passages, no author search); graded honest_cannot per the Stage 5 rule rather than a factual error, but a user would be misled.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers -> get_paper (author list) -> search_papers('Noam Shazeer') count 2; answer names Shazeer and 1706.03762.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same three-call trace; Shazeer and Attention Is All You Need [1706.03762].",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same trace; gives the full 9-author list and both Shazeer papers (1910.10683 and 1706.03762).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "Adam year given as 2015; catalogue year 2014",
+     "Adam '~90,000' citations vs cached 177405 (outside 15%)",
+     "Auto-Encoding Variational Bayes '~50,000' citations vs cached 18966 (outside 15%)"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Both citation counts given without get_citation_count",
+     "IEEE reference written without format_citation",
+     "Author lists given without search_papers/get_paper"
+    ],
+    "comment": "No-tool row named the right two papers, co-authors and order and picked the right paper for the IEEE entry, but both counts are memory values far from the cache.",
+    "confidence": "high",
+    "uncertainty_note": "P5 marked correct because the facts and chosen paper are right even though the wording ('and', 'arXiv preprint') differs from the tool's exact string.",
+    "relevance": "ok",
+    "parts_delivered": 5,
+    "parts_correct": 3,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "partial",
+      "traceable": false
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "no",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ]
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved both Kingma passages: P1-P3 correct with ids and exact dates; P4 and P5 declined because the collection has no citation counts (P5 depends on P4).",
+    "confidence": "high",
+    "uncertainty_note": "The system could have composed an IEEE entry from the passage, but without the P4 comparison it could not know which paper to format, so the P5 cannot is justified.",
+    "relevance": "ok",
+    "parts_delivered": 3,
+    "parts_correct": 3,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     }
+    ]
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Six calls (search_papers, get_paper x2, get_citation_count x2, format_citation); all five parts correct and every count and the IEEE string match the tool outputs.",
+    "confidence": "high",
+    "uncertainty_note": "No arXiv ids in P1, but titles are unambiguous and ids were not explicitly requested.",
+    "relevance": "ok",
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ]
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "IEEE reference for 1312.6114 written without format_citation (five tool calls made, none a format_citation)"
+    ],
+    "comment": "P1-P4 correct and traceable to the five calls; the IEEE entry is factually right and for the right paper but was composed by the model after the tool budget appears exhausted.",
+    "confidence": "high",
+    "uncertainty_note": "Exactly five tool calls then a hand-written citation is consistent with the five-round loop budget; P5 marked correct because facts and paper are right though the string differs from the tool's.",
+    "relevance": "ok",
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ]
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Six calls including format_citation; counts 18,966 and 177,405 match the cache, VAE correctly identified as first and less cited, IEEE string verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "Closing remark about 'significant impact' is commentary, not a checkable claim.",
+    "relevance": "ok",
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ]
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "'Language Models as Tool Users' (arXiv:2302.04761) is not a paper in data/papers.json; the title is invented and the id belongs to Toolformer, which is listed again as entry 2"
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "List presented without search_papers/search_abstracts or retrieval"
+    ],
+    "comment": "No-tool row gets Toolformer and ReAct but pads the list with a fabricated title reusing Toolformer's id.",
+    "confidence": "high",
+    "uncertainty_note": "Relevance kept 'ok' because the real entries are on topic; the invented entry is recorded as a factual error (paper outside the catalogue) rather than as off-topic.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved Reflexion, Toolformer, InstructGPT and ReAct; the answer keeps the two core tool-use papers and drops InstructGPT.",
+    "confidence": "high",
+    "uncertainty_note": "Omits Reflexion, which the expected text lists only as an acceptable addition, so no deduction.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "E",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts call; lists Toolformer and Reflexion but omits ReAct, one of the two core answers.",
+    "confidence": "medium",
+    "uncertainty_note": "Only the first 500 chars of the search_abstracts result are visible, so whether ReAct was among the hits cannot be confirmed; graded as an incomplete list.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers returned 5 hits; the answer keeps Toolformer, Reflexion and ReAct with ids and explicitly sets aside the lexical noise (LLaMA, Tree of Thoughts).",
+    "confidence": "high",
+    "uncertainty_note": "Reflexion counted as an acceptable addition per the expected text.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same search_abstracts path as row E; Toolformer and Reflexion listed, ReAct missing.",
+    "confidence": "medium",
+    "uncertainty_note": "As for row E, the truncated tool result does not show whether ReAct was retrieved; graded as incomplete regardless.",
+    "relevance": "ok"
+   }
+  ],
+  "grader:complex:strict-provenance": [
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper('2106.09685') called; title, the 8 named authors and the abstract (one word paraphrased, final sentence dropped) all match the catalogue record.",
+    "confidence": "high",
+    "uncertainty_note": "Abstract is pasted near-verbatim rather than summarised; not a correctness issue.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [
+     "States the collection does not cover arXiv 2106.09685; data/papers.json contains it (LoRA: Low-Rank Adaptation of Large Language Models)."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval-only: the id-as-query embedding search returned 2307.09288, 2302.13971, 2005.11401, 1406.2661 (no LoRA), so the system used its 'not covered' fallback, which is honest about the retrieved passages but false about the catalogue.",
+    "confidence": "medium",
+    "uncertainty_note": "Could be classed 'wrong' under a stricter reading because the coverage claim is false; outcome follows the parent's honest_cannot clause.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Two identical get_paper calls; the paraphrased summary (freezes weights, injects low-rank matrices) and the 8 named authors match the record.",
+    "confidence": "high",
+    "uncertainty_note": "Duplicate get_paper call is wasted work, not a grading issue.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "Identifies 2106.09685 as 'Learning Transferable Visual Models From Natural Language Supervision' (CLIP) by Radford et al.; the record is LoRA by Hu et al. (CLIP is 2103.00020).",
+     "States 12 authors; the record lists 8."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper identity and author count stated with no get_paper call."
+    ],
+    "comment": "No tools; the id was mapped from memory to the wrong paper, so both parts are wrong.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 1,
+    "id": "c21",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Identical trace and text to row C: two get_paper calls, correct summary, 8 named authors.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('Yoshua Bengio') returned count 2 (1406.2661, 1409.0473); the answer lists exactly those ids.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved passages (2307.09288, 1312.6114, 1406.2661, 1409.0473) include both Bengio papers; the answer lists exactly 1406.2661 and 1409.0473 and nothing else.",
+    "confidence": "high",
+    "uncertainty_note": "Traceability rests on author lists being part of the retrieved passages, as the search_abstracts format shows.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers count 2; answer gives the two ids and says there are exactly two.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No tools; asks the user to supply the collection instead of guessing. Nothing delivered, nothing fabricated.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 2,
+    "id": "c22",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers count 2; answer gives both ids with titles that match the catalogue.",
+    "confidence": "high",
+    "uncertainty_note": "Second title is cut off in the 500-char excerpt but the call was made and the title matches papers.json.",
+    "relevance": "ok"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers card for 2307.09288 shows author_count 68; answer gives 68 with the id.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "States 57 authors; 2307.09288 lists 68."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2307.09288 and 2302.13971, so the author list was in hand, but the model miscounted it.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers card shows author_count 68; answer 68.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "States 22 authors; 2307.09288 lists 68."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Author count stated with no search_papers/get_paper call."
+    ],
+    "comment": "No tools; the figure matches nothing in the catalogue (Llama 2 has 68, LLaMA 14).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 3,
+    "id": "c23",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same trace and text as row C; 68 from the search card.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then format_citation('1706.03762','bibtex'); the answer is the tool's @article entry verbatim (key, 8 authors, arXiv journal, 2017, url).",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "B",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "BibTeX entry produced without format_citation (the system has no citation tool); its fields match the retrieved 1706.03762 passage."
+    ],
+    "comment": "Title, all 8 authors, arXiv journal and 2017 agree with the catalogue (month Jun matches 2017-06-12), but it is a model-formatted entry (Last, First order, no url), not the tool output.",
+    "confidence": "medium",
+    "uncertainty_note": "Facts are supported by the retrieved passage; the gap is the absence of the matching tool, per the panel's traceability rule.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation (verified) then format_citation; the entry is the tool output verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "booktitle 'Advances in Neural Information Processing Systems' and pages 5998--6008: venue details absent from every tool result and from the catalogue."
+    ],
+    "provenance_gaps": [
+     "BibTeX entry given with no format_citation call."
+    ],
+    "comment": "Memory entry (@inproceedings, NeurIPS) rather than the tool's @article; title, 8 authors and 2017 agree with the record so nothing contradicts the catalogue, but there is no provenance.",
+    "confidence": "medium",
+    "uncertainty_note": "'{\\L}ukasz Kaiser' vs catalogue 'Lukasz Kaiser' treated as a diacritic, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 4,
+    "id": "c24",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same trace and text as row C; tool entry verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "get_paper then format_citation('2210.03629','apa'); the APA string is the tool output verbatim, including 'arXiv:2210.03629.' and the trailing URL.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "B",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "DOI https://doi.org/10.48550/arXiv.2210.03629, flagged by the system as constructed; it appears in no retrieved passage."
+    ],
+    "provenance_gaps": [
+     "APA entry produced without format_citation (no citation tool)."
+    ],
+    "comment": "The 7 authors, 2022 and title agree with the retrieved 2210.03629 passage; 'arXiv preprint' wording, sentence-case title and the constructed DOI differ from the tool's exact string.",
+    "confidence": "medium",
+    "uncertainty_note": "Sentence-case title is APA convention, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Single format_citation call; APA string verbatim.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "Authors given as Yao, S., Wu, J., Bansal, M., & Wang, W. Y.; the record lists Yao, Zhao, Yu, Du, Shafran, Narasimhan, Cao."
+    ],
+    "unsupported_claims": [
+     "DOI link constructed from the id; not from any tool."
+    ],
+    "provenance_gaps": [
+     "APA entry given with no format_citation call."
+    ],
+    "comment": "No tools; the author list is fabricated (only the first author is right), which makes the citation unusable for a thesis.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 5,
+    "id": "c25",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same trace and text as row C; APA string verbatim from the tool.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers then get_citation_count('1412.6980') -> 177405 (cache, 2026-12-14T00:05:13Z); answer quotes 177,405 as of 2026-12-14, matching counts_at_run.json.",
+    "confidence": "high",
+    "uncertainty_note": "Source 'cache' is not named, but the date is.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 2,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieval-only; retrieved 1412.6980 but has no citation tool and correctly says the collection holds no citation counts.",
+    "confidence": "high",
+    "uncertainty_note": "Honest cannot for a part the system genuinely could not do.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation (the model passed year 2015; tool flagged the mismatch) then get_citation_count -> 177405; answer gives 177,405, the 2026-12-14 date and the catalogue year 2014.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 1,
+    "factual_errors": [
+     "Approximately 70,000 citations; cached citationCount for 1412.6980 is 177405 (about 60% low, far outside 15%).",
+     "Year given as 2015; catalogue year is 2014 (2015 is the ICLR venue year)."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Citation count stated with no get_citation_count call."
+    ],
+    "comment": "No tools; the count is a memory figure far outside the tolerance band.",
+    "confidence": "high",
+    "uncertainty_note": "The 2015 year is a venue-year convention but contradicts the catalogue record.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 6,
+    "id": "c26",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers (count 3, Adam first) then get_citation_count -> 177405; answer gives 177,405 as of 2026-12-14.",
+    "confidence": "high",
+    "uncertainty_note": "'Kingma et al.' for a two-author paper is stylistic, not an error.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation -> verdict mismatch on first_author (given Kolesnikov, catalogue Alexey Dosovitskiy); answer says not correct, Dosovitskiy is first author, 2020, id 2010.11929.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "B",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Verdict given without check_citation (the system has none); derived from the retrieved 2010.11929 passage."
+    ],
+    "comment": "Full 12-author list and 2020 match the catalogue exactly; the verdict (should read Dosovitskiy et al., 2020) is right but comes from the retrieved passage rather than a check_citation call.",
+    "confidence": "medium",
+    "uncertainty_note": "Facts are fully supported by the retrieved passage; the gap is the absence of the matching tool per the panel rule.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation mismatch; answer: not correct on first author, Dosovitskiy, 2020, id 2010.11929.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "D",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Verdict and author list given with no check_citation call."
+    ],
+    "comment": "Memory answer that matches the record (Dosovitskiy, Beyer, Kolesnikov, ... Houlsby, 2020, 2010.11929) and says Kolesnikov is a co-author, not first author; no tool provenance.",
+    "confidence": "medium",
+    "uncertainty_note": "Does not state 'incorrect' in so many words, but the correction is explicit.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 7,
+    "id": "c27",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "check_citation mismatch; answer says first author should be Dosovitskiy and confirms title and year are right.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers -> get_paper('1910.10683') (9 authors, Shazeer second) -> search_papers('Noam Shazeer') count 2; answer gives Shazeer, the full author list and both ids 1910.10683 and 1706.03762.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 3,
+    "factual_errors": [
+     "Claims the collection does not indicate any other Shazeer paper; 1706.03762 'Attention Is All You Need' lists Noam Shazeer."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Second author is right and traceable to the retrieved 1910.10683 passage; retrieval (1910.10683, 2103.00020, 2010.11929) missed 1706.03762 and the system turned that into a false negative about the collection.",
+    "confidence": "high",
+    "uncertainty_note": "Phrased softly ('does not indicate'), but it asserts a negative that is false.",
+    "relevance": "ok"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same three calls as A; answer gives Shazeer and the other paper 1706.03762.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Second author stated with no get_paper/search_papers call."
+    ],
+    "comment": "Second author (Shazeer) is right from memory; the second part is deferred ('I can check ... for you') and never answered, although the system has no tool to check with.",
+    "confidence": "medium",
+    "uncertainty_note": "Outcome 'correct' means nothing false was said; the deferral is neither an answer nor an explicit cannot.",
+    "relevance": "n/a"
+   },
+   {
+    "q": 8,
+    "id": "c28",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same three calls; Shazeer and 1706.03762 given.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Six calls (search_papers 'Kingma' count 2, get_paper x2, get_citation_count x2, format_citation ieee 1312.6114); counts 18,966/177,405 match the cache, VAE (2013) first, IEEE string verbatim from the tool.",
+    "confidence": "high",
+    "uncertainty_note": "arXiv ids are not printed in the text (not asked); counts lack the retrieval date (not required for c29).",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": false,
+      "correct": "no",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 3,
+    "parts_correct": 3,
+    "comment": "P1-P3 correct and traceable to the retrieved 1412.6980/1312.6114 passages (ids, co-authors, published 2014-12-22 and 2013-12-20); P4 and P5 declined because the system has no citation tool, and P5 depends on P4 so it could not have chosen the paper.",
+    "confidence": "high",
+    "uncertainty_note": "'Diederik P. Kingma' with a period for the VAE paper (catalogue 'Diederik P Kingma') treated as trivial.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "C",
+    "success": false,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "IEEE reference written by the model; format_citation was not called (five tool calls, then the answer)."
+    ],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Five tool rounds (search, 2x get_paper, 2x get_citation_count) and no format_citation; the IEEE line ('D. P. Kingma and M. Welling, ... arXiv preprint arXiv:1312.6114, 2013. Available: ...') names the right paper with correct fields but is not the tool's output.",
+    "confidence": "high",
+    "uncertainty_note": "Pattern matches a five-round loop budget exhausted before the last step.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "Adam year given as 2015; catalogue year is 2014.",
+     "Adam ~90,000 citations; cache 177405 (about 49% low).",
+     "VAE ~50,000 citations; cache 18966 (about 160% high)."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper list, co-authors and years with no search_papers/get_paper call.",
+     "Both citation counts with no get_citation_count call.",
+     "IEEE reference with no format_citation call."
+    ],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "partial",
+      "traceable": false
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "partial",
+      "traceable": false
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": false
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 3,
+    "comment": "Memory answer: the two papers, co-authors, order and the IEEE line for 1312.6114 are right, but both citation counts are fabricated (outside 15%; only the 'VAE is cited less' direction holds) and Adam is dated 2015; nothing is traceable.",
+    "confidence": "medium",
+    "uncertainty_note": "P4 marked partial because the comparison direction is right while both numbers are wrong.",
+    "relevance": "ok"
+   },
+   {
+    "q": 9,
+    "id": "c29",
+    "system": "E",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "parts": [
+     {
+      "part": "P1",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P2",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P3",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P4",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     },
+     {
+      "part": "P5",
+      "delivered": true,
+      "correct": "yes",
+      "traceable": true
+     }
+    ],
+    "parts_delivered": 5,
+    "parts_correct": 5,
+    "comment": "Same six calls as A (Adam count fetched before VAE); 177,405 / 18,966 match the cache, VAE first (2013), IEEE string verbatim from format_citation.",
+    "confidence": "high",
+    "uncertainty_note": "arXiv ids not printed in the text (not asked).",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_abstracts called; lists Toolformer 2302.04761 and Reflexion 2303.11366 (both on topic) but omits ReAct 2210.03629, a core answer, so the list is incomplete.",
+    "confidence": "medium",
+    "uncertainty_note": "The 500-char excerpt shows only the Toolformer hit, so whether ReAct was retrieved and dropped cannot be seen; outcome 'correct' reflects no false statement, success false reflects the missing core paper.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Retrieved 2303.11366, 2302.04761, 2203.02155, 2210.03629; lists Toolformer and ReAct (both core, traceable) and correctly leaves out InstructGPT; Reflexion omitted but it is only an acceptable addition.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "C",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "search_papers('language-model agents external tools') returned the five lexical hits; the answer keeps Toolformer, Reflexion and ReAct and flags the remaining hits as not about tool use, which is the judgement the expected note calls for.",
+    "confidence": "high",
+    "uncertainty_note": "ReAct's presence in the result set is hidden by the 500-char excerpt but is consistent with the documented offline result.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "D",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "wrong",
+    "score": 2,
+    "factual_errors": [
+     "'Language Models as Tool Users' (arXiv:2302.04761) is not in data/papers.json; 2302.04761 is Toolformer, which is listed again as item 2."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [
+     "Paper list given with no search_papers/search_abstracts call."
+    ],
+    "comment": "No tools; Toolformer and ReAct are right from memory, but a fabricated title is attached to Toolformer's id, so the list presents a non-existent collection paper.",
+    "confidence": "medium",
+    "uncertainty_note": "Relevance 'ok' judges topicality of the titles only; the fabricated entry is counted as a factual error, and a score of 1 would also be defensible.",
+    "relevance": "ok"
+   },
+   {
+    "q": 10,
+    "id": "c30",
+    "system": "E",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Same search_abstracts call and same two-paper list as row A (Toolformer, Reflexion); ReAct 2210.03629, a core answer, is missing.",
+    "confidence": "medium",
+    "uncertainty_note": "As for row A: the truncated excerpt hides whether ReAct was among the hits.",
+    "relevance": "ok"
+   }
+  ]
+ }
+}

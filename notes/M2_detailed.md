@@ -852,8 +852,7 @@ re-decided does not.
 analyse–generate–review workflow (Stage 2), a ReAct loop with tools (Stage 5), retrieval with a
 grounded answer (Stage 8) and plan-then-execute (Stage 9). Each stage's experiment showed where its
 architecture pays and where it costs: the workflow lost to one call on short facts (3.4 vs 3.9 at 27×
-the input tokens); the loop solved multi-step requests the one-round agent could not (5/10 vs 0/10)
-at 3.6× the tokens; retrieval grounded every explanation (14/14) where the loop cited 1/14; the planner
+the input tokens); the loop solved multi-step requests the one-round agent could not (5/10 vs 0/10) at 3.7× the tokens; retrieval grounded every explanation (14/14) where the loop cited 2/14; the planner
 cost 2.5× the loop's tokens and did not beat it (3/8 vs 6/8). Until now the choice was made by the
 Stage 3 intent router, which asks what the request is *about*; the question that decides cost and
 success is how much the request *needs*: no paper fact (a greeting), an explanation an abstract can
@@ -869,9 +868,12 @@ failed call falls back to complex), `route_by_complexity`, and three architectur
 one `State`: `build_direct_graph` (one model call: the Stage 3 "other" answer node), `build_rag_graph`
 (Stage 8 `retrieve → grounded_answer`), `build_agent_graph` (the Stage 5 loop with the six tools).
 The direct and RAG graphs are compiled subgraphs added as nodes of the main graph; the loop is run by a
-wrapper node (`make_run_agent`) with its own budget `AGENT_LIMIT = 12` (five tool rounds) that turns
-a budget stop into the budget message plus what the tools had found, so `remember` always runs and a
-thread never keeps an unanswered tool call. The deployed graph is `load_profile → classify_complexity
+wrapper node (`make_run_agent`) with its own budget `AGENT_LIMIT = 12` (five tool rounds; a run that
+overruns has made six model calls and six tool rounds when the limit trips, so a stopped run costs
+one round more than it can use) that turns a budget stop into the budget message plus what the
+tools had found (results that report `{"error": ...}` are left out), so `remember` always runs and
+a thread never keeps an unanswered tool call. Because the loop's error no longer reaches the caller,
+`scripts/inspect_graph.py` and `scripts/run_questions.py` read a budget stop from the message. The deployed graph is `load_profile → classify_complexity
 → {direct_answer | workflow | agent} → remember`; `build_graph(complex_route="planner")` puts the
 Stage 9 planner on the complex route instead of the loop (Stage 9's data keeps it off by default).
 `build_version(name)` builds the experiment's systems without memory nodes: direct, workflow, agent,
@@ -881,16 +883,21 @@ for its tests; the Stage 3 intent router and the `rag=` knob were removed (tests
 `eval/results/test_runs.md`). Subgraph semantics were measured before the design (stubs,
 `tests/test_stage10.py`): a compiled loop added directly as a node runs under the parent's
 `recursion_limit` with its own counter (six rounds under 14, more than the Stage 5 budget) and its
-budget error aborts the run before `remember`; the direct and RAG subgraphs write their messages back
-once; none of them checkpoints.
+budget error aborts the run before `remember`; the direct and RAG subgraphs write their messages
+back once but, as plain nodes, return their whole state as the parent's update, so the additive
+`past_steps` channel doubled on every pass until they were given output schemas (`DirectOutput`,
+`RagOutput`: `messages`, plus `retrieved_docs` for the RAG one); none of them checkpoints.
 
 **Tests.** `tests/test_stage10.py`: the router's fallbacks and its one-call contract (stubbed
 classifier), the hybrid wiring and the versions (each differs from the hybrid by exactly
 `classify_complexity`; no memory node in any version), subgraphs never checkpoint, the agent budget
 (five rounds succeed, the sixth returns the budget message with the tools' findings and no unanswered
 call), the raw-node semantics the wrapper replaces, an offline end-to-end run of the deployed graph
-whose thread survives a budget stop, the direct and RAG subgraphs writing back once, and a live test
-of the router on three requests outside the measurement set. Four older structural tests were
+whose thread survives a budget stop, the direct and RAG subgraphs writing back once and leaving
+`past_steps` untouched, the budget note omitting failed tool results, the two scripts reporting a
+budget stop inside the agent node (and not mistaking a parent-graph stop for it), and a live test
+of the router (`classify_complexity` called directly) on three requests outside the measurement
+set. Four older structural tests were
 rewritten for the new wiring (Stage 5's loop edge on the loop builder; Stage 7's memory wiring around
 the new nodes; Stage 8's concept route through "predictable"; Stage 9's planner route behind
 `complex_route`). Whole suite after the change: see `eval/results/test_runs.md`.
@@ -985,3 +992,341 @@ tokens rather than answers. The ResNet item flipped between runs with the same c
 single-run figures carry noise of one or two items; a three-repeat stability measurement of v3 on
 the tuning set is reported with the results. Raw outputs: `eval/results/stage10/classifier_*.json`,
 `intent_routing_*.json`.
+
+**Amendment to the pre-registration (written after the runs; the change it records was made at
+08:30–08:31 local time on 2026-12-14).** The paragraph above is the text committed in `5dbfc29` at
+08:25, seven seconds before the first run started. While the single systems ran (direct 08:25–08:26,
+workflow to 08:27, agent to 08:29) and the hybrid was running with v3 (to 08:32), a fourth guide, v4,
+was written, measured once on the tuning set and once on the development set, and adopted as the
+deployed guide on those two measurements; its three-repeat stability check finished at 08:37, after
+the v4 hybrid run had started. v4 is committed as `6e0a27a` (`app/` otherwise identical to
+`5dbfc29`). The planner ran at 08:32–08:34 and the hybrid was re-run with v4 at 08:35–08:37, after
+the planner, which departs from the design's fixed run order. The v3 hybrid run is kept as
+`hybrid_v3guide.jsonl` and graded separately as the replicate (Results).
+
+| guide | change | tuning set (61) | three repeats | misroutes | dev set (18) |
+|---|---|---|---|---|---|
+| v3 (as above) | — | 59/61 | 59, 59, 59; 61/61 items stable | 2 downward | 16/18 |
+| v4 | identification clause narrowed: the student describes the idea and wants that one paper named and explained → predictable; who wrote it, when, its id, or several papers on a topic or period → complex | 59/61 | 60, 59, 59; 60/61 items stable | 1–2 upward ("which paper …?" identifications → complex) | 17/18, 1 upward (BERT identified by description → complex) |
+
+v4 was adopted because v3's two tuning-set misses are downward (a complex request sent to retrieval,
+which cannot look anything up) and v4's are upward (an identification sent to the loop, which costs
+tokens but answers); v4 is also best on the development set and sends nothing downward on either
+set. The repeats show a classifier that is close to deterministic: v3 gave identical predictions on
+all 61 items three times; across v4's four observations (the single run and the three repeats) two
+items changed, the Sentence-BERT identification (missed in the single run, correct in all three
+repeats) and the Mamba identification (predictable in the single run and the first repeat, complex in the other two), and the RAG identification
+("which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia") went to
+complex in every v4 run. The misses are properties of the wording, with noise of about one item per
+run. Raw outputs: `classifier_tuning_v3_x3.json`, `classifier_tuning_v4.json`,
+`classifier_tuning_v4_x3.json`, `classifier_dev_v4.json`, `intent_routing_v4.json`.
+
+### Results
+
+**As run.** Code: `app/` at commit `5dbfc29` for the direct, workflow, agent and planner runs and
+the v3-guide hybrid run; `app/` at `6e0a27a` (`5dbfc29` plus the v4 `COMPLEXITY_GUIDE`, nothing
+else) for the headline hybrid run and the v4 classifier measurements. Run order: direct, workflow,
+agent, hybrid (v3), planner, hybrid (v4), 08:25–08:37 local time on 2026-12-14. Chat model
+`gpt-4.1-mini` at temperature 0, embeddings `text-embedding-3-small`; arXiv and Semantic Scholar
+offline (`ARXIV_LIVE=0`, `S2_LIVE=0`). `counts_at_run.json` is the citation cache as copied at the
+start of the last run (08:35); every entry in it was retrieved before 03:17 that morning and an
+offline run cannot change the cache, so it is the cache every run read (the harness now snapshots
+once per output directory). List prices of 2026-12-14; the cached-input discount is ignored;
+embedding tokens are counted for the workflow's `retrieve` node only (the `search_abstracts` tool also embeds its query, uncounted: 12 short queries in the loop's run and
+one each in the planner's and the replicate's, under $0.00001 in total). One
+run per system: `eval/results/stage10/{direct,workflow,agent,hybrid}.jsonl`, `planner.jsonl` on the
+complex class, and `hybrid_v3guide.jsonl`, the first hybrid run, graded separately as the replicate.
+Grading: three blind panels, one per class, three graders each (`claude-fable-5-1` under Claude
+Code's workflow runtime; lenses strict-provenance, graduate-student, methodologist); systems shown
+as letters drawn per panel (`scripts/prepare_grading.py`, seeds 21–23, sources in the order direct,
+workflow, agent, hybrid, planner, on which the letters also depend); majority vote on success and
+on content-only success, median score; factual errors, unsupported claims and provenance gaps are
+counted per grader and reported as the median grader's count per row (the three graders' lists,
+which word the same item differently, are kept in the grades files but are not counts). The graders
+also saw the request set's `expected` and `notes` fields, including the design remarks on the
+boundary items (s07: "a predictable prediction is a tolerable misroute"; p17, p18: "counted as a
+boundary item"), which is an unblinded channel. Blinding hides the systems' names, not their kinds:
+a grader must know which tools a row could use to judge provenance, so the prompt says how to
+recognise each kind from its trace; the graders' closing statements show they identified the hybrid
+by its mixed traces and, through byte-identical answers (13 of the hybrid's 30 answers are
+identical to the single system's on the same branch at temperature 0), paired it with its branch's
+single system. The letters therefore protect against name bias only. On the 13 identical-text rows
+the hybrid and the single system received identical success votes and scores. The prompt and the
+as-run details are in `eval/grading/stage10_grading_prompt.md`, the script as run in
+`eval/grading/stage10_grading_workflow.js`, the aggregated grades in
+`eval/results/stage10/grades_{simple,predictable,complex}.json` (and `*_v3hybrid.json` for the
+replicate), and every table below is produced by `scripts/stage10_tables.py` into
+`eval/results/stage10/tables.md`, which also holds a per-request table of tokens, latency and cost
+for every cell (T6).
+
+**Per class** (10 requests each; the planner was run on the complex class only; the replicate row is
+the first hybrid run, with the v3 guide, graded separately. FE / UC / PG = factual errors /
+unsupported claims / provenance gaps: the median grader's count per row, summed over the ten rows;
+each grader lists the items in their own words, so the union of the three lists is not a count.
+"Rows with FE" = rows where at least two graders listed a factual error.)
+
+| class | system | verified success | content-only | outcomes correct / honest / wrong | mean score | FE / UC / PG | rows with FE | mean cost $ | mean input tok | mean output tok | median latency s | budget stops |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| simple | direct | 10/10 | 10/10 | 10 / 0 / 0 | 4.90 | 0 / 2 / 0 | 0 | 0.0001 | 53 | 66 | 1.8 | 0 |
+| simple | workflow | 4/10 | 4/10 | 4 / 6 / 0 | 3.70 | 0 / 0 / 0 | 0 | 0.0004 | 725 | 48 | 1.3 | 0 |
+| simple | agent | 10/10 | 10/10 | 10 / 0 / 0 | 4.90 | 0 / 1 / 0 | 0 | 0.0006 | 948 | 148 | 2.1 | 0 |
+| simple | hybrid | 8/10 | 8/10 | 8 / 2 / 0 | 4.50 | 0 / 2 / 0 | 0 | 0.0004 | 838 | 63 | 3.0 | 0 |
+| simple | hybrid (v3 guide, first run; replicate) | 7/10 | 7/10 | 8 / 2 / 0 | 4.40 | 0 / 1 / 0 | 0 | 0.0004 | 820 | 63 | 2.3 | 0 |
+| predictable | direct | 0/10 | 8/10 | 9 / 0 / 1 | 3.10 | 1 / 5 / 10 | 1 | 0.0002 | 60 | 107 | 1.8 | 0 |
+| predictable | workflow | 10/10 | 10/10 | 8 / 2 / 0 | 5.00 | 0 / 0 / 0 | 0 | 0.0005 | 762 | 100 | 1.9 | 0 |
+| predictable | agent | 9/10 | 9/10 | 8 / 2 / 0 | 4.70 | 0 / 0 / 0 | 0 | 0.0024 | 5145 | 212 | 5.6 | 1 |
+| predictable | hybrid | 10/10 | 10/10 | 8 / 2 / 0 | 5.00 | 0 / 0 / 0 | 0 | 0.0009 | 1749 | 122 | 4.0 | 0 |
+| predictable | hybrid (v3 guide, first run; replicate) | 10/10 | 10/10 | 8 / 2 / 0 | 5.00 | 0 / 0 / 0 | 0 | 0.0007 | 1379 | 110 | 3.2 | 0 |
+| complex | direct | 0/10 | 2/10 | 3 / 1 / 6 | 2.10 | 10 / 2 / 11 | 6 | 0.0002 | 68 | 84 | 1.8 | 0 |
+| complex | workflow | 4/10 | 5/10 | 5 / 3 / 2 | 3.60 | 3 / 1 / 1 | 3 | 0.0005 | 820 | 80 | 1.9 | 0 |
+| complex | agent | 9/10 | 9/10 | 10 / 0 / 0 | 4.80 | 0 / 0 / 0 | 0 | 0.0016 | 3459 | 146 | 3.4 | 0 |
+| complex | hybrid | 9/10 | 10/10 | 10 / 0 / 0 | 4.90 | 0 / 0 / 1 | 0 | 0.0018 | 3844 | 158 | 4.4 | 0 |
+| complex | planner | 9/10 | 9/10 | 10 / 0 / 0 | 4.80 | 0 / 0 / 0 | 0 | 0.0039 | 7774 | 525 | 14.9 | 0 |
+| complex | hybrid (v3 guide, first run; replicate) | 9/10 | 9/10 | 9 / 0 / 1 | 4.80 | 0 / 0 / 0 | 0 | 0.0019 | 4084 | 164 | 5.6 | 0 |
+
+The direct system solves the simple class (10/10) and nothing else. On predictable requests its
+explanations are right eight times out of ten (one wrong year for the Bahdanau paper, one missing
+stage of InstructGPT) but cite nothing, so none is verified; on complex requests it is wrong six
+times out of ten, with ten distinct factual errors in the six wrong answers, each flagged by all three
+graders (22 authors for Llama 2 against 68; Adam at
+"approximately 70 000" citations against 177 405; invented co-authors for ReAct; an invented title
+carrying Toolformer's arXiv id). The workflow solves the predictable class (10/10: every answer
+grounded in and cited to a retrieved passage, both out-of-corpus questions declined) and fails six
+of ten simple requests by declining general questions the collection does not cover (APA versus
+BibTeX, what an ablation study is, inches to centimetres, the order of a paper's sections). On the
+complex class it gives four verified successes and one content-only success (c25, an APA entry
+assembled from a retrieved passage without the citation tool), three honest refusals (it has no
+citation tool; one of them, c21, is itself false: "the collection does not cover 2106.09685", which
+is LoRA) and two wrong answers (57 authors read off a 68-name passage; "no other Shazeer paper in
+the collection" when retrieval had missed the Attention paper). The loop solves all three classes
+(10, 9, 9) with no factual error and no provenance gap; its two misses are p19 (six searches on
+diffusion models, then the step budget and a tool dump instead of the "not covered" verdict its own
+results supported) and c30 (the semantic search returned Toolformer and Reflexion but not ReAct,
+and the list was presented as complete). The planner matches the loop on the complex class (9/10,
+the same c30 miss) at 2.4× the cost and 4.3× the median latency, as in Stage 9. The hybrid solves
+the predictable and complex classes (10, 9) and not the simple one (8/10; 8/9 without s07, the
+pre-registered boundary probe, which the hypotheses below report separately): s05 and s07 were
+routed to the RAG branch, which declined them.
+
+**Over the 30 requests.**
+
+| system | verified success | content-only | mean score | total cost $ | mean cost $ | median latency s | budget stops |
+|---|---|---|---|---|---|---|---|
+| direct | 10/30 | 20/30 | 3.37 | 0.0048 | 0.0002 | 1.8 | 0 |
+| workflow | 18/30 | 19/30 | 4.10 | 0.0129 | 0.0004 | 1.4 | 0 |
+| agent | 28/30 | 28/30 | 4.80 | 0.0463 | 0.0015 | 3.9 | 1 |
+| hybrid | 27/30 | 28/30 | 4.80 | 0.0312 | 0.0010 | 3.5 | 0 |
+| hybrid (v3 guide, first run; replicate) | 26/30 | 26/30 | 4.73 | 0.0305 | 0.0010 | 3.6 | 0 |
+| ORACLE: cheapest successful system per request, chosen after grading (optimistic; no classifier) | 30/30 | 30/30 | — | 0.0192 | 0.0006 | — | — |
+| HYBRID WITH PERFECT ROUTING: the hybrid's own rows where it routed as labelled, the label's system + the classifier call where it did not | 29/30 | 30/30 | — | 0.0291 | 0.0010 | — | — |
+
+Perfect-routing row: lost request(s) ['c29']. The other reading of that row (the single systems' runs re-routed by label, plus the classifier call on every request) gives 29/30 at $0.0296, losing ['c30']: the two readings differ only in which loop run the complex class is taken from.
+
+Classifier overhead, measured on the 8 simple requests the hybrid routed to the direct branch (hybrid minus direct input tokens): 627 input tokens per request, about $0.00025, $0.0075 over the 30 (24% of the hybrid's total). The classifier's own output (a two-field structured object) is not separable from the answer-length difference between the two runs (hybrid minus direct output tokens on those rows: -11 to 12), so it is left out; at most about $0.00002 per request.
+
+Planner on the 10 complex requests only: verified 9/10, content-only 9/10, mean score 4.80, mean cost $0.0039 (2.4× the loop), median latency 14.9 s (4.3× the loop).
+
+![Stage 10: cost against requests solved](stage10_cost_vs_success.svg)
+
+Cost per solved request: direct $0.00048, workflow $0.00072, hybrid $0.00116, loop $0.00165. The
+two cheap figures are cheap because the requests those systems solve are the cheap ones. The oracle
+row picks, after grading, the cheapest system that succeeded on each request (the workflow
+14 times, the direct system 10, the loop 6); it is optimistic, since it uses the grades to
+choose, and shows the headroom: 30/30 at 41% of the loop's cost, with no classifier. The
+perfect-routing row is the pre-registered estimate: the hybrid's own rows where it routed as
+labelled, and the label's single system plus the classifier's input tokens where it did not. It
+gives 29/30 at $0.0291, so of the hybrid's three lost requests two (s05, s07) belong to the
+classifier and one (c29) to the branch. Taking the complex class from the loop's own run instead
+gives 29/30 at $0.0296 and loses c30 rather than c29: the two readings differ only in which run of
+the loop they use, which is the run-to-run variance discussed below.
+
+**Per request** (✓ verified success, ◐ content-only success, ✗ neither; "hybrid v3" is the
+replicate; "hybrid vs its label's system" compares the headline hybrid with the single system its
+label names).
+
+| id | label | hybrid route | direct | workflow | agent | hybrid | planner | hybrid v3 | hybrid vs its label's system | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| s01 | simple | simple | ✓ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| s02 | simple | simple | ✓ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| s03 | simple | simple | ✓ | ✓ | ✓ | ✓ | — | ✗ | tie |  |
+| s04 | simple | simple | ✓ | ✗ | ✓ | ✓ | — | ✓ | tie |  |
+| s05 | simple | predictable | ✓ | ✗ | ✓ | ✗ | — | ✗ | loss | misroute → predictable, decided it |
+| s06 | simple | simple | ✓ | ✗ | ✓ | ✓ | — | ✓ | tie |  |
+| s07 | simple | predictable (boundary probe) | ✓ | ✗ | ✓ | ✗ | — | ✗ | loss | misroute → predictable, decided it |
+| s08 | simple | simple | ✓ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| s09 | simple | simple | ✓ | ✗ | ✓ | ✓ | — | ✓ | tie |  |
+| s10 | simple | simple | ✓ | ✗ | ✓ | ✓ | — | ✓ | tie |  |
+| p11 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p12 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p13 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p14 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p15 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p16 | predictable | predictable | ✗ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p17 | predictable | predictable | ✗ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| p18 | predictable | complex | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie | misroute → complex |
+| p19 | predictable | predictable | ◐ | ✓ | ✗ | ✓ | — | ✓ | tie |  |
+| p20 | predictable | predictable | ◐ | ✓ | ✓ | ✓ | — | ✓ | tie |  |
+| c21 | complex | complex | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c22 | complex | complex | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c23 | complex | complex | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c24 | complex | complex | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c25 | complex | complex | ✗ | ◐ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c26 | complex | complex | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c27 | complex | complex | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c28 | complex | complex | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | tie |  |
+| c29 | complex | complex | ✗ | ✗ | ✓ | ◐ | ✓ | ✓ | loss | same branch, different run (variance) |
+| c30 | complex | complex | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | win | same branch, different run (variance) |
+
+**The classifier on the measured set.**
+
+- v4 guide (headline run): 27/30 correct; predictable→complex: 1, simple→predictable: 2; downward misroutes 0
+- v3 guide (first run, replicate): 28/30 correct; simple→predictable: 2; downward misroutes 0
+
+The pre-registered threshold (27/30, no complex → simple) is met. None of the v4 misroutes is
+downward (two simple → predictable, one predictable → complex); the v3 run (the replicate) made only
+the two simple → predictable ones. From the repeats on the tuning set,
+single-run accuracy varies by about one item between runs.
+
+**What each misroute cost.**
+
+| id | label → predicted | hybrid result | the label's system | cost hybrid $ | cost label's system $ | ratio | effect |
+|---|---|---|---|---|---|---|---|
+| s05 | simple → predictable | ✗ (honest_cannot) | ✓ (correct) | 0.00062 | 0.00019 | 3.3× | the misroute lost the request |
+| s07 | simple → predictable | ✗ (honest_cannot) | ✓ (correct) | 0.00067 | 0.00009 | 7.1× | the misroute lost the request |
+| p18 | predictable → complex | ✓ (correct) | ✓ (correct) | 0.00228 | 0.00042 | 5.4× | same outcome, upward (more cost) |
+
+**Grader agreement** (the `_v3hybrid` panels are the replicate's).
+
+- simple: 40/40 cells unanimous on success; mean score spread 0.00
+- simple_v3hybrid: 9/10 cells unanimous on success; mean score spread 0.10
+- predictable: 40/40 cells unanimous on success; mean score spread 0.23
+- predictable_v3hybrid: 9/10 cells unanimous on success; mean score spread 0.10
+- complex: 47/50 cells unanimous on success; mean score spread 0.12
+- complex_v3hybrid: 10/10 cells unanimous on success; mean score spread 0.00
+
+The three split cells are all workflow rows on the complex class: a BibTeX entry (c24), an APA
+entry (c25) and a reference verdict (c27) assembled from a retrieved passage without the citation
+tool. Two graders counted the passage as provenance and one did not (c25 the other way round); the
+majority decides, and the disagreement is about the rubric's provenance rule, not the content.
+
+**Pre-registered hypotheses** (verdicts as computed by `scripts/stage10_tables.py`).
+
+- H1 (hybrid within one request of the best single system on each class): simple: hybrid 8/10 vs best single 10/10, predictable: hybrid 10/10 vs best single 10/10, complex: hybrid 9/10 vs best single 9/10 → fails. Without the pre-registered boundary probe(s) ['s07']: simple: 8/9 vs 9/9, predictable: 10/10 vs 10/10, complex: 9/10 vs 9/10 → holds.
+- H2 (hybrid cheaper than the agent overall; ≤1.5× direct on simple and ≤1.5× workflow on predictable): total hybrid $0.0312 vs agent $0.0463 (yes); simple 3.44× (no); predictable 1.93× (no) → fails
+- H3 (rule: "mostly" = more than half of the system's non-verified complex rows). Workflow: 6 non-verified rows, 3 honest refusals (outcomes over the ten: {'honest_cannot': 3, 'correct': 5, 'wrong': 2}) → fails. Direct: 10 non-verified rows, 2 with an unsupported claim by majority (outcomes: {'wrong': 6, 'honest_cannot': 1, 'correct': 3}) → fails. H3 → fails on both clauses.
+- H4 (classifier ≥ 27/30, no complex → simple): 27/30, complex→simple 0 → holds
+
+- H1 fails on the simple class (8 against 10) and holds on the other two (10 against 10; 9 against
+  9). Both lost requests are the classifier's. One of them, s07, was pre-registered as a boundary
+  probe to be "reported separately", with the remark that a predictable prediction would be "a
+  tolerable misroute"; that judgement was wrong, because the RAG branch declined the question.
+  Without s07 the simple class reads 8/9 against 9/9 and H1 holds; with it, as the table stands, H1
+  fails. Both readings are given: the pre-registration asked for s07 to be reported separately, which the
+  second reading does, but did not say whether H1 counts it.
+- H2: its first clause holds (the hybrid costs 33% less than the loop over the 30); its class
+  thresholds fail, 3.44× the direct system on simple and 1.93× the workflow on predictable against
+  the 1.5× allowed. The thresholds assumed the classifier call would be small next to the branch it
+  precedes. It is not: 627 input tokens, about $0.00025 (its few output tokens cannot be separated from the
+  answer-length noise between two runs), against a direct answer of 53 input tokens ($0.00013 a
+  request) and a workflow run of about 760; 24% of the hybrid's total cost is the classifier.
+- H3 fails on both clauses (the rule, fixed after the runs because the pre-registration left
+  "mostly" undefined: more than half of the system's non-verified rows on the class). The
+  workflow's six non-verified complex rows are three honest refusals, two wrong answers and one
+  content-only success: "mostly honest refusal" is not supported, and one of the honest-sounding
+  refusals was false. The direct system fails the complex class by false facts (six wrong rows, ten
+  distinct factual errors, each flagged by all three graders), not by unsupported claims (two rows
+  by majority): with the catalogue as ground truth a memory answer is checkable, and it was mostly
+  wrong. The prediction named the wrong category.
+- H4 holds (27/30, no complex → simple).
+
+By the pre-registered rule for "solves a class" (at least 9 of 10 majority-voted successes with no
+factual error): the loop solves all three classes; the hybrid solves predictable and complex; the
+workflow solves predictable; the direct system solves simple; the planner solves complex.
+
+**Where the hybrid's cost goes.** Each hybrid row is the classifier call plus one branch. On the
+simple class the classifier ($0.00025) is 58% of the row (the direct answer costs $0.00013); on the
+predictable class 28%; on the complex class 14%. Over the 30 requests it is $0.0075 of
+$0.0312. The call's prompt is the Stage 3 intent guide plus the complexity guide (about 470 tokens; the rest
+of the 627 is the structured-output schema and the request itself),
+and it returns the intent label as well, which Stage 10 keeps only for the record; dropping the
+intent guide, or running the call on a smaller model, would remove most of the overhead. Neither
+was measured here. A fourth, fixed-lookup branch for the single-lookup complex requests would not
+pay either: on the 6 such requests (hops = 1) the loop used 2.0 model calls and 1.2 tool calls on
+average, against the 2 model calls and 1 tool call a fixed path needs.
+
+**Run-to-run variance, from the replicate.** The first hybrid run (v3 guide) was graded after the
+headline panels, by three graders who saw it alone. It scores 26/30 at $0.0305 against the headline
+run's 27/30 at $0.0312: 7, 10, 9 by class against 8, 10, 9. The two runs route one request
+differently (p18: predictable under v3, complex under v4; both answered); of the 29 requests routed
+the same way, 17 answers differ in wording at temperature 0 and three differ in verdict. Two are
+the loop's: on c29 the headline run wrote the IEEE entry itself after five tool calls (content-only)
+where both other runs called `format_citation`; on c30 the headline run used the lexical search
+and found all three papers where the agent run and the replicate used the semantic search and
+missed ReAct. The third, s03, is the graders': the two runs produced the identical text (the
+assistant's generic description of what it can do), which the headline panel passed 3–0 with
+scores of 4 and the replicate's panel failed 1–2 with scores of 4, 3, 3, for omitting the
+tool-backed abilities the `expected` field lists. So the loop on the complex class has now been
+observed three times (as the agent system and as the branch of each hybrid run), each time 9/10
+but not the same nine (c29 ✓/◐/✓, c30 ✗/✓/✗), and the same answer text has received two different
+verdicts once in 30. Differences of one request between systems, and of one request between
+gradings, are within that variance; the hybrid's and the loop's complex results should be read as
+equal, and the hybrid's overall result as 26–27 of 30 against the loop's 28.
+
+### Conclusion: which version gives the best reliability for the cost?
+
+The loop is the most reliable system (28/30; the only one that solves all three classes). The hybrid gives the best reliability for the cost: 27/30 (26/30 in the replicate run) at 67% of the
+loop's cost, $0.00116 per solved request against $0.00165, and its three losses have different owners: two are routing
+mistakes on simple requests (the perfect-routing row shows 29/30 at $0.0291, about the hybrid's own
+cost) and one is the loop's own run-to-run variance. The direct and workflow systems are cheap and solve only their
+own class, and the workflow's refusal policy makes it the wrong default for anything general. The
+oracle (30/30 at 41% of the loop's cost) is the ceiling a better router could approach; it is
+computed from the grades, so it is not a system. The deployed graph stays the hybrid, with the two
+simple → predictable misroutes recorded as the first thing to fix: the guide's rule that
+"questions about research practice, writing, citation-style rules or terminology" are simple did
+not hold for "APA versus BibTeX" and "what is an ablation study", which the classifier read as
+explanations an abstract could ground. For s05 the guide itself allows that reading: its clause
+that "how two ideas differ" is predictable and its tie-break "unsure between simple and predictable
+→ predictable" make the prediction rule-conformant, so that loss is a guide-design error rather
+than a classifier error. The tuning set holds only 3 simple requests of 61, so this boundary was
+the least tested one. Limits of the measurement: ten requests per class, one run per system (two for the hybrid), one
+grading per run, with the replicate showing one request in 30 decided by the graders rather than
+the system; a difference of one request is not a difference. The comparison also measures the
+four systems as built, with their own prompts and budgets, not retrieval or the loop in isolation.
+
+### Reflection (Stage 10)
+
+**Where did the hybrid lose to a single architecture, and why?** To the direct system and to the
+loop on the simple class (8 against 10). Two terminology questions, s05 ("the difference between APA
+style and a BibTeX entry") and s07 ("what is an ablation study"), were classified predictable and
+the RAG branch, instructed to answer only from retrieved passages, declined both. The guide lists
+terminology under simple, but for s05 its own "how two ideas differ" clause and its "unsure →
+predictable" tie-break make the prediction rule-conformant (a guide-design error); s07 is the
+pre-registered boundary probe whose "tolerable misroute" judgement proved wrong (the probe did its
+job). In both cases the abstracts it retrieved (3 for s05, 4 for s07) were unrelated, and for s07
+the one abstract that mentions ablations was not among them. The loss is a routing mistake, in the
+guide more than in the model, combined with a branch whose refusal policy is narrower than the
+cheaper branch's; the predictable branch is not a superset of the simple one, so sending a request
+"up" to it is not safe the way sending it up to the loop is (p18 went up to the loop and was
+answered). The hybrid also lost c29 to the loop, by provenance rather than content: the same loop in
+another run skipped `format_citation` and wrote the IEEE entry itself, which is variance, not
+architecture. It did not lose on the predictable class (10/10, equal to the workflow and one more
+than the loop, which hit its budget on p19) and tied the loop on the complex class (9/10, one win
+and one loss that are two runs of the same branch).
+
+**What does a misroute cost in each direction?** Upward into the loop (p18, predictable → complex,
+measured): 5.4× the workflow's cost ($0.00228 against $0.00042), the same outcome, grounded through
+`get_paper` instead of retrieval. Sideways into the RAG branch (s05, s07, simple → predictable,
+measured): 3–7× the direct cost and the request lost, because that branch refuses what the corpus
+does not cover. Downward (complex → predictable or → simple): none occurred in the headline run,
+and the single-system cells measure what it would cost. A complex request on the direct branch
+gets a confident wrong answer six times in ten (wrong counts, invented authors, an invented title)
+at about a tenth of the loop's cost, the most expensive outcome for the student because it reads as
+an answer; on the workflow branch it gets an honest refusal three times, one of them false, and a
+wrong answer twice, at about a quarter of the loop's cost. So an upward misroute costs money and keeps the answer; a downward misroute
+saves money and loses the answer, and on the no-tool branch replaces it with a plausible false one.
+That asymmetry is why the guide's tie-breaks go upward ("unsure between predictable and complex →
+complex") and why the classifier was tuned on two criteria, accuracy and zero downward misroutes,
+rather than accuracy alone; the classifier's own cost (24% of the hybrid's total) is the price
+of avoiding the downward direction. The exception found here is the sideways case: a cheaper
+branch that refuses is a loss as much as a wrong answer, so "unsure between simple and predictable
+→ predictable" is the tie-break to revisit.

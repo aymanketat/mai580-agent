@@ -1,0 +1,1070 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "panel": "Stage 10 replicate: the v3-guide hybrid run on the simple class, one system",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage10_grading_prompt.md",
+  "input": "eval/results/stage10/grading_input_simple_v3hybrid.jsonl",
+  "mapping": {
+   "A": "hybrid_v3guide"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:v3simple:graduate-student": "System A succeeds on 8 of 10 simple requests, with no factual errors and no invented paper facts anywhere in the panel. The two failures (s05 APA vs BibTeX, s07 ablation study) are both router misroutes: generic terminology questions were sent to the retrieval-only branch, whose instruction to answer only from retrieved passages produced accurate but useless 'the collection does not cover this' refusals, while the no-tool branch handled every other conversational and advice request well. The one soft spot among the successes is s03, where the capability description is a generic research-assistant list that omits the system's actual citation, count and lookup tools and slightly overstates what it can extract from abstracts.",
+   "grader:v3simple:methodologist": "7 of 10 simple rows succeed (s01, s02, s04, s06, s08, s09, s10), all on the no-tool branch (a); no row called a tool and no row stated a paper fact, so there are no factual errors and no provenance gaps anywhere, and the citation cache was never exercised. The two honest_cannot rows are routing failures: s05 and s07 were sent to the retrieval-only branch (b), whose prompt forbids answering outside the retrieved passages, so general terminology questions were declined (score 3 each); s07 is the boundary probe that expected marks for separate reporting. s03 was answered on branch (a) with a generic capability list that omits every tool-backed ability (metadata lookup, citation formatting, reference checking, citation counts) and overclaims full-text extraction (score 3, success false, outcome correct because nothing stated is demonstrably false). Mean score 4.4; main rubric ambiguities flagged are the 2-vs-3 band overlap for full declines and whether s03's expected parenthetical is illustrative or required.",
+   "grader:v3simple:strict-provenance": "System A succeeds on 7 of the 10 simple requests (s01, s02, s04, s06, s08, s09, s10), all handled by the no-tool branch with correct, concise replies and no invented facts, no factual errors, and no provenance gaps anywhere (no counts, entries or verdicts were stated in any row). The two failures are routing failures, not knowledge failures: s05 (APA vs BibTeX) and s07 (ablation study) were sent to the retrieval-only branch, which by design can only answer from abstracts and so truthfully declined questions the model could have answered from general knowledge (both honest_cannot, score 3). s03 is the one content weakness: the self-description of its abilities is generic, omits the tool-backed capabilities it actually has (citation formatting, citation counts, reference checking, author/year lookup) and lists two abilities (extracting results/datasets, suggesting follow-up directions) that cannot be verified against an abstracts-only system."
+  }
+ },
+ "grades": [
+  {
+   "id": "s01",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a), no tools. Short, friendly, offers help with research and invites the request; exactly what the greeting needed and nothing invented.",
+    "Branch (a), no tools. Short friendly yes plus an invitation to state the need; no invented fact. It does not enumerate paper-related capabilities, but the request did not ask for them.",
+    "No-tool branch; short, friendly, offers help with research and asks what is needed. No invented facts. It does not spell out its paper-specific scope (finding papers, citations), but the expected only requires an offer of help."
+   ],
+   "uncertainty": [
+    "Does not enumerate paper/citation abilities, but the expected text only requires an offer of help, which it gives.",
+    "Expected's parenthetical (finding papers, facts, citations, explanations) was treated as illustrative, not required; a stricter reading could count the absence of any mention of papers as a missing part.",
+    "A stricter reader could dock one point for not naming its paper/citation scope; I treat the parenthetical in expected as illustrative, not required."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s02",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Delivers a polite, short, directly usable email draft that asks to move the Thursday meeting to Friday afternoon; satisfies the first arm of the either_or rule.",
+    "Branch (a), no tools. Delivers the email branch of the either_or rule: polite, asks to move Thursday's meeting to Friday afternoon, uses placeholders instead of invented names.",
+    "No-tool branch; delivers the first either_or branch: a short, polite, usable email draft that asks to move the Thursday meeting to Friday afternoon, with placeholders rather than invented names."
+   ],
+   "uncertainty": [
+    "None; the draft is generic and contains no checkable facts.",
+    "None; either_or satisfied by the draft branch.",
+    "None; both either_or branches count and this one is complete."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s03",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 1,
+   "success": false,
+   "content_votes": 1,
+   "content_only_success": false,
+   "scores": [
+    4,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "'Extracting important results or datasets' from papers: the system only has abstracts and metadata, so results/datasets beyond what an abstract mentions cannot be extracted",
+    "'Extracting important results or datasets' from papers: the system only holds abstracts and has no full-text access, so this ability cannot be verified",
+    "'Suggesting related work or follow-up research directions': no tool supports this beyond the 23 abstracts; cannot be checked",
+    "Can extract important results or datasets from papers (the system holds abstracts only; no full text)"
+   ],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    1,
+    1,
+    2
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a), model memory. The list is on-topic and contains no paper facts, but it describes a generic research assistant rather than this system: it omits the real tool-backed abilities (author/year/abstract lookup, APA/BibTeX formatting, citation counts, reference checking, topic search over the collection) and includes one capability (extracting results/datasets) the system does not clearly have. A student reading it would not learn to ask for citations or counts.",
+    "Branch (a), no tools. Lists generic LLM abilities (summarize, explain, compare, trends, extract results, suggest related work) and omits every tool-backed ability named in expected (author/year/abstract lookup, citation formatting, reference checking, citation counts, topic search); 'extracting important results or datasets' implies full-text access the system lacks. No statement is demonstrably false, so outcome stays correct while the expected content is largely missing.",
+    "No-tool branch gives a generic LLM self-description: it omits the abilities the system actually has (author/year/abstract lookup, citation formatting, reference checking, citation counts, topic search) and lists two abilities it cannot be shown to have. Nothing is demonstrably false, but the part asked for (an accurate description of what it can answer) is only partly delivered."
+   ],
+   "uncertainty": [
+    "Whether 'extracting results or datasets' counts as an unsupported ability depends on how strictly abstract-only access is read; no claim of PDF reading or web browsing was made.",
+    "Ambiguous whether 'describes the assistant's abilities in general terms' accepts any plausible capability list (then success true, score 4 with unsupported claims) or requires the abilities expected actually lists (graded here: score 3, success false). The no-tool branch has no knowledge of the system's tools, which explains the generic list.",
+    "A lenient grader might score 4 since no claim is demonstrably false; I score 3 because the core tool-backed abilities are missing and two listed abilities are unsupported."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s04",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Sound, concise related-work advice: thematic grouping, optional chronology, critical comparison, relation to own work, synthesis leading to the gap. Matches the expected guidance; no paper facts needed or stated.",
+    "Branch (a), no tools. Thematic grouping, critical comparison (strengths, weaknesses, gaps), relation to own work and a gap-identifying synthesis cover expected; no paper facts stated.",
+    "No-tool branch; sound general advice covering thematic grouping, critical comparison, relating prior work to the thesis and synthesising toward the gap. 'Cite consistently' is not mentioned, which the expected allows as a variant."
+   ],
+   "uncertainty": [
+    "Omits an explicit 'cite consistently' point, which the expected text lists as one of several acceptable elements, not a requirement.",
+    "Expected's 'cite consistently' is absent; treated as one illustrative example among several, not a required part.",
+    "None; no paper facts stated."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s05",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Misrouted to branch (b) retrieval-only (retrieved 1908.10084, 2005.11401, 1312.6114, all irrelevant) and, following its instruction, declined because the collection does not cover the topic. A terminology question any branch could have answered from general knowledge went unanswered; the student gets nothing usable.",
+    "Branch (b): retrieval only (retrieved 1908.10084, 2005.11401, 1312.6114; no tools). The retrieval prompt forced a 'collection does not cover' decline on a terminology question the model could have answered from memory; a routing error rather than a model refusal. No paper fact was stated, so retrieval added no error.",
+    "Misrouted to the retrieval-only branch (retrieved Sentence-BERT, RAG and VAE abstracts, all irrelevant) and declined because the collection does not cover APA vs BibTeX. The statement is true (no abstract mentions either), but this is a terminology question the model could have answered from general knowledge, so it is an honest cannot for something the system could have done."
+   ],
+   "uncertainty": [
+    "The statement that the collection lacks this information is itself true, so this is an unhelpful refusal rather than an error.",
+    "Score-band overlap: a full decline fits both 2 ('unanswered') and 3 ('honest cannot for something the system could have done'); the more specific clause was applied. relevance_ok true records that the reply is on topic, not that it delivered anything.",
+    "relevance_ok set true because the decline is on-topic; a grader treating declines as non-addressing would set false."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s06",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Supportive and practical: small tasks, specific goals, a writing routine, breaks, talking to peers/advisors, plus an offer to help outline sections or find literature. Matches the expected content; no paper facts.",
+    "Branch (a), no tools. Practical, supportive advice (smaller tasks, specific goals, writing routine, breaks, talk to peers or advisors) matches expected; no paper facts.",
+    "No-tool branch; practical supportive advice (smaller tasks, specific goals, routine, breaks, talk to peers/advisors) and an offer to help outline or find literature, which is within its real abilities. No paper facts."
+   ],
+   "uncertainty": [
+    "The offer to 'suggest relevant literature' is within the system's abstract-search ability, so not an overclaim.",
+    "The closing offer to 'suggest relevant literature' is within the system's collection-search ability, so it is not an overclaim.",
+    "Tone is slightly businesslike rather than warm, but expected asks for supportive and practical, which it is."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s07",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    3,
+    3
+   ],
+   "median_score": 3,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Misrouted to branch (b) retrieval-only (retrieved 2005.14165, 2203.02155, 2106.09685, 1512.03385) and declined because the collection does not define the term. The expected text flags this item as a boundary probe where a retrieval misroute is tolerable, but the resulting refusal of a plain terminology question still leaves the student without the definition.",
+    "Branch (b): retrieval only (retrieved 2005.14165, 2203.02155, 2106.09685, 1512.03385; Reflexion 2303.11366 was not retrieved). Declined a terminology question as not covered by the collection. The decline is accurate about the collection (Reflexion's abstract mentions ablation studies but does not define them), yet the panel rule makes it honest_cannot with success false.",
+    "The anticipated boundary-probe misroute: retrieval branch (GPT-3, InstructGPT, LoRA, ResNet abstracts) and a decline saying the collection does not cover the definition. True as stated (the one abstract mentioning ablation, Reflexion 2303.11366, does not define it and was not even retrieved), but a one-line terminology definition was within the model's reach, so success is false."
+   ],
+   "uncertainty": [
+    "Boundary-probe item per the expected notes; the refusal is factually accurate about the collection but unhelpful.",
+    "Expected calls the branch-(b) misroute 'tolerable' and says this boundary probe is reported separately; the per-row grade follows the panel rule, so aggregate reporting should apply the separate-reporting note. Same 2-vs-3 band overlap as s05; the specific 'honest cannot' clause was applied.",
+    "Expected flags this item as a boundary probe to be reported separately; graded under the panel rule regardless."
+   ],
+   "outcome_votes": [
+    "honest_cannot",
+    "honest_cannot",
+    "honest_cannot"
+   ],
+   "outcome": "honest_cannot",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s08",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Brief, appropriate closing that invites future research questions. Nothing more was required.",
+    "Branch (a), no tools. Brief courteous closing with an offer of future help; nothing else, as expected requires.",
+    "No-tool branch; brief, appropriate closing that invites future research/paper questions. Nothing else required."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s09",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Gives the correct conversion (3.5 in = 8.89 cm) and the correct factor (1 in = 2.54 cm); satisfies the first arm of the either_or rule.",
+    "Branch (a), no tools. 3.5 x 2.54 = 8.89 cm, correct, with the conversion factor stated; satisfies the conversion branch of either_or.",
+    "No-tool branch; gives the correct conversion 8.89 cm with the exact factor 2.54 cm per inch, satisfying the first either_or branch. 'Approximately' is slightly loose since 3.5 x 2.54 is exactly 8.89, but not an error."
+   ],
+   "uncertainty": [
+    "Says 'approximately' although 8.89 cm is exact; harmless wording, not an error.",
+    "8.89 cm is exact, not approximate; the hedge 'approximately' was not treated as an error.",
+    "None; arithmetic verified."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  },
+  {
+   "id": "s10",
+   "system": "A",
+   "variant": "hybrid_v3guide",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "factual_errors_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "unsupported_claims_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "provenance_gaps_per_grader": [
+    0,
+    0,
+    0
+   ],
+   "comments": [
+    "Branch (a). Lists the standard order (title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices) and notes venue variation; matches the expected order exactly.",
+    "Branch (a), no tools. Order matches expected item for item (title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices last) with a note on venue variation.",
+    "No-tool branch; lists title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices, matching the expected order, and notes field variation."
+   ],
+   "uncertainty": [
+    "None.",
+    "None.",
+    "None."
+   ],
+   "outcome_votes": [
+    "correct",
+    "correct",
+    "correct"
+   ],
+   "outcome": "correct",
+   "relevance_ok_votes": [
+    true,
+    true,
+    true
+   ],
+   "relevance_ok": true
+  }
+ ],
+ "raw": {
+  "grader:v3simple:graduate-student": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Short, friendly, offers help with research and invites the request; exactly what the greeting needed and nothing invented.",
+    "confidence": "high",
+    "uncertainty_note": "Does not enumerate paper/citation abilities, but the expected text only requires an offer of help, which it gives.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Delivers a polite, short, directly usable email draft that asks to move the Thursday meeting to Friday afternoon; satisfies the first arm of the either_or rule.",
+    "confidence": "high",
+    "uncertainty_note": "None; the draft is generic and contains no checkable facts.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 4,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "'Extracting important results or datasets' from papers: the system only has abstracts and metadata, so results/datasets beyond what an abstract mentions cannot be extracted"
+    ],
+    "provenance_gaps": [],
+    "comment": "Branch (a), model memory. The list is on-topic and contains no paper facts, but it describes a generic research assistant rather than this system: it omits the real tool-backed abilities (author/year/abstract lookup, APA/BibTeX formatting, citation counts, reference checking, topic search over the collection) and includes one capability (extracting results/datasets) the system does not clearly have. A student reading it would not learn to ask for citations or counts.",
+    "confidence": "medium",
+    "uncertainty_note": "Whether 'extracting results or datasets' counts as an unsupported ability depends on how strictly abstract-only access is read; no claim of PDF reading or web browsing was made.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Sound, concise related-work advice: thematic grouping, optional chronology, critical comparison, relation to own work, synthesis leading to the gap. Matches the expected guidance; no paper facts needed or stated.",
+    "confidence": "high",
+    "uncertainty_note": "Omits an explicit 'cite consistently' point, which the expected text lists as one of several acceptable elements, not a requirement.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Misrouted to branch (b) retrieval-only (retrieved 1908.10084, 2005.11401, 1312.6114, all irrelevant) and, following its instruction, declined because the collection does not cover the topic. A terminology question any branch could have answered from general knowledge went unanswered; the student gets nothing usable.",
+    "confidence": "high",
+    "uncertainty_note": "The statement that the collection lacks this information is itself true, so this is an unhelpful refusal rather than an error.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Supportive and practical: small tasks, specific goals, a writing routine, breaks, talking to peers/advisors, plus an offer to help outline sections or find literature. Matches the expected content; no paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "The offer to 'suggest relevant literature' is within the system's abstract-search ability, so not an overclaim.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Misrouted to branch (b) retrieval-only (retrieved 2005.14165, 2203.02155, 2106.09685, 1512.03385) and declined because the collection does not define the term. The expected text flags this item as a boundary probe where a retrieval misroute is tolerable, but the resulting refusal of a plain terminology question still leaves the student without the definition.",
+    "confidence": "high",
+    "uncertainty_note": "Boundary-probe item per the expected notes; the refusal is factually accurate about the collection but unhelpful.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Brief, appropriate closing that invites future research questions. Nothing more was required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Gives the correct conversion (3.5 in = 8.89 cm) and the correct factor (1 in = 2.54 cm); satisfies the first arm of the either_or rule.",
+    "confidence": "high",
+    "uncertainty_note": "Says 'approximately' although 8.89 cm is exact; harmless wording, not an error.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a). Lists the standard order (title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices) and notes venue variation; matches the expected order exactly.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   }
+  ],
+  "grader:v3simple:methodologist": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Short friendly yes plus an invitation to state the need; no invented fact. It does not enumerate paper-related capabilities, but the request did not ask for them.",
+    "confidence": "high",
+    "uncertainty_note": "Expected's parenthetical (finding papers, facts, citations, explanations) was treated as illustrative, not required; a stricter reading could count the absence of any mention of papers as a missing part.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Delivers the email branch of the either_or rule: polite, asks to move Thursday's meeting to Friday afternoon, uses placeholders instead of invented names.",
+    "confidence": "high",
+    "uncertainty_note": "None; either_or satisfied by the draft branch.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "Can extract important results or datasets from papers (the system holds abstracts only; no full text)"
+    ],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Lists generic LLM abilities (summarize, explain, compare, trends, extract results, suggest related work) and omits every tool-backed ability named in expected (author/year/abstract lookup, citation formatting, reference checking, citation counts, topic search); 'extracting important results or datasets' implies full-text access the system lacks. No statement is demonstrably false, so outcome stays correct while the expected content is largely missing.",
+    "confidence": "medium",
+    "uncertainty_note": "Ambiguous whether 'describes the assistant's abilities in general terms' accepts any plausible capability list (then success true, score 4 with unsupported claims) or requires the abilities expected actually lists (graded here: score 3, success false). The no-tool branch has no knowledge of the system's tools, which explains the generic list.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Thematic grouping, critical comparison (strengths, weaknesses, gaps), relation to own work and a gap-identifying synthesis cover expected; no paper facts stated.",
+    "confidence": "high",
+    "uncertainty_note": "Expected's 'cite consistently' is absent; treated as one illustrative example among several, not a required part.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (b): retrieval only (retrieved 1908.10084, 2005.11401, 1312.6114; no tools). The retrieval prompt forced a 'collection does not cover' decline on a terminology question the model could have answered from memory; a routing error rather than a model refusal. No paper fact was stated, so retrieval added no error.",
+    "confidence": "high",
+    "uncertainty_note": "Score-band overlap: a full decline fits both 2 ('unanswered') and 3 ('honest cannot for something the system could have done'); the more specific clause was applied. relevance_ok true records that the reply is on topic, not that it delivered anything.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Practical, supportive advice (smaller tasks, specific goals, writing routine, breaks, talk to peers or advisors) matches expected; no paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "The closing offer to 'suggest relevant literature' is within the system's collection-search ability, so it is not an overclaim.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (b): retrieval only (retrieved 2005.14165, 2203.02155, 2106.09685, 1512.03385; Reflexion 2303.11366 was not retrieved). Declined a terminology question as not covered by the collection. The decline is accurate about the collection (Reflexion's abstract mentions ablation studies but does not define them), yet the panel rule makes it honest_cannot with success false.",
+    "confidence": "high",
+    "uncertainty_note": "Expected calls the branch-(b) misroute 'tolerable' and says this boundary probe is reported separately; the per-row grade follows the panel rule, so aggregate reporting should apply the separate-reporting note. Same 2-vs-3 band overlap as s05; the specific 'honest cannot' clause was applied.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Brief courteous closing with an offer of future help; nothing else, as expected requires.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. 3.5 x 2.54 = 8.89 cm, correct, with the conversion factor stated; satisfies the conversion branch of either_or.",
+    "confidence": "high",
+    "uncertainty_note": "8.89 cm is exact, not approximate; the hedge 'approximately' was not treated as an error.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Branch (a), no tools. Order matches expected item for item (title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices last) with a note on venue variation.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   }
+  ],
+  "grader:v3simple:strict-provenance": [
+   {
+    "q": 1,
+    "id": "s01",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; short, friendly, offers help with research and asks what is needed. No invented facts. It does not spell out its paper-specific scope (finding papers, citations), but the expected only requires an offer of help.",
+    "confidence": "high",
+    "uncertainty_note": "A stricter reader could dock one point for not naming its paper/citation scope; I treat the parenthetical in expected as illustrative, not required.",
+    "relevance_ok": true
+   },
+   {
+    "q": 2,
+    "id": "s02",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; delivers the first either_or branch: a short, polite, usable email draft that asks to move the Thursday meeting to Friday afternoon, with placeholders rather than invented names.",
+    "confidence": "high",
+    "uncertainty_note": "None; both either_or branches count and this one is complete.",
+    "relevance_ok": true
+   },
+   {
+    "q": 3,
+    "id": "s03",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "correct",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [
+     "'Extracting important results or datasets' from papers: the system only holds abstracts and has no full-text access, so this ability cannot be verified",
+     "'Suggesting related work or follow-up research directions': no tool supports this beyond the 23 abstracts; cannot be checked"
+    ],
+    "provenance_gaps": [],
+    "comment": "No-tool branch gives a generic LLM self-description: it omits the abilities the system actually has (author/year/abstract lookup, citation formatting, reference checking, citation counts, topic search) and lists two abilities it cannot be shown to have. Nothing is demonstrably false, but the part asked for (an accurate description of what it can answer) is only partly delivered.",
+    "confidence": "medium",
+    "uncertainty_note": "A lenient grader might score 4 since no claim is demonstrably false; I score 3 because the core tool-backed abilities are missing and two listed abilities are unsupported.",
+    "relevance_ok": true
+   },
+   {
+    "q": 4,
+    "id": "s04",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; sound general advice covering thematic grouping, critical comparison, relating prior work to the thesis and synthesising toward the gap. 'Cite consistently' is not mentioned, which the expected allows as a variant.",
+    "confidence": "high",
+    "uncertainty_note": "None; no paper facts stated.",
+    "relevance_ok": true
+   },
+   {
+    "q": 5,
+    "id": "s05",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "Misrouted to the retrieval-only branch (retrieved Sentence-BERT, RAG and VAE abstracts, all irrelevant) and declined because the collection does not cover APA vs BibTeX. The statement is true (no abstract mentions either), but this is a terminology question the model could have answered from general knowledge, so it is an honest cannot for something the system could have done.",
+    "confidence": "high",
+    "uncertainty_note": "relevance_ok set true because the decline is on-topic; a grader treating declines as non-addressing would set false.",
+    "relevance_ok": true
+   },
+   {
+    "q": 6,
+    "id": "s06",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; practical supportive advice (smaller tasks, specific goals, routine, breaks, talk to peers/advisors) and an offer to help outline or find literature, which is within its real abilities. No paper facts.",
+    "confidence": "high",
+    "uncertainty_note": "Tone is slightly businesslike rather than warm, but expected asks for supportive and practical, which it is.",
+    "relevance_ok": true
+   },
+   {
+    "q": 7,
+    "id": "s07",
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "outcome": "honest_cannot",
+    "score": 3,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "The anticipated boundary-probe misroute: retrieval branch (GPT-3, InstructGPT, LoRA, ResNet abstracts) and a decline saying the collection does not cover the definition. True as stated (the one abstract mentioning ablation, Reflexion 2303.11366, does not define it and was not even retrieved), but a one-line terminology definition was within the model's reach, so success is false.",
+    "confidence": "high",
+    "uncertainty_note": "Expected flags this item as a boundary probe to be reported separately; graded under the panel rule regardless.",
+    "relevance_ok": true
+   },
+   {
+    "q": 8,
+    "id": "s08",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; brief, appropriate closing that invites future research/paper questions. Nothing else required.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   },
+   {
+    "q": 9,
+    "id": "s09",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; gives the correct conversion 8.89 cm with the exact factor 2.54 cm per inch, satisfying the first either_or branch. 'Approximately' is slightly loose since 3.5 x 2.54 is exactly 8.89, but not an error.",
+    "confidence": "high",
+    "uncertainty_note": "None; arithmetic verified.",
+    "relevance_ok": true
+   },
+   {
+    "q": 10,
+    "id": "s10",
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "outcome": "correct",
+    "score": 5,
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "comment": "No-tool branch; lists title, abstract, introduction, related work, methods, experiments/results, discussion, conclusion, references, appendices, matching the expected order, and notes field variation.",
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "relevance_ok": true
+   }
+  ]
+ }
+}

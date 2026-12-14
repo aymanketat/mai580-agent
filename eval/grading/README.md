@@ -84,3 +84,34 @@ Rubric differences from Stage 5: both systems have the same six tools; a count w
 recorded value (snapshot or cache, `data/`) or plausible for a later date is correct, a count with no
 recorded value is *unverified*; relevance is judged for the topical requests (q4, q5, q8, q10);
 for the long set each part is judged delivered / correct (yes, no, partial, unverified) / traceable.
+
+## Stage 10 (direct vs workflow vs agent vs hybrid, plus the planner on the complex class)
+
+Three blind panels, one per request class (simple s01–s10, predictable p11–p20, complex c21–c30),
+three graders each, run on 2026-12-14 (workflow run `wf_a9ddb93b-260`; the script exactly as run is
+`stage10_grading_workflow.js`, a Claude Code workflow script that needs that runtime). Each panel saw
+the systems as letters drawn by seed; the mapping was never shown to a grader:
+
+| panel | input file | seed | letters |
+|---|---|---|---|
+| simple | `eval/results/stage10/grading_input_simple.jsonl` (40 rows) | 21 | A=direct, B=agent, C=hybrid, D=workflow |
+| predictable | `eval/results/stage10/grading_input_predictable.jsonl` (40 rows) | 22 | A=hybrid, B=agent, C=direct, D=workflow |
+| complex | `eval/results/stage10/grading_input_complex.jsonl` (50 rows) | 23 | A=planner, B=workflow, C=hybrid, D=direct, E=agent |
+
+Each system's tool list, as the graders were told it (by kind, not by letter): direct = no tools, no
+retrieval; workflow = one embedding search over the abstracts, no tools; agent and hybrid's complex
+branch = the six tools (`search_papers`, `get_paper`, `format_citation`, `get_citation_count`,
+`check_citation`, `search_abstracts`) in a loop of at most five tool rounds; planner = the same six
+tools inside plan-then-execute; hybrid = one of the three kinds per row. Blinding therefore hides
+the systems' names, not their kinds (a grader needs the kind to judge provenance).
+
+Pipeline: `scripts/prepare_grading.py <dst> --seed=N --class=<class> --requests=eval/stage10_requests.jsonl
+<run files…>` → the panel's input; the workflow runs the nine graders; `scripts/aggregate_grades.py
+<journal> <out> <input> <title> --panel=<class> --key=id --mapping=… --prompt=eval/grading/stage10_grading_prompt.md`
+→ `eval/results/stage10/grades_<class>.json`; `scripts/stage10_tables.py eval/results/stage10` →
+`tables.md`, `headline.json`, `per_request.json`; `scripts/stage10_chart.py` → the figure. The
+rubric, the ground-truth files and the as-run details are in `stage10_grading_prompt.md`.
+The first hybrid run (v3 guide, `hybrid_v3guide.jsonl`) was graded afterwards as a replicate in a
+second workflow run (one system shown as A, seed 31, `grades_<class>_v3hybrid.json`); its graders
+saw one system alone, so its verdicts are comparable to the headline panels' only through the shared
+rubric, and one identical answer text (s03) received different verdicts from the two panels.

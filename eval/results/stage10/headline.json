@@ -1,0 +1,55 @@
+{
+ "n": 30,
+ "price_date": "2026-12-14",
+ "versions": {
+  "direct": {
+   "cost_mean": 0.000161,
+   "success": 10,
+   "content_only": 20,
+   "latency_median": 1.76,
+   "budget_stops": 0
+  },
+  "workflow": {
+   "cost_mean": 0.000429,
+   "success": 18,
+   "content_only": 19,
+   "latency_median": 1.45,
+   "budget_stops": 0
+  },
+  "agent": {
+   "cost_mean": 0.001543,
+   "success": 28,
+   "content_only": 28,
+   "latency_median": 3.8899999999999997,
+   "budget_stops": 1
+  },
+  "hybrid": {
+   "cost_mean": 0.001041,
+   "success": 27,
+   "content_only": 28,
+   "latency_median": 3.5,
+   "budget_stops": 0,
+   "label_dx": -12,
+   "label_dy": 4
+  }
+ },
+ "oracle": {
+  "success": 30,
+  "content_only": 30,
+  "cost_mean": 0.000639,
+  "label_dx": -12,
+  "label_dy": 4
+ },
+ "hybrid_perfect_routing": {
+  "success": 29,
+  "content_only": 30,
+  "cost_mean": 0.000971,
+  "lost": [
+   "c29"
+  ]
+ },
+ "classifier_overhead": {
+  "input_tokens": 627,
+  "cost_usd": 0.000251
+ }
+}

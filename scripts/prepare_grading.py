@@ -1,7 +1,7 @@
 """Anonymise experiment files for blind grading (Stage 9+).
 
     python scripts/prepare_grading.py <src.jsonl> <dst.jsonl> [seed]                       # Stage 9 shape (one file, field "variant")
-    python scripts/prepare_grading.py <dst.jsonl> --seed=N --class=complex <src1.jsonl> <src2.jsonl> ...   # Stage 10 shape (one file per version)
+    python scripts/prepare_grading.py <dst.jsonl> --seed=N --class=complex --requests=eval/stage10_requests.jsonl <src1.jsonl> ...   # Stage 10 shape
 
 Writes one line per (request, system): the request text and its labels, the answer, the names of the
 tools called (for provenance), Stage 10's tool results (first 500 characters each) and retrieved ids,
@@ -26,12 +26,22 @@ if len(paths) >= 2 and paths[1].suffix == ".jsonl" and not opts and len(paths) <
 else:
     dst, srcs, seed = paths[0], paths[1:], int(opts.get("--seed", 0))
 only = opts.get("--class")
+# --requests=<set.jsonl>: the run rows carry only id/text/labels; the expected facts, parts and notes
+# the graders need are joined from the request set by id (Stage 10 harness rows).
+requests = {}
+if "--requests" in opts:
+    for l in Path(opts["--requests"]).read_text(encoding="utf-8").splitlines():
+        if l.strip():
+            q = json.loads(l)
+            requests[q["id"]] = q
 rows = []
 for src in srcs:
     for l in src.read_text(encoding="utf-8").splitlines():
         if l.strip():
             r = json.loads(l)
             r["_system"] = r.get("version") or r.get("variant")
+            for k, v in requests.get(r.get("id"), {}).items():
+                r.setdefault(k, v)
             if only is None or r.get("complexity") == only:
                 rows.append(r)
 systems = list(dict.fromkeys(r["_system"] for r in rows))

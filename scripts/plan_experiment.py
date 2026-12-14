@@ -6,7 +6,8 @@
 
 Both variants run without router or memory, on the same requests, one run each:
   loop     = the Stage 5 agent <-> tools graph with five tool rounds (the Stage 5 experiment's budget; the
-             deployed agent branch gets four under RECURSION_LIMIT = 14 because of the memory nodes)
+             deployed agent branch got four under RECURSION_LIMIT = 14 because of the memory nodes in
+             Stages 7-9; since Stage 10 it gets the same five under AGENT_LIMIT = 12 inside its node)
   planner  = planner -> executor -> replanner, each executor run being the same loop with three rounds
 Per run: answer, tool calls (with the step that made them), model calls, tokens, latency, the plan
 and its revisions, and whether a budget stopped the run. Rows are appended as they finish.

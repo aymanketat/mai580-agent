@@ -134,7 +134,11 @@ def run(src: Path, out_dir: Path, versions: list[str], only: str | None) -> None
     if only:
         requests = [r for r in requests if r.get("complexity") == only]
     env = {k: os.getenv(k) for k in ("ARXIV_LIVE", "S2_LIVE", "S2_CACHE_TTL_HOURS", "MAX_HISTORY_MESSAGES")}
-    snapshot_counts(out_dir / "counts_at_run.json")
+    if not (out_dir / "counts_at_run.json").exists():   # once per output directory: the cache the FIRST run read
+        snapshot_counts(out_dir / "counts_at_run.json")
+    elif env["S2_LIVE"] != "0":
+        print("warning: counts_at_run.json already exists and S2_LIVE is on: a count refreshed during this run "
+              "would not be in that snapshot (use a new output directory for live runs)", file=sys.stderr)
     t = time.perf_counter(); rag.retrieve_docs("warm-up: build or load the vector index before timing")
     print(f"vector store ready in {time.perf_counter() - t:.1f}s; env {env}; commit {git_commit()}")
     meta_path = out_dir / "meta.json"
