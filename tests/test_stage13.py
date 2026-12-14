@@ -272,3 +272,17 @@ def test_rescore_recomputes_trajectory_metrics_and_keeps_the_judge_verdicts(tmp_
     new_row = json.loads((tmp_path / "rows_current_rep1.jsonl").read_text(encoding="utf-8"))
     assert new_row["tools_ok"] and new_row["success"] and new_row["correct"] and new_row["judge_reason"] == "judged once"
     assert (tmp_path / "scored_v1" / "rows_current_rep1.jsonl").exists() and json.loads((tmp_path / "results_current.json").read_text())["commit"] == "abc"
+
+
+# ---------------------------------------------------------------- the second fix: search_abstracts returns distinct papers
+def test_search_abstracts_returns_the_best_passage_of_each_paper_up_to_six(monkeypatch):
+    from app import rag
+
+    passages = [{"source": s, "start": i, "score": 1.0 - i / 100, "text": f"p{i} of {s}"}
+                for i, s in enumerate(["A", "A", "B", "A", "C", "D", "B", "E", "F", "G", "H", "A"])]
+    seen = {}
+    monkeypatch.setattr(rag, "retrieve_docs", lambda q, k=4: (seen.setdefault("k", k), passages[:k])[1])
+    out = rag.search_abstracts.invoke({"query": "topic"})
+    assert seen["k"] == rag.TOOL_PAPERS * 3
+    assert [o["source"] for o in out] == ["A", "B", "C", "D", "E", "F"]        # first (best) passage per paper, six papers
+    assert out[0]["text"] == "p0 of A" and out[1]["text"] == "p2 of B"

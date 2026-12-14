@@ -133,10 +133,24 @@ def retrieve_docs(query: str, k: int = TOP_K, size: int = DEFAULT_CHUNK_SIZE, ov
             for d, s in store.similarity_search_with_score(query, k=k)]
 
 
+TOOL_PAPERS = 6          # Stage 13: distinct papers the tool returns (the best passage of each)
+
+
 @tool
 def search_abstracts(query: str) -> list[dict]:
     """Search the abstracts of the papers in the collection by meaning (not keywords). Returns
-    the most relevant passages with their source arXiv id; cite a passage as [arxiv_id]. Use it
-    to explain what a paper proposes or to find papers about an idea; use search_papers for
-    titles, authors and short names."""
-    return [{"source": d["source"], "text": d["text"]} for d in retrieve_docs(query)]
+    the best-matching passage of each of the most relevant papers (up to six distinct papers)
+    with their source arXiv id; cite a passage as [arxiv_id]. Use it to explain what a paper
+    proposes or to find papers about an idea; use search_papers for titles, authors and short
+    names. A returned paper is a candidate: list it as being about the topic only when its
+    passage shows that it is."""
+    # Stage 13: the evaluation's failure analysis found the top-4 passages often cover only two
+    # papers (several chunks of the same abstract), so a topic search missed papers the collection
+    # has. Retrieve more passages and keep the best one per paper.
+    best: dict[str, dict] = {}
+    for d in retrieve_docs(query, k=TOOL_PAPERS * 3):
+        if d["source"] not in best:
+            best[d["source"]] = {"source": d["source"], "text": d["text"]}
+        if len(best) >= TOOL_PAPERS:
+            break
+    return list(best.values())
