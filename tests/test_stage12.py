@@ -275,7 +275,8 @@ def test_deployed_graph_trace_offline(monkeypatch, tmp_path):
     g = build_graph()                                                 # anonymous: no profile call
     run = ask(g, "Hi!", tmp_path / "t.jsonl", config=cfg("d"))
     assert run["status"] == "ok"
-    assert [n["node"] for n in run["nodes"]] == ["load_profile", "classify_complexity", "direct_answer/direct_answer", "direct_answer", "remember"]
+    assert [n["node"] for n in run["nodes"]] == ["input_guard", "load_profile", "classify_complexity", "direct_answer/direct_answer",   # Stage 14:
+                                                 "direct_answer", "remember", "output_guard"]               # the guards (judge off: no model call)
     assert run["route"] == {"intent": "other", "complexity": "simple", "architecture": "direct_answer"}
     assert run["answer"] == "Hello! I can help with papers." and run["tokens_in"] == 30
     assert run["llm_calls"][0]["node"] == "direct_answer/direct_answer"

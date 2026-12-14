@@ -26,6 +26,7 @@ from app.nodes import (
     recent, _drop_unanswered_tool_calls, _text,
 )
 from app.planning import build_planner_graph, build_react_graph, make_plan_execute   # Stage 9
+from app.guards import input_guard, output_guard, refuse, route_after_input            # Stage 14
 from app.state import RECURSION_LIMIT, Context, State   # RECURSION_LIMIT is defined in app/state.py
 
 # Budgets (langgraph 1.2.12, measured with stubs in tests/test_stage09.py and tests/test_stage10.py: a
@@ -70,7 +71,7 @@ def repair_after_budget(graph, thread: dict):
     dangling = getattr(last, "tool_calls", None) or [] if last is not None else []
     repairs = [ToolMessage(STEP_BUDGET_MESSAGE, tool_call_id=c["id"]) for c in dangling]
     fallback = AIMessage(STEP_BUDGET_MESSAGE)
-    final_node = "remember" if "remember" in graph.nodes else "agent"
+    final_node = next((n for n in ("output_guard", "remember", "agent") if n in graph.nodes), "agent")   # Stage 14: the graph's last node
     graph.update_state(thread, {"messages": repairs + [fallback]}, as_node=final_node)
     return fallback
 
@@ -187,7 +188,8 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
     always runs and the thread never holds an unanswered tool call."""
     def run_agent(state: State, config=None) -> dict:
         window = recent(state["messages"])
-        inputs = {"messages": window, "profile": state.get("profile") or {}}
+        inputs = {"messages": window, "profile": state.get("profile") or {},
+                  "user_id": state.get("user_id"), "safety_status": "ok"}   # Stage 14: the owner (approval check) and a fresh verdict
         seen = {m.id for m in state["messages"] if m.id}  # through add_messages every parent message carries an id
 
         def fresh(messages):                              # the loop's messages the parent does not hold yet
@@ -204,7 +206,10 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
             # the NEW messages are those the parent does not hold yet, by id: a resumed run may recompute a
             # different window (MAX_HISTORY_MESSAGES changed between the pause and the resume), so a slice
             # by the window's length would drop the trace or the answer
-            return {"messages": fresh(last["messages"])}
+            out = {"messages": fresh(last["messages"])}
+            if last.get("safety_status") not in (None, "ok"):   # Stage 14: a denial or a limit inside the loop is on record
+                out["safety_status"] = last["safety_status"]
+            return out
         except GraphRecursionError:                       # the loop's own budget ran out
             new = fresh(last["messages"])
             found = [f"{m.name}: {_text(m.content)[:200]}" for m in new
@@ -250,13 +255,20 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
         builder.add_node(node, _architecture(node))
     builder.add_conditional_edges("classify_complexity", route_by_complexity, routes)
     if memory:
+        # Stage 14: input_guard first (a blocked request is refused and ends there), output_guard last
+        builder.add_node("input_guard", input_guard)
+        builder.add_node("refuse", refuse)
         builder.add_node("load_profile", load_profile)       # Stage 7: read the user's profile first
         builder.add_node("remember", remember)
-        builder.add_edge(START, "load_profile")
+        builder.add_node("output_guard", output_guard)
+        builder.add_edge(START, "input_guard")
+        builder.add_conditional_edges("input_guard", route_after_input, {"refuse": "refuse", "load_profile": "load_profile"})
+        builder.add_edge("refuse", END)
         builder.add_edge("load_profile", "classify_complexity")
         for node in set(routes.values()):
             builder.add_edge(node, "remember")               # every final answer passes through remember
-        builder.add_edge("remember", END)
+        builder.add_edge("remember", "output_guard")
+        builder.add_edge("output_guard", END)
     else:
         builder.add_edge(START, "classify_complexity")
         for node in set(routes.values()):

@@ -52,11 +52,14 @@ def test_graph_wiring_for_memory():
     # answer through remember, nothing straight to END.
     g = build_graph().get_graph()
     edges = {(e.source, e.target) for e in g.edges}
-    assert ("__start__", "load_profile") in edges and ("load_profile", "classify_complexity") in edges
+    # Stage 14: input_guard now runs before load_profile, and output_guard after remember (a blocked request goes
+    # input_guard -> refuse -> END and never reaches the memory nodes)
+    assert ("__start__", "input_guard") in edges and ("input_guard", "load_profile") in edges
+    assert ("load_profile", "classify_complexity") in edges
     for node in ("direct_answer", "workflow", "agent"):
         assert (node, "remember") in edges, node
         assert (node, "__end__") not in edges, node          # every final answer passes through remember
-    assert ("remember", "__end__") in edges
+    assert ("remember", "output_guard") in edges and ("output_guard", "__end__") in edges   # Stage 14
     planner = {(e.source, e.target) for e in build_graph(complex_route="planner").get_graph().edges}
     assert ("plan_execute", "remember") in planner
 

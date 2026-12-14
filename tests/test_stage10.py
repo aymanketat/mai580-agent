@@ -68,7 +68,7 @@ def test_hybrid_wiring_routes_each_level_to_its_architecture():
     for level, node in SUBGRAPH_FOR_LEVEL.items():
         assert ("classify_complexity", node, level) in edges
         assert (node, "remember", None) in edges
-    assert ("__start__", "load_profile", None) in edges and ("load_profile", "classify_complexity", None) in edges
+    assert ("__start__", "input_guard", None) in edges and ("input_guard", "load_profile", None) in edges and ("load_profile", "classify_complexity", None) in edges   # Stage 14: input_guard first
     with pytest.raises(ValueError):
         build_hybrid(memory=True, complex_route="magic")
 
@@ -224,7 +224,7 @@ def test_scripts_report_the_agents_budget_stop(monkeypatch):
     assert any("step budget" in l for l in lines)
     row = scripts["run_questions"].run_one(build_graph(), "How many authors does LoRA have?")
     assert row["budget_exceeded"] is True and row["answer"].startswith(STEP_BUDGET_MESSAGE)
-    assert len(row["tool_calls"]) == 6 and row["nodes"][-1] == "remember"
+    assert len(row["tool_calls"]) == 6 and row["nodes"][-1] == "output_guard"   # Stage 14: output_guard is the last node
     # a stop of the PARENT graph (a tiny recursion limit) is reported as that, not as the agent's budget
     lines = []
     res = scripts["inspect_graph"].stream_run(build_graph(), "How many authors does LoRA have?", recursion_limit=2, out=lines.append)

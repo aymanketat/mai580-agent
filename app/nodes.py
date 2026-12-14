@@ -127,6 +127,9 @@ answer_general = _answer_node(
 
 # ---------------------------------------------------------------- Stage 4
 from app.tools import TOOLS  # noqa: E402  (tools import no model, so this stays cheap)
+from app.guards import (DATA_RULE, audit, gate_problem, limit_stop, model_view,   # noqa: E402  Stage 14
+                        sanitize_tool_output, tool_authorization, write_args_error)
+from app.tools import current_user  # noqa: E402  Stage 14
 
 model_with_tools = model.bind_tools(TOOLS)
 
@@ -152,7 +155,7 @@ AGENT_PROMPT = SystemMessage(
     "for a citation is not a request to export a file. The user approves every such call before it runs, so "
     "never ask for confirmation in your answer: when the student asks for the action, make the call. "
     "If a call is rejected, do not call that tool again for this request: say plainly that the action was "
-    "rejected and not performed, before anything else you add."
+    "rejected and not performed, before anything else you add." + DATA_RULE   # Stage 14
 )
 
 
@@ -160,7 +163,8 @@ def agent(state: State) -> dict:
     # Stage 5: the same node now also sees the ToolMessages from earlier rounds and decides
     # whether to call more tools or to answer (the final_answer node is gone).
     prompt = SystemMessage(AGENT_PROMPT.content + profile_note(state))   # Stage 7
-    return {"messages": [model_with_tools.invoke([prompt] + recent(state["messages"]))]}
+    # Stage 14: tool results reach the model wrapped as data (sanitize_tool_output); the state keeps them as written
+    return {"messages": [model_with_tools.invoke([prompt] + model_view(recent(state["messages"])))]}
 
 
 # ---------------------------------------------------------------- Stage 6
@@ -247,6 +251,16 @@ def merge_profile(old: dict, new: dict) -> dict:
     return merged
 
 
+REMEMBER_INSTRUCTIONS = (   # Stage 14: a module constant, so the output guard's prompt registry knows it
+    "Current profile of the student: {profile}. Update it with any new facts the student "
+    "stated about themselves in their messages below: their name, their thesis or project "
+    "topic, papers they said they have read or are using, and preferences about answers. "
+    "Keep existing facts unless the student corrected them; a correction replaces the old "
+    "value. Do not add facts about other people, and do not add papers that were merely "
+    "asked about. Return the full updated profile."
+)
+
+
 def remember(state: State, runtime: Runtime[Context]) -> dict:
     """Last node of every run: update the profile with facts the student stated. Memory is
     best-effort: the extractor sees only the student's own recent messages (never tool output),
@@ -261,14 +275,7 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
     said = [m for m in recent(state["messages"]) if isinstance(m, HumanMessage)][-3:]
     if not said:
         return {}
-    instructions = SystemMessage(
-        f"Current profile of the student: {old_value}. Update it with any new facts the student "
-        "stated about themselves in their messages below: their name, their thesis or project "
-        "topic, papers they said they have read or are using, and preferences about answers. "
-        "Keep existing facts unless the student corrected them; a correction replaces the old "
-        "value. Do not add facts about other people, and do not add papers that were merely "
-        "asked about. Return the full updated profile."
-    )
+    instructions = SystemMessage(REMEMBER_INSTRUCTIONS.format(profile=old_value))
     try:
         new = extractor.invoke([instructions] + said)
     except Exception as exc:                              # API error, refusal, validation: skip this turn
@@ -290,7 +297,7 @@ GROUNDED_RULES = (
     "Answer ONLY from the sources below, which are passages from papers in the collection. "
     "Cite every claim with the source id in square brackets exactly as shown, e.g. [2106.09685]. "
     "If the sources do not contain the answer, say that the collection does not cover it and "
-    "do not answer from outside knowledge."
+    "do not answer from outside knowledge." + DATA_RULE   # Stage 14
 )
 
 
@@ -315,7 +322,9 @@ def retrieve(state: State) -> dict:
 def grounded_answer(state: State) -> dict:
     """Workflow RAG, step 2: answer from the retrieved passages only, citing their ids."""
     docs = state.get("retrieved_docs") or []
-    context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in docs) or "(no sources retrieved)"
+    # Stage 14: each passage is wrapped as data (sanitize_tool_output); the [source] id stays outside the wrapper
+    context = "\n\n".join(f"[{d['source']}] {sanitize_tool_output(d['text'], 'paper:' + str(d['source']))}"
+                          for d in docs) or "(no sources retrieved)"
     # the grounding rule is the last instruction before the sources; the profile note comes first
     system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + NO_TOOLS_NOTE + "\n\nSOURCES:\n\n" + context)
     return {"messages": [model.invoke([system] + recent(state["messages"]))]}
@@ -404,9 +413,9 @@ def valid_args(name: str, args: dict) -> bool:
         return False
     try:
         t.tool_call_schema.model_validate(args)
-        return True
     except Exception:                                     # noqa: BLE001  pydantic ValidationError or a bad shape
         return False
+    return write_args_error(name, args) is None           # Stage 14: an approval edit cannot bypass the write-argument models
 
 APPROVAL_QUESTION = "Approve these actions?"
 REJECTED_PREFIX = "Rejected by the user"
@@ -422,6 +431,8 @@ def route_after_agent(state: State) -> str:
         return END
     if any(c["name"] in WRITE_TOOLS for c in calls):
         return "approval"
+    if gate_problem(state) is not None:                   # Stage 14: a denied or over-limit batch is answered at the
+        return "approval"                                 # approval node's gate (tool_authorization, limits), never run
     return "tools"
 
 
@@ -482,7 +493,7 @@ def args_error(name: str, args) -> str | None:
         tool.tool_call_schema.model_validate(args)
     except Exception as exc:                              # noqa: BLE001  pydantic's message, first line
         return str(exc).strip().splitlines()[0][:200]
-    return None
+    return write_args_error(name, args)                   # Stage 14: the write tools' argument models
 
 
 def rejection_messages(calls: list[dict], reason: str) -> list[ToolMessage]:
@@ -508,8 +519,21 @@ def approval(state: State) -> Command:
     and export files but writes nothing). One decision per turn: once the user has rejected an action
     in this turn, a further write call is rejected here without asking again (the prompt tells the
     model not to retry; this is the guarantee). Consequence: in a two-action request ("save X and
-    export it") rejecting the first also refuses the second in that turn; the student asks again."""
+    export it") rejecting the first also refuses the second in that turn; the student asks again.
+
+    Stage 14: the node starts with the security gate. 0. A batch that would pass the per-request limits stops the
+    loop (no call runs). 0b. tool_authorization: a batch with a tool the user's role may not use is denied as a whole
+    and returned to the agent. Both run here, not in a node of their own, so a tool round still costs two steps and the
+    Stage 5 budget still buys five rounds. After interrupt(): a decision sent by another user than the thread's owner
+    is a rejection (another user cannot approve your pending write)."""
     last = state["messages"][-1]
+    problem = gate_problem(state)
+    if problem is not None and problem[0] == "limit":
+        return Command(goto=END, update=limit_stop(state, problem[1]))
+    if problem is not None and problem[0] == "denied":
+        return Command(goto="agent", update=tool_authorization(state))
+    if not any(c["name"] in WRITE_TOOLS for c in last.tool_calls):   # defensive: an allowed read-only batch
+        return Command(goto="tools")
     earlier = rejected_in_this_turn(state["messages"][:-1]) or state.get("rejected_reason")   # the planner path carries a step's rejection
     if earlier:
         print("approval: a further write call after a rejection in this turn; rejected without asking", file=sys.stderr)
@@ -520,6 +544,7 @@ def approval(state: State) -> Command:
     if invalid:                                           # ToolNode would refuse it: the human is not asked to approve a call that cannot run
         print("approval: a call with invalid arguments; returned to the agent without asking", file=sys.stderr)
         problems = "; ".join(f"{c['name']}: {err}" for c, err in invalid)
+        audit("args_invalid", "deny", guard="write_args", tools=sorted({c["name"] for c, _ in invalid}), detail=problems)   # Stage 14
         return Command(goto="agent", update={"messages": [
             ToolMessage(f"Not run: the batch held a call with invalid arguments ({problems}). Nothing was asked of the "
                         f"user and nothing was done; fix the arguments and call again.",
@@ -530,6 +555,11 @@ def approval(state: State) -> Command:
     emit({"event": "approval_requested", "writes": writes, "actions": request.get("actions")})   # Stage 12: emitted
     decision = interrupt(request)                         # nothing with side effects above this line  (again on resume:
     decision = decision if isinstance(decision, dict) else {}                                   # the node re-runs)
+    owner = state.get("user_id")
+    if owner and current_user() != owner:                 # Stage 14: only the thread's owner decides its pending write
+        audit("resume_refused", "reject", guard="approval", thread_owner=owner)
+        return Command(goto="agent", update={"messages": rejection_messages(
+            last.tool_calls, "the decision came from a different user than the one who asked; nothing was run")})
     action = decision.get("action")
     emit({"event": "approval_decided", "action": action if action in ("approve", "edit", "reject") else "invalid"})
     if action == "approve":

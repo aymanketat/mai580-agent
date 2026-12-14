@@ -32,6 +32,7 @@ from app.nodes import AGENT_PROMPT, ASSISTANT, _text, agent, approval, model_wit
 from app.nodes import REJECTED_PREFIX  # noqa: E402  (Stage 11: a rejected step is final)
 from app.state import State
 from app.tools import TOOLS
+from app.guards import guarded_call, model_view   # Stage 14
 
 MAX_STEPS = 5          # plan length and executions per request (the budget the replanner is told)
 EXECUTOR_LIMIT = 8     # __start__ + agent + 3 x (tools, agent): a step may finish 3 tool rounds and answer
@@ -135,7 +136,7 @@ EXECUTOR_PROMPT = SystemMessage(
 def step_agent(state: State) -> dict:
     """The Stage 5 agent node with the executor's extra instruction (same tools, same loop)."""
     prompt = SystemMessage(EXECUTOR_PROMPT.content + profile_note(state))
-    return {"messages": [model_with_tools.invoke([prompt] + recent(state["messages"]))]}
+    return {"messages": [model_with_tools.invoke([prompt] + model_view(recent(state["messages"])))]}   # Stage 14: tool results as data
 
 
 def build_react_graph(node=agent):
@@ -143,8 +144,8 @@ def build_react_graph(node=agent):
     function: the plain Stage 5 agent for the baseline, step_agent for an executor run."""
     builder = StateGraph(State)
     builder.add_node("agent", node)
-    builder.add_node("approval", approval, destinations=("tools", "agent"))   # Stage 11: pause before a write tool
-    builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
+    builder.add_node("approval", approval, destinations=("tools", "agent", END))   # Stage 11: pause before a write tool; Stage 14: the security gate
+    builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True, wrap_tool_call=guarded_call))   # Stage 14: last check before a tool runs
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", route_after_agent, {"approval": "approval", "tools": "tools", END: END})
     builder.add_edge("tools", "agent")
@@ -175,7 +176,7 @@ def make_executor(react_graph):
         step = state["plan"][0]
         request = latest_request(state["messages"])
         message = HumanMessage(step_message(request, state.get("past_steps") or [], step))
-        inputs = {"messages": [message], "profile": state.get("profile") or {}}
+        inputs = {"messages": [message], "profile": state.get("profile") or {}, "user_id": state.get("user_id")}   # Stage 14: the owner, for the approval check
         earlier = [s for s, r in (state.get("past_steps") or []) if REJECTED_MARKER in r]
         if earlier:                                       # Stage 11: a step's rejection is final for the whole request; the
             inputs["rejected_reason"] = f"an action was rejected earlier in this request ({earlier[0]})"   # approval node refuses further writes without asking
@@ -459,7 +460,8 @@ def make_plan_execute(planner_graph):
         from app.graph import STEP_BUDGET_MESSAGE         # here, not at import: graph.py imports this module
         try:
             out = planner_graph.invoke(
-                {"messages": recent(state["messages"]), "plan": [], "past_steps": [], "profile": state.get("profile") or {}},
+                {"messages": recent(state["messages"]), "plan": [], "past_steps": [], "profile": state.get("profile") or {},
+                 "user_id": state.get("user_id")},
                 {**(config or {}), "recursion_limit": PLANNER_LIMIT})   # Stage 11: config passed down for approvals
             return {"messages": [out["messages"][-1]]}
         except GraphRecursionError:                       # the planner graph's own budget, not the main graph's

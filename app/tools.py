@@ -526,8 +526,13 @@ def check_citation(title: str, first_author: str | None = None, year: int | None
 # graph pauses for a human decision before any of them runs (app.nodes.approval). The set is decided
 # here, in code, by the developer, never by the model: a tool is a write tool because WRITE_TOOLS says
 # so, and tests/test_stage11.py checks that every tool whose docstring starts with "WRITES:" is listed
-# and vice versa. The library is one file for the installation, not per user (Stage 14 scopes tools
-# by user); it is runtime data (gitignored) and tests redirect it to a temporary directory.
+# and vice versa. The library is one file for the installation; it is runtime data (gitignored) and
+# tests redirect it to a temporary directory.
+# Stage 14: the tools are scoped by user. Each entry records its "owner" (the runtime context's user_id);
+# a user sees, removes and exports only their own entries, and exports go to EXPORT_DIR/users/<user>/.
+# A run without a user (no context, as in the Stage 11 tests and an anonymous graph call) sees only the
+# entries without an owner and writes to EXPORT_DIR itself, exactly as before. Entries saved before Stage
+# 14 have no owner, so they stay with anonymous runs; a named user starts with an empty library.
 LIBRARY_PATH = Path(os.getenv("LIBRARY_PATH") or ROOT / "data" / "library.jsonl")
 EXPORT_DIR = Path(os.getenv("EXPORT_DIR") or ROOT / "data" / "exports")
 MAX_TAGS = 10
@@ -569,6 +574,35 @@ def _library_load() -> tuple[list[dict], str | None]:
 def _library_read() -> list[dict]:
     """The readable library entries on disk (see _library_load for what is skipped)."""
     return _library_load()[0]
+
+
+def current_user() -> str | None:
+    """Stage 14: the user of the running graph (runtime context user_id), or None outside a graph run, without a
+    context, or with an empty user id. Tools read it from the runtime, never from their arguments: the model cannot
+    choose whose library it touches."""
+    try:
+        from langgraph.runtime import get_runtime
+        ctx = getattr(get_runtime(), "context", None)
+    except Exception:                                     # noqa: BLE001  outside a graph run
+        return None
+    return getattr(ctx, "user_id", None) or None
+
+
+def _visible(entries: list[dict], owner: str | None) -> list[dict]:
+    """The entries this user may see and change: their own, or (no user) the entries without an owner."""
+    return [e for e in entries if (e.get("owner") or None) == owner]
+
+
+def _public(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "owner"}
+
+
+def _export_dir() -> Path:
+    """Where this user's exports go: EXPORT_DIR/users/<user>/, or EXPORT_DIR itself for a run without a user."""
+    owner = current_user()
+    if not owner:
+        return EXPORT_DIR
+    return EXPORT_DIR / "users" / (re.sub(r"[^A-Za-z0-9_@+-]", "_", owner)[:64] or "_")
 
 
 @contextlib.contextmanager
@@ -664,6 +698,7 @@ def list_library() -> dict:
     """List the papers saved in the student's library: arXiv id, title, year, tags and when each was
     added. Read-only: it changes nothing and needs no approval."""
     entries, problem = _library_load()
+    entries = [_public(e) for e in _visible(entries, current_user())]   # Stage 14: this user's entries only
     out = {"count": len(entries), "entries": entries}
     if problem:
         out["warning"] = problem                          # the write tools will refuse until the file is repaired
@@ -682,21 +717,23 @@ def save_to_library(arxiv_id: str, tags: list[str] | None = None) -> dict:
     p = _record(bare)
     if p is None or "error" in p:
         return p or {"error": f"No paper {bare} in the catalogue"}
+    owner = current_user()
     try:
         with _library_lock():
             entries, problem = _library_load()
-            for e in entries:
+            mine = _visible(entries, owner)               # Stage 14: duplicates are checked within this user's entries
+            for e in mine:
                 if e["arxiv_id"] == bare:
                     return {"status": "already in library", "arxiv_id": bare, "title": e.get("title", p["title"]),
-                            "tags": e.get("tags", []), "library_size": len(entries)}
+                            "tags": e.get("tags", []), "library_size": len(mine)}
             if problem:                                   # never rewrite a damaged file: a later save would erase the damaged entry
                 return {"error": problem, "path": str(LIBRARY_PATH)}
             entry = {"arxiv_id": bare, "title": p["title"], "year": p["year"], "tags": _clean_tags(tags),
                      "added_at": _iso(_now())}
-            _library_write(entries + [entry])
+            _library_write(entries + [{**entry, "owner": owner} if owner else entry])
     except LibraryBusy as exc:
         return {"error": str(exc)}
-    return {"status": "saved", **entry, "library_size": len(entries) + 1}
+    return {"status": "saved", **entry, "library_size": len(mine) + 1}
 
 
 @tool
@@ -707,19 +744,20 @@ def remove_from_library(arxiv_id: str) -> dict:
     bare = normalize_id(arxiv_id)
     if bare is None:
         return {"error": f"'{arxiv_id}' is not an arXiv id", "hint": "use list_library to see the ids"}
+    owner = current_user()
     try:
         with _library_lock():
             entries, problem = _library_load()
-            kept = [e for e in entries if e["arxiv_id"] != bare]
-            if len(kept) == len(entries):
-                return {"status": "not in library", "arxiv_id": bare, "library_size": len(entries)}
+            mine = _visible(entries, owner)               # Stage 14: only this user's own entries can be removed
+            target = next((e for e in mine if e["arxiv_id"] == bare), None)
+            if target is None:
+                return {"status": "not in library", "arxiv_id": bare, "library_size": len(mine)}
             if problem:
                 return {"error": problem, "path": str(LIBRARY_PATH)}
-            removed = next(e for e in entries if e["arxiv_id"] == bare)
-            _library_write(kept)
+            _library_write([e for e in entries if e is not target])
     except LibraryBusy as exc:
         return {"error": str(exc)}
-    return {"status": "removed", "arxiv_id": bare, "title": removed.get("title"), "library_size": len(kept)}
+    return {"status": "removed", "arxiv_id": bare, "title": target.get("title"), "library_size": len(mine) - 1}
 
 
 @tool
@@ -748,7 +786,7 @@ def export_bibliography(arxiv_ids: list[str], filename: str = "references.bib") 
     if not entries:
         return {"error": "none of the ids is in the catalogue; nothing was written", "missing": missing}
     name = _export_name(filename)
-    path = EXPORT_DIR / name
+    path = _export_dir() / name                           # Stage 14: EXPORT_DIR/users/<user>/ for a named user
     with _LIBRARY_LOCK:
         _atomic_write(path, "\n\n".join(entries) + "\n")
     return {"status": "exported", "filename": name, "path": str(path), "entries": len(entries),
@@ -774,7 +812,7 @@ def describe_action(call: dict) -> str:
         return f"{bare or raw!s} (not in the catalogue" + ("; would be fetched from arXiv)" if _live() else ")")
 
     entries, problem = _library_load()                   # read-only: the request must stay side-effect free
-    in_library = {e["arxiv_id"] for e in entries}
+    in_library = {e["arxiv_id"] for e in _visible(entries, current_user())}   # Stage 14: this user's library
     warn = f" (WARNING: {problem})" if problem else ""     # the human sees that the write would be refused
 
     if name == "save_to_library":
@@ -789,7 +827,7 @@ def describe_action(call: dict) -> str:
     if name == "export_bibliography":
         ids = args.get("arxiv_ids") or []
         ids = [ids] if isinstance(ids, str) else list(ids)
-        path = EXPORT_DIR / _export_name(args.get("filename") or "references.bib")
+        path = _export_dir() / _export_name(args.get("filename") or "references.bib")
         existing = f" (replaces the existing file, {len(ID_IN_BIB.findall(path.read_text(encoding='utf-8', errors='replace')))} entries)" if path.exists() else ""
         return (f"write the BibTeX file {path}{existing} with {len(ids)} entr{'y' if len(ids) == 1 else 'ies'}: "
                 + ", ".join(paper(i) for i in ids))

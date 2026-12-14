@@ -24,10 +24,14 @@ class State(TypedDict, total=False):
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) appended by every executor run
     complexity: str    # Stage 10: the complexity router's level (simple, predictable, complex); decides the architecture
     rejected_reason: str   # Stage 11 (planner path): an action the user rejected earlier in this request; the approval node refuses further writes without asking
+    safety_status: str     # Stage 14: the guards' verdict for this request (ok, blocked, tool_denied, args_invalid, limit, redacted, leak_blocked); input_guard resets it every request
+    safety_rule: str       # Stage 14: why input_guard blocked the request (owner, pattern:<name>, judge); read by refuse
 
 
 @dataclass
 class Context:
     """Stage 7: runtime context, passed by the application at invoke time (context=Context(...)).
-    The model never sees or chooses it; it decides whose memory the store reads and writes."""
+    The model never sees or chooses it; it decides whose memory the store reads and writes.
+    Stage 14: it also decides whose library the tools touch and which tools the user may call (role)."""
     user_id: str            # set by your app after login, never by the model
+    role: str = "student"   # Stage 14: "student" (all tools) or "guest" (read-only tools, no library); never from text

@@ -464,8 +464,12 @@ def test_memory_is_written_after_a_resume_only_with_the_context(monkeypatch):
     store2 = InMemoryStore()                                             # a fresh store: nothing is in it unless remember writes
     g2 = build_graph(checkpointer=InMemorySaver(), store=store2)
     g2.invoke({"messages": [HumanMessage("I am Sara; save the LoRA paper.")]}, cfg("mem-noctx"), context=ctx)
-    g2.invoke(Command(resume={"action": "approve"}), cfg("mem-noctx"))                  # resumed WITHOUT the context
+    out = g2.invoke(Command(resume={"action": "approve"}), cfg("mem-noctx"))            # resumed WITHOUT the context
     assert store2.get((PROFILE_NAMESPACE, "u1"), "profile") is None and library() == [LORA]   # the extractor's Sara was not written
+    # Stage 14: a decision sent without the owner's context is a rejection (another user cannot approve u1's pending
+    # write), so the second save did not run: the one LoRA entry is u1's from the first part of this test
+    assert [e.get("owner") for e in tools._library_read()] == ["u1"]
+    assert any(m.type == "tool" and "different user" in m.content for m in out["messages"])
     assert g2.get_state(cfg("mem-noctx")).next == ()                    # the turn finished; memory silently skipped
 
 

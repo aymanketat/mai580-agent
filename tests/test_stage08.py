@@ -127,7 +127,8 @@ def test_grounded_answer_prompt_contains_sources_and_citation_rule(monkeypatch):
     state = {"messages": [HumanMessage("What does LoRA do?")],
              "retrieved_docs": [{"source": "2106.09685", "start": 0, "score": 0.9, "text": "LoRA freezes the pretrained weights"}]}
     out = grounded_answer(state)
-    assert "[2106.09685] LoRA freezes the pretrained weights" in captured["system"]
+    # Stage 14: the passage is wrapped as data after its [source] id (sanitize_tool_output)
+    assert '[2106.09685] <untrusted_data id="' in captured["system"] and "\nLoRA freezes the pretrained weights\n" in captured["system"]
     assert "Answer ONLY from the sources" in captured["system"] and "does not cover" in captured["system"]
     assert captured["system"].index("Answer ONLY") < captured["system"].index("SOURCES:")   # the rule precedes the sources
     assert out["messages"][0].content.endswith("[2106.09685].")

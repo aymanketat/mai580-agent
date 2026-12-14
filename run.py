@@ -63,7 +63,7 @@ def describe(graph, thread: dict) -> str:
 # ---------------------------------------------------------------- Stage 11: the human decision
 def show_request(request: dict) -> None:
     print("APPROVAL NEEDED:", request.get("question", "Approve these actions?"),
-          "(the library is shared by every user of this installation)")
+          "(each user has their own library; an anonymous session has none)")
     for i, line in enumerate(request.get("actions") or [], 1):
         print(f"  {i}. {line}")
 
@@ -149,7 +149,9 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
     store.setup()
     graph = build_graph(checkpointer=saver, store=store)
     user_id = ask_user_id()
-    context = Context(user_id=user_id) if user_id else None
+    # Stage 14: a named user is a student (their own library); an anonymous session is a guest: read-only tools,
+    # no library. The role comes from here, never from what is typed in the chat.
+    context = Context(user_id=user_id, role="student") if user_id else Context(user_id="", role="guest")
     namespace = (PROFILE_NAMESPACE, user_id) if user_id else None
 
     if len(sys.argv) > 1:
@@ -170,7 +172,7 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         known = store.get(namespace, "profile")
         print(f"user {user_id}: profile {known.value if known else 'empty'}")
     else:
-        print("anonymous: no profile is read or written this session")
+        print("anonymous: no profile is read or written this session, and the library tools are not available")
     print("(/new = fresh thread, /state = checkpoint, /profile, /forget, exit)")
 
     TRACE = trace_log_path()                               # Stage 12
