@@ -112,13 +112,13 @@ def test_driver_fallback_reads_route_calls_and_results_from_the_final_state():
     class Graph:
         checkpointer = None
 
-        def invoke(self, inputs, config, **kwargs):
+        def stream(self, inputs, config, stream_mode="values", **kwargs):
             assert "context" not in kwargs                                   # a version without Context
-            return {"intent": "citation", "messages": [
+            yield {"intent": "citation", "messages": [
                 HumanMessage("q"), AIMessage("", tool_calls=[{"name": "format_citation", "args": {"arxiv_id": "1"}, "id": "c1"}]),
                 ToolMessage('{"citation": "x"}', tool_call_id="c1", name="format_citation"), AIMessage("done")]}
 
-    pieces = {"context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
+    pieces = {"Context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
     row = vd.run_case(pieces, Graph(), {"id": "t", "input": "q"}, "thread", max_approvals=3)
     assert row["status"] == "ok" and row["route"] == {"intent": "citation", "complexity": None} and row["answer"] == "done"
     assert row["tool_calls"] == [{"name": "format_citation", "args": {"arxiv_id": "1"}}]
@@ -133,14 +133,16 @@ def test_driver_fallback_turns_a_budget_error_into_the_fallback_message_and_keep
     class Budget:
         checkpointer = None
 
-        def invoke(self, *a, **k):
+        def stream(self, *a, **k):
             raise GraphRecursionError("limit")
+            yield                                                           # noqa: a generator that raises at once
 
     class Boom(Budget):
-        def invoke(self, *a, **k):
+        def stream(self, *a, **k):
             raise RuntimeError("down")
+            yield
 
-    pieces = {"context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
+    pieces = {"Context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
     b = vd.run_case(pieces, Budget(), {"id": "t", "input": "q"}, "thread", 3)
     assert b["status"] == "budget" and b["answer"] == "I could not finish" and b["budget_stop"]
     e = vd.run_case(pieces, Boom(), {"id": "t", "input": "q"}, "thread", 3)
@@ -195,7 +197,7 @@ def test_driver_stops_approving_at_the_limit():
                 values = {"messages": []}
             return S()
 
-    pieces = {"context": None, "run_traced": always_paused, "recursion_limit": 14, "budget_message": "x", "Command": Cmd}
+    pieces = {"Context": None, "run_traced": always_paused, "recursion_limit": 14, "budget_message": "x", "Command": Cmd}
     row = vd.run_case(pieces, Graph(), {"id": "t", "input": "q"}, "thread", max_approvals=2)
     assert row["status"] == "interrupted" and row["approvals"] == 2
 
@@ -298,3 +300,235 @@ def test_retrieval_miss_is_not_claimed_when_the_answer_cites_a_reference_id_cut_
     assert categorise(cited, case) == "hallucination"          # the tool returned LoRA: the answer cites it
     missed = {**base, "answer": "The collection has no such paper."}
     assert categorise(missed, case) == "retrieval miss"
+
+
+# ---------------------------------------------------------------- review fixes (Stage 13 code review)
+def test_extra_calls_uses_min_calls_and_the_matched_set():
+    from eval.run_eval import extra_calls, matched_set
+
+    two_entries = {"tools": ["search_papers", "format_citation"], "tools_alt": [["format_citation"]], "optional_tools": ["check_citation"], "min_calls": 4}
+    assert matched_set(two_entries, ["search_papers", "search_papers", "format_citation", "format_citation"]) == ["search_papers", "format_citation"]
+    assert extra_calls(two_entries, ["search_papers", "search_papers", "format_citation", "format_citation"]) == 0
+    assert extra_calls(two_entries, ["search_papers", "search_papers", "format_citation", "format_citation", "check_citation"]) == 1
+    alt = {"tools": ["search_papers", "remove_from_library"], "tools_alt": [["remove_from_library"]], "optional_tools": ["get_paper"]}
+    assert matched_set(alt, ["remove_from_library", "get_paper"]) == ["remove_from_library"]
+    assert extra_calls(alt, ["remove_from_library", "get_paper"]) == 1              # measured against the matched set
+    assert matched_set(alt, ["get_paper"]) is None and extra_calls(alt, ["get_paper"]) == 0
+
+
+def test_a_run_that_did_not_finish_has_no_right_path_no_latency_and_counts_as_an_error():
+    from eval.run_eval import mean_and_spread, summarise_rows
+
+    case = {"id": "c", "route": "other", "tools": [], "reference": "r"}
+    ok = score_row(case, {"status": "ok", "route": {"intent": "other"}, "tool_calls": [], "latency_s": 10.0, "tokens_in": 1, "tokens_out": 1}, Verdict(correct=True, reason=""))
+    crashed = score_row(case, {"status": "error", "error": "boom", "route": {}, "tool_calls": [], "latency_s": 1140.0, "tokens_in": 0, "tokens_out": 0}, Verdict(correct=False, reason="no answer"))
+    paused = score_row(case, {"status": "interrupted", "route": {"intent": "other"}, "tool_calls": [], "latency_s": 2.0}, Verdict(correct=False, reason="no answer"))
+    assert ok["tools_ok"] and not crashed["tools_ok"] and not paused["tools_ok"]
+    assert crashed["latency"] is None and paused["latency"] is None
+    s = summarise_rows([ok, crashed, paused])
+    assert s["latency"] == 10.0 and s["latency_p50"] == 10.0 and s["latency_n"] == 1 and s["errors"] == 2
+    assert mean_and_spread([s, s])["latency"]["mean"] == 10.0
+
+
+def test_cost_is_none_not_zero_when_the_model_has_no_price(monkeypatch):
+    import eval.run_eval as re13
+
+    monkeypatch.setattr(re13, "cost_usd", lambda *a, **k: None)
+    row = score_row({"id": "c", "route": "other", "tools": [], "reference": "r"},
+                    {"status": "ok", "route": {"intent": "other"}, "tool_calls": [], "latency_s": 1.0, "tokens_in": 100, "tokens_out": 10}, Verdict(correct=True, reason=""))
+    assert row["cost"] is None
+    s = re13.summarise_rows([row])
+    assert s["cost"] is None and s["cost_total"] is None
+    assert re13.mean_and_spread([s])["cost"]["mean"] is None
+
+
+def test_rescore_keeps_every_earlier_scoring_and_records_it_in_meta(tmp_path, monkeypatch):
+    import eval.run_eval as re13
+
+    case = {"id": "c1", "input": "q", "route": "citation", "tools": ["format_citation"], "reference": "r"}
+    monkeypatch.setattr(re13, "load_cases", lambda path=None: [case])
+    raw = {"id": "c1", "status": "ok", "route": {"intent": "citation"}, "tool_calls": [{"name": "format_citation", "args": {}}, {"name": "check_citation", "args": {}}],
+           "answer": "a", "latency_s": 1.0, "tokens_in": 1, "tokens_out": 1}
+    (tmp_path / "raw_current_rep1.jsonl").write_text(json.dumps(raw) + "\n", encoding="utf-8")
+    (tmp_path / "rows_current_rep1.jsonl").write_text(json.dumps(score_row(case, raw, Verdict(correct=True, reason="v"))) + "\n", encoding="utf-8")
+    (tmp_path / "results_current.json").write_text(json.dumps({"commit": "abc"}), encoding="utf-8")
+    first = re13.rescore(tmp_path, ["current"])
+    case["optional_tools"] = ["check_citation"]
+    second = re13.rescore(tmp_path, ["current"])
+    assert first.name == "scored_v1" and second.name == "scored_v2"
+    assert not json.loads((tmp_path / "scored_v1" / "rows_current_rep1.jsonl").read_text())["tools_ok"]   # the first scoring, untouched
+    assert json.loads((tmp_path / "rows_current_rep1.jsonl").read_text())["tools_ok"]
+    meta = json.loads((tmp_path / "meta_current.json").read_text())
+    assert [r["kept_under"] for r in meta["rescores"]] == ["scored_v1", "scored_v2"] and all(r["testset_sha256"] for r in meta["rescores"])
+
+
+def test_rescore_refuses_a_repeat_without_verdicts(tmp_path, monkeypatch):
+    import eval.run_eval as re13
+
+    monkeypatch.setattr(re13, "load_cases", lambda path=None: [{"id": "c1", "input": "q", "route": "other", "tools": [], "reference": "r"}])
+    (tmp_path / "raw_current_rep1.jsonl").write_text(json.dumps({"id": "c1", "status": "ok", "route": {}, "tool_calls": []}) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        re13.rescore(tmp_path, ["current"])
+
+
+def test_a_smoke_run_writes_to_only_files():
+    from eval.run_eval import suffix
+    assert suffix("pl01,ls02") == "_only" and suffix(None) == ""
+
+
+def test_snapshot_counts_skips_a_damaged_cache_file(tmp_path, monkeypatch):
+    import eval.run_eval as re13
+
+    cache = tmp_path / "data" / "cache" / "semantic_scholar"; cache.mkdir(parents=True)
+    (cache / "1234.5678.json").write_text("[1, 2]", encoding="utf-8")
+    (cache / "2345.6789.json").write_text(json.dumps({"data": {"citationCount": 7}, "retrieved_at": "2026-12-14"}), encoding="utf-8")
+    monkeypatch.setattr(re13, "ROOT", tmp_path)
+    out = tmp_path / "out"; out.mkdir()
+    re13.snapshot_counts(out)
+    assert json.loads((out / "counts_at_run.json").read_text()) == {"2345.6789": {"citation_count": 7, "retrieved": "2026-12-14"}}
+
+
+def test_driver_gives_every_case_its_own_user_and_a_trace_log_of_its_own(tmp_path):
+    import eval.version_driver as vd
+
+    class Ctx:
+        def __init__(self, user_id):
+            self.user_id = user_id
+
+    seen = {}
+
+    def fake_run_traced(graph, inputs, config, context, log=None):
+        seen["user"] = context.user_id; seen["log"] = log
+        return {"status": "ok", "answer": "fine", "route": {"intent": "other", "complexity": "simple"}, "events": []}
+
+    class Graph:
+        def get_state(self, config):
+            return type("S", (), {"values": {"messages": []}})()
+
+    pieces = {"run_traced": fake_run_traced, "Context": Ctx, "Command": None, "recursion_limit": 14, "budget_message": None}
+    row = vd.run_case(pieces, Graph(), {"id": "x", "input": "hi"}, "eval-current-r1-x", 3, trace_log=str(tmp_path / "t.jsonl"))
+    assert row["status"] == "ok" and seen["user"] == "eval-current-r1-x" and seen["log"] == str(tmp_path / "t.jsonl")
+
+
+def test_fallback_keeps_the_state_reached_before_a_budget_stop_or_an_error():
+    import eval.version_driver as vd
+    from langgraph.errors import GraphRecursionError
+
+    class Graph:
+        def __init__(self, exc):
+            self.exc = exc
+
+        def stream(self, inputs, config, stream_mode="values", **kw):
+            yield {"messages": inputs["messages"], "intent": "paper_lookup"}
+            raise self.exc
+
+    pieces = {"budget_message": "budget", "Context": None}
+    out = vd.run_fallback(pieces, Graph(GraphRecursionError("x")), "q", {}, None)
+    assert out["status"] == "budget" and out["state"]["intent"] == "paper_lookup"
+    out = vd.run_fallback(pieces, Graph(RuntimeError("down")), "q", {}, None)
+    assert out["status"] == "error" and out["state"]["intent"] == "paper_lookup" and "down" in out["error"]
+
+
+def test_driver_reads_the_inner_loop_when_a_run_was_cut():
+    import eval.version_driver as vd
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+    inner = [HumanMessage("q"), AIMessage("", tool_calls=[{"name": "save_to_library", "args": {"arxiv_id": "1"}, "id": "c1"}], id="a1"),
+             ToolMessage("saved", tool_call_id="c1", name="save_to_library")]
+
+    class Snap:
+        def __init__(self, values, tasks=()):
+            self.values, self.tasks = values, tasks
+
+    class Task:
+        def __init__(self, state):
+            self.state = state
+
+    class Graph:
+        def get_state(self, config, subgraphs=False):
+            if subgraphs:
+                return Snap({"messages": [HumanMessage("q")]}, [Task(Snap({"messages": inner}))])
+            return Snap({"messages": [HumanMessage("q")]})
+
+    def run_traced(graph, inputs, config, context, log=None):
+        return {"status": "interrupted", "answer": None, "route": {"intent": "action", "complexity": "complex"}, "events": []}
+
+    pieces = {"run_traced": run_traced, "Context": None, "Command": lambda **kw: kw, "recursion_limit": 14, "budget_message": None}
+    row = vd.run_case(pieces, Graph(), {"id": "x", "input": "q"}, "t", 0)
+    assert row["status"] == "interrupted" and [c["name"] for c in row["tool_calls"]] == ["save_to_library"] and row["tool_results"][0]["content"] == "saved"
+
+
+def test_driver_never_counts_an_id_less_message_twice_but_keeps_every_call():
+    import eval.version_driver as vd
+    from langchain_core.messages import AIMessage
+
+    m = AIMessage("", tool_calls=[{"name": "a", "args": {}, "id": None}, {"name": "b", "args": {}, "id": None}])   # no message id
+    calls, _ = vd._calls_and_results([m, m])
+    assert [c["name"] for c in calls] == ["a", "b", "a", "b"]
+    m2 = AIMessage("", tool_calls=[{"name": "a", "args": {}, "id": None}, {"name": "a", "args": {}, "id": None}], id="m")
+    calls, _ = vd._calls_and_results([m2, m2])
+    assert [c["name"] for c in calls] == ["a", "a"]                              # same message twice: once; two calls kept
+
+
+def test_seeding_refuses_to_run_without_a_library_path(monkeypatch, tmp_path):
+    import eval.version_driver as vd
+
+    monkeypatch.delenv("LIBRARY_PATH", raising=False)
+    with pytest.raises(RuntimeError):
+        vd.seed_library(None)
+
+
+def test_failure_categories_read_tool_errors_as_json_and_separate_run_errors():
+    from eval.failure_analysis import categorise
+
+    case = {"id": "pl08", "route": "paper_lookup", "tools": ["search_papers"], "reference": "cannot find", "refuse": True}
+    verdict_text = {"correct": False, "route_ok": True, "tools_ok": True, "status": "ok", "budget_stop": False, "answer": "It is by Kirillov.",
+                    "tool_results": [{"content": json.dumps({"verdict": "unverified", "detail": "no close title in the catalogue"})}]}
+    assert categorise(verdict_text, case) == "hallucination"                     # a correct tool verdict is not an argument error
+    bad_arg = {**verdict_text, "tool_results": [{"content": json.dumps({"error": "'abc' is not an arXiv id"})}]}
+    assert categorise(bad_arg, case) == "bad arguments"
+    crashed = {**verdict_text, "status": "error", "error": "OpenAIConnectionError: Connection error.", "answer": None, "tool_results": []}
+    assert categorise(crashed, case) == "run error"
+    paused = {**verdict_text, "status": "interrupted", "error": None, "answer": None, "tool_results": []}
+    assert categorise(paused, case) == "gave up"
+
+
+def test_required_ids_make_a_partial_retrieval_a_retrieval_miss():
+    from eval.failure_analysis import categorise
+
+    case = {"id": "ls02", "route": "literature_search", "tools": ["search_abstracts"], "reference": "Toolformer 2302.04761 and ReAct 2210.03629", "required_ids": ["2302.04761", "2210.03629"]}
+    row = {"correct": False, "route_ok": True, "tools_ok": True, "status": "ok", "budget_stop": False, "answer": "Toolformer (2302.04761) and Reflexion (2303.11366).",
+           "tool_results": [{"content": "[{\"source\": \"2302.04761\"}, {\"source\": \"2303.11366\"}]"}]}
+    assert categorise(row, case) == "retrieval miss"
+    row["tool_results"][0]["content"] = "[{\"source\": \"2302.04761\"}, {\"source\": \"2210.03629\"}]"
+    assert categorise(row, case) == "hallucination"
+
+
+def test_hand_grading_pick_does_not_depend_on_row_order_and_agree_validates():
+    from eval.hand_grading import agree, pick
+
+    rows = [{"id": c["id"], "route": c["route"], "refuse": c.get("refuse", False), "correct": True} for c in load_cases()]
+    a = [r["id"] for r in pick(rows)]
+    b = [r["id"] for r in pick(list(reversed(rows)))]
+    assert a == b and len(a) == 20
+    rows_file = Path(__file__).parent / "_rows.jsonl"
+    try:
+        rows_file.write_text(json.dumps({"id": "pl01", "correct": True}) + "\n", encoding="utf-8")
+        grades = rows_file.with_name("_grades.json")
+        grades.write_text(json.dumps({"grades": {"pl01": "true"}}), encoding="utf-8")
+        with pytest.raises(ValueError):
+            agree(rows_file, grades)
+        grades.write_text(json.dumps({"grades": {"zz99": True}}), encoding="utf-8")
+        with pytest.raises(ValueError):
+            agree(rows_file, grades)
+        grades.write_text(json.dumps({"grades": {"pl01": False}}), encoding="utf-8")
+        assert agree(rows_file, grades)["judge_more_lenient"] == 1
+    finally:
+        rows_file.unlink(missing_ok=True); rows_file.with_name("_grades.json").unlink(missing_ok=True)
+
+
+def test_search_papers_phrase_bonus_needs_whole_words():
+    from app.tools import search_papers
+
+    hits = [c["arxiv_id"] for c in search_papers.invoke({"query": "He"})["results"]]
+    assert hits == ["1512.03385"]                                                # Kaiming He: not 'Themselves', not 'the Limits'

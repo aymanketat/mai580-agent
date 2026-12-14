@@ -64,6 +64,7 @@ def test_retrieve_docs_shape_and_k(fake_embeddings, tmp_path, monkeypatch):
     monkeypatch.setattr(rag, "VECTOR_CACHE_DIR", tmp_path)
     hits = retrieve_docs("anything", k=3)
     assert len(hits) == 3 and all({"source", "start", "score", "text"} <= set(h) for h in hits)
+    assert [h["score"] for h in hits] == sorted((h["score"] for h in hits), reverse=True)   # best passage first
     assert all(h["source"] in {p.stem for p in rag.CORPUS_DIR.glob("*.md")} for h in hits)
     assert retrieve_docs("   ") == []                                          # no embedding call for an empty query
 

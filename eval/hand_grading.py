@@ -7,7 +7,8 @@
 writes a Markdown sheet with the question, the reference and the answer — and NOT the judge's verdict, so the grader
 is blind. The grader fills eval/results/stage13/hand_grades.json ({"grader": ..., "grades": {"id": true|false, ...},
 "notes": {...}}); `agree` then reports how often the judge agrees with the grader, with the disagreements listed.
-The selection is deterministic (sorted ids, stride over the file) so the sheet can be regenerated.
+The selection depends only on the set of ids (rows are taken in test-set order, two per route, two refusals,
+then a stride over the rest), so the sheet can be regenerated from any ordering of the same rows.
 """
 from __future__ import annotations
 
@@ -19,7 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 N = 20
 
 
+def testset_order() -> dict[str, int]:
+    return {json.loads(l)["id"]: i for i, l in enumerate(l for l in (ROOT / "eval" / "testset.jsonl").read_text(encoding="utf-8").splitlines() if l.strip())}
+
+
 def pick(rows: list[dict], n: int = N) -> list[dict]:
+    order = testset_order()
+    rows = sorted(rows, key=lambda r: (order.get(r["id"], len(order)), r["id"]))
     by_route: dict[str, list[dict]] = {}
     for r in rows:
         by_route.setdefault(r["route"], []).append(r)
@@ -66,7 +73,13 @@ def agree(rows_file: Path, grades_file: Path) -> dict:
     rows = {json.loads(l)["id"]: json.loads(l) for l in rows_file.read_text(encoding="utf-8").splitlines() if l.strip()}
     g = json.loads(grades_file.read_text(encoding="utf-8"))
     grades = g["grades"]
-    both = [(i, bool(grades[i]), bool(rows[i]["correct"])) for i in sorted(grades) if i in rows]
+    bad = {i: v for i, v in grades.items() if not isinstance(v, bool)}
+    if bad:
+        raise ValueError(f"grades must be JSON true/false, not {bad}")
+    unknown = sorted(i for i in grades if i not in rows)
+    if unknown:
+        raise ValueError(f"ids not in {rows_file.name}: {unknown}")
+    both = [(i, grades[i], bool(rows[i]["correct"])) for i in sorted(grades)]
     agreed = [i for i, h, j in both if h == j]
     disagreements = [{"id": i, "hand": h, "judge": j, "judge_reason": rows[i].get("judge_reason"), "note": (g.get("notes") or {}).get(i)}
                      for i, h, j in both if h != j]
@@ -78,6 +91,8 @@ def agree(rows_file: Path, grades_file: Path) -> dict:
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv or argv[0] not in ("sheet", "agree"):
+        print(__doc__); return 2
+    if (argv[0] == "sheet" and len(argv) < 2) or (argv[0] == "agree" and len(argv) < 3):
         print(__doc__); return 2
     if argv[0] == "sheet":
         rows_file = Path(argv[1]); out = Path(argv[2]) if len(argv) > 2 else rows_file.parent / "hand_grading_sheet.md"

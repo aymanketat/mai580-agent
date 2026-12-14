@@ -101,7 +101,7 @@ def search_papers(query: str, max_results: int = 5) -> dict:
         authors = _tokens(" ".join(p["authors"]))
         aliases = _tokens(" ".join(ALIASES.get(arxiv_id, [])))
         score = sum(3 * (t in title) + 2 * (t in aliases) + 2 * (t in authors) + (t in abstract) for t in q)
-        if phrase and phrase in p["title"].lower():
+        if phrase and re.search(r"\b" + re.escape(phrase) + r"\b", p["title"].lower()):   # whole words: 'He' is not in 'Themselves' 
             score += 4
         if score:
             scored.append((score, p["year"], p))

@@ -10,7 +10,11 @@ the current code (approval pauses, write tools). It uses `app.monitor.run_traced
 and a small fallback runner otherwise, so every version yields the same record shape:
 status, route {intent, complexity}, tool_calls [{name, args}], tool_results [{name, status, content}], answer,
 latency_s, tokens_in/out, cache_read, model_calls, approvals, error. Tool calls and results are read from the thread's
-final messages (each AI message's tool_calls once; the tool messages' first 500 characters), the same way for every version.
+final messages (each AI message's tool_calls once; the tool messages' first 500 characters), the same way for every
+version; when a run was cut (an error inside the loop, or the approval limit) the innermost subgraph's messages are
+read as well, so the calls made before the cut are on record. Every case runs on its own thread AND as its own user
+(Context(user_id=thread id)), so the Stage 7 profile of one case never reaches another. The Stage 12 trace of every
+run goes to --trace-log (a scratch file by default), never to the checkout's own eval/traces.jsonl.
 
 A write tool's approval pause (Stage 11) is approved by the driver, once per pause, up to --max-approvals: the
 evaluation stands in for the human and records how many approvals it gave. The library cases (group "library") run
@@ -23,6 +27,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -58,9 +63,9 @@ def load_version(repo: Path):
               "budget_message": getattr(g, "STEP_BUDGET_MESSAGE", None)}
     try:
         from app.state import Context
-        pieces["context"] = Context(user_id="eval")
+        pieces["Context"] = Context                                         # instantiated per case: one user per case
     except ImportError:
-        pieces["context"] = None
+        pieces["Context"] = None
     try:
         from app.monitor import run_traced
         pieces["run_traced"] = run_traced
@@ -75,13 +80,16 @@ def load_version(repo: Path):
 
 
 def _calls_and_results(messages):
+    """Every tool call once (an AI message is keyed by its id and the call's position; an id-less message is never
+    deduplicated) and every tool result's first 500 characters."""
     calls, results, seen = [], [], set()
     for m in messages or []:
-        for call in getattr(m, "tool_calls", None) or []:
-            key = (getattr(m, "id", None), call.get("id"))
-            if key in seen:
-                continue
-            seen.add(key)
+        for i, call in enumerate(getattr(m, "tool_calls", None) or []):
+            key = (m.id, i) if getattr(m, "id", None) else None
+            if key is not None:
+                if key in seen:
+                    continue
+                seen.add(key)
             calls.append({"name": call.get("name"), "args": call.get("args")})
         if getattr(m, "type", None) == "tool":
             results.append({"name": getattr(m, "name", None), "status": getattr(m, "status", "success"),
@@ -89,16 +97,42 @@ def _calls_and_results(messages):
     return calls, results
 
 
-def run_fallback(pieces, graph, text: str, config: dict) -> dict:
-    """Versions before Stage 12: invoke, read the final state."""
-    from langgraph.errors import GraphRecursionError
-    kwargs = {"context": pieces["context"]} if pieces["context"] is not None else {}
+def _leaf_messages(graph, config):
+    """The messages of the innermost running subgraph (an agent loop cut by an error or the approval limit): the
+    parent thread's state holds only the request until the wrapper returns."""
     try:
-        state = graph.invoke({"messages": [HumanMessage(text)]}, config, **kwargs)
+        snap = graph.get_state(config, subgraphs=True)
+    except Exception:                                                       # noqa: BLE001
+        return []
+    best = []
+    stack = [snap]
+    while stack:
+        node = stack.pop()
+        values = getattr(node, "values", None) or {}
+        msgs = values.get("messages") or []
+        if len(msgs) > len(best):
+            best = msgs
+        for task in getattr(node, "tasks", None) or []:
+            sub = getattr(task, "state", None)
+            if sub is not None and hasattr(sub, "values"):
+                stack.append(sub)
+    return best
+
+
+def run_fallback(pieces, graph, text: str, config: dict, context) -> dict:
+    """Versions before Stage 12: stream the run keeping the last state, so a run that is cut by the step budget or
+    by an exception still reports the route and the calls made up to the cut."""
+    from langgraph.errors import GraphRecursionError
+    kwargs = {"context": context} if context is not None else {}
+    last = None
+    try:
+        for chunk in graph.stream({"messages": [HumanMessage(text)]}, config, stream_mode="values", **kwargs):
+            last = chunk
     except GraphRecursionError:
-        return {"status": "budget", "answer": pieces["budget_message"], "state": None, "error": None}
+        return {"status": "budget", "answer": pieces["budget_message"], "state": last, "error": None}
     except Exception as exc:                                               # noqa: BLE001  record, never abort the batch
-        return {"status": "error", "answer": None, "state": None, "error": f"{type(exc).__name__}: {exc}"[:500]}
+        return {"status": "error", "answer": None, "state": last, "error": f"{type(exc).__name__}: {exc}"[:500]}
+    state = last or {}
     last = state["messages"][-1] if state.get("messages") else None
     answer = _text(last.content) if last is not None and getattr(last, "type", None) == "ai" else None
     status = "ok"
@@ -107,26 +141,31 @@ def run_fallback(pieces, graph, text: str, config: dict) -> dict:
     return {"status": status, "answer": answer, "state": state, "error": None}
 
 
-def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int) -> dict:
+def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trace_log: str | None = None) -> dict:
     usage, counter = UsageMetadataCallbackHandler(), CallCounter()
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": pieces["recursion_limit"],
               "callbacks": [usage, counter]}
+    context = pieces["Context"](user_id=thread_id) if pieces.get("Context") is not None else None
     t0 = time.perf_counter()
     approvals, budget_stop, route = 0, False, {}
     if pieces["run_traced"] is not None:
-        run = pieces["run_traced"](graph, {"messages": [HumanMessage(case["input"])]}, config, pieces["context"], log=False)
+        log = trace_log or os.path.join(tempfile.mkdtemp(prefix="eval13-trace-"), "traces.jsonl")
+        run = pieces["run_traced"](graph, {"messages": [HumanMessage(case["input"])]}, config, context, log=log)
         runs = [run]
         while run["status"] == "interrupted" and approvals < max_approvals:
             approvals += 1
-            run = pieces["run_traced"](graph, pieces["Command"](resume={"action": "approve"}), config, pieces["context"], log=False)
+            run = pieces["run_traced"](graph, pieces["Command"](resume={"action": "approve"}), config, context, log=log)
             runs.append(run)
         status, answer, error = run["status"], run.get("answer"), run.get("error")
         budget_stop = any(e.get("event") == "budget_exhausted" for r in runs for e in r.get("events", []))
         route = {"intent": run["route"].get("intent"), "complexity": run["route"].get("complexity")}
         state = graph.get_state(config).values                              # the thread's final messages: every call and result once
-        calls, results = _calls_and_results(state.get("messages"))
+        messages = state.get("messages") or []
+        if status != "ok" and not any(getattr(m, "type", None) == "tool" for m in messages):
+            messages = _leaf_messages(graph, config) or messages             # the loop never returned: read it where it stopped
+        calls, results = _calls_and_results(messages)
     else:
-        out = run_fallback(pieces, graph, case["input"], config)
+        out = run_fallback(pieces, graph, case["input"], config, context)
         status, answer, error, state = out["status"], out["answer"], out["error"], out["state"] or {}
         if not state and hasattr(graph, "get_state") and getattr(graph, "checkpointer", None):
             try:
@@ -150,9 +189,11 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int) -> d
 
 
 def seed_library(seed: Path | None):
+    """Reset the library file the cases write to. LIBRARY_PATH is set by run_eval.py (a scratch folder) or by main()
+    when it is missing, so the real data/library.jsonl is never touched."""
     path = os.getenv("LIBRARY_PATH")
     if not path:
-        return
+        raise RuntimeError("LIBRARY_PATH is not set: the library cases would write to the real library")
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(seed.read_text(encoding="utf-8") if seed else "", encoding="utf-8")
@@ -172,22 +213,30 @@ def main(argv=None) -> int:
     ap.add_argument("--max-approvals", type=int, default=3)
     ap.add_argument("--library-seed", default=None, help="library file content for the library cases (needs LIBRARY_PATH)")
     ap.add_argument("--only", default=None, help="comma-separated case ids")
+    ap.add_argument("--trace-log", default=None, help="where run_traced writes its records (default: a scratch file)")
     args = ap.parse_args(argv)
 
-    cases = [json.loads(l) for l in Path(args.cases).read_text(encoding="utf-8").splitlines() if l.strip()]
+    cases_path, out = Path(args.cases).resolve(), Path(args.out).resolve()  # resolved before load_version chdirs
+    seed = Path(args.library_seed).resolve() if args.library_seed else None
+    trace_log = str(Path(args.trace_log).resolve()) if args.trace_log else None
+    cases = [json.loads(l) for l in cases_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     if args.only:
         wanted = set(args.only.split(","))
         cases = [c for c in cases if c["id"] in wanted]
+    if any(c.get("group") == "library" for c in cases) and not os.getenv("LIBRARY_PATH"):
+        scratch = Path(tempfile.mkdtemp(prefix="eval13-library-"))          # never the real library
+        os.environ["LIBRARY_PATH"] = str(scratch / "library.jsonl")
+        os.environ.setdefault("EXPORT_DIR", str(scratch / "exports"))
+        print(f"LIBRARY_PATH was not set: the library cases use {scratch}", flush=True)
     pieces = load_version(Path(args.repo).resolve())
     graph = pieces["build_graph"]()
-    out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     rows: dict[str, dict] = {}
 
     def one(case):
         thread = f"eval-{args.version}-r{args.rep}-{case['id']}"
         try:
-            return run_case(pieces, graph, case, thread, args.max_approvals)
+            return run_case(pieces, graph, case, thread, args.max_approvals, trace_log)
         except Exception as exc:                                            # noqa: BLE001  the driver itself failed on this case
             return {"id": case["id"], "input": case["input"], "status": "error", "error": f"driver: {type(exc).__name__}: {exc}"[:500],
                     "route": {}, "tool_calls": [], "tool_results": [], "answer": None, "latency_s": None,
@@ -201,7 +250,7 @@ def main(argv=None) -> int:
             rows[row["id"]] = row
             print(f"  {args.version} r{args.rep} {row['id']}: {row['status']} {row['latency_s']}s", flush=True)
     if library:
-        seed_library(Path(args.library_seed) if args.library_seed else None)
+        seed_library(seed)
         for case in library:
             row = one(case)
             rows[row["id"]] = row

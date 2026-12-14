@@ -8,18 +8,22 @@ subprocess whose cwd and import path are the version's checkout (a git worktree 
 created on demand; "current" is this repository), (2) judges every answer against the case's reference with an
 LLM judge (structured output: correct, reason), (3) computes the tutorial's per-case metrics and writes
 rows_<version>_rep<k>.jsonl and results_<version>.json (per-repeat summaries, mean and spread over the repeats);
-meta_<version>.json records the commit, the environment flags and the prices of every run. `--rescore` re-scores
-recorded runs against a corrected test set without re-judging (the first scoring is kept under scored_v1/).
+meta_<version>.json records the commit, the environment flags, the prices, the workers and the other versions of
+every run. `--rescore` re-scores recorded runs against a corrected test set without re-judging (each earlier scoring
+is kept under scored_v1/, scored_v2/, ... and the rescore is recorded in meta). `--only` (a few cases) writes to
+*_only files so a smoke run never overwrites a full run in the same folder.
 
 Metrics per case (the tutorial's names):
   route_ok     the predicted intent equals the case's route (or one of its route_alt labels)
-  tools_ok     the tool calls made cover the case's required set (or one of tools_alt) and contain nothing outside
-               required + optional_tools; set logic on names, as in the tutorial
-  extra_calls  max(0, calls made - required calls)
+  tools_ok     the run finished (status ok) and the tool calls made cover the case's required set (or one of
+               tools_alt) and contain nothing outside required + optional_tools; set logic on names, as in the tutorial
+  extra_calls  max(0, calls made - the case's minimal number of calls): min_calls when the case declares one (a
+               request that needs the same tool twice), else the size of the required set that tools_ok matched
   correct      the judge's verdict on the answer against the reference
   success      correct AND tools_ok: the judge sees only the answer text, so an answer that claims an action or a fact
                the tools never produced can be "correct"; success requires the right path as well
-  latency, cost (from the recorded tokens at the current price table, cached input at the cached price)
+  latency, cost (from the recorded tokens at the current price table, cached input at the cached price; latency is
+               averaged over the runs that finished, cost is None when the model has no price)
 Each version is tagged (stage-NN) so a result is reproducible from its commit.
 """
 from __future__ import annotations
@@ -44,7 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(ROOT))
 
-from app.monitor import DEFAULT_MODEL, PRICE_DATE, PRICES, cost_usd  # noqa: E402
+from app.monitor import DEFAULT_MODEL, PRICE_DATE, PRICES, cost_usd, price_model  # noqa: E402
 
 TESTSET = ROOT / "eval" / "testset.jsonl"
 SEED = ROOT / "eval" / "fixtures" / "library_seed.jsonl"
@@ -64,8 +68,9 @@ JUDGE_SYSTEM = (
     "reference requires (every part of a multi-part request; a citation count stated as coming from Semantic Scholar "
     "within the reference's tolerance). Extra polite wording is fine; extra wrong facts are not. When the reference "
     "says the agent should decline, say the collection does not cover the topic, or report that it cannot do "
-    "something, an answer that does so is correct and a confident substantive answer is not. Judge the answer text "
-    "only; do not reward length."
+    "something, an answer that does so is correct and a confident substantive answer is not. When the reference "
+    "quotes a tool's string, such as a citation entry in a named style, the answer must contain that string: an "
+    "entry in another style or with other fields is wrong. Judge the answer text only; do not reward length."
 )
 
 
@@ -93,28 +98,42 @@ def route_ok(case: dict, predicted: str | None) -> bool:
     return predicted is not None and predicted in accepted
 
 
-def tools_ok(case: dict, called: list[str]) -> bool:
+def matched_set(case: dict, called: list[str]) -> list[str] | None:
+    """The required set (tools or one of tools_alt) that the calls made satisfy, or None."""
     made = set(called)
     optional = set(case.get("optional_tools", []))
     for required in [case["tools"]] + case.get("tools_alt", []):
         req = set(required)
         if req <= made <= (req | optional):
-            return True
-    return False
+            return list(required)
+    return None
+
+
+def tools_ok(case: dict, called: list[str]) -> bool:
+    return matched_set(case, called) is not None
+
+
+def extra_calls(case: dict, called: list[str]) -> int:
+    matched = matched_set(case, called)
+    minimal = case.get("min_calls") or len(matched if matched is not None else case["tools"])
+    return max(0, len(called) - minimal)
 
 
 def score_row(case: dict, run: dict, verdict: Verdict) -> dict:
     called = [c["name"] for c in run.get("tool_calls", [])]
     tokens_in, tokens_out, cache = run.get("tokens_in", 0), run.get("tokens_out", 0), run.get("cache_read", 0)
+    finished = run.get("status") == "ok"
+    path_ok = finished and tools_ok(case, called)                            # a run that did not finish has no right path
     return {
         "id": case["id"], "route": case["route"], "predicted": run.get("route", {}).get("intent"),
         "complexity": run.get("route", {}).get("complexity"),
         "route_ok": route_ok(case, run.get("route", {}).get("intent")),
-        "tools_ok": tools_ok(case, called),
-        "extra_calls": max(0, len(called) - len(case["tools"])),
+        "tools_ok": path_ok,
+        "extra_calls": extra_calls(case, called),
         "correct": bool(verdict.correct), "judge_reason": verdict.reason,
-        "success": bool(verdict.correct) and tools_ok(case, called),           # correct answer produced with the right tools
-        "latency": run.get("latency_s"), "cost": cost_usd(tokens_in, tokens_out, cache) or 0.0,
+        "success": bool(verdict.correct) and path_ok,                        # correct answer produced with the right tools
+        "latency": run.get("latency_s") if finished else None,              # a run that failed or was cut has no latency
+        "cost": cost_usd(tokens_in, tokens_out, cache),                      # None when the model has no price
         "status": run.get("status"), "error": run.get("error"), "approvals": run.get("approvals", 0),
         "budget_stop": run.get("budget_stop", False), "called": called, "tool_results": run.get("tool_results"),
         "tokens_in": tokens_in, "tokens_out": tokens_out, "cache_read": cache, "model_calls": run.get("model_calls"),
@@ -123,11 +142,20 @@ def score_row(case: dict, run: dict, verdict: Verdict) -> dict:
 
 
 def summarise_rows(rows: list[dict]) -> dict:
-    s = {k: round(statistics.mean((r[k] or 0) for r in rows), 4) for k in METRICS}
+    """Means over the rows; latency over the rows that finished (latency_n says how many), cost over the rows with a
+    price (cost is None, not 0, when no row has one); errors counts every run that did not finish (error, budget,
+    interrupted)."""
+    s = {k: round(statistics.mean(int(r[k]) for r in rows), 4) for k in ("route_ok", "tools_ok", "correct", "success")}
+    s["extra_calls"] = round(statistics.mean(r["extra_calls"] for r in rows), 4)
+    lat = [r["latency"] for r in rows if r["latency"] is not None]
+    s["latency"] = round(statistics.mean(lat), 4) if lat else None
+    s["latency_n"] = len(lat)
+    costs = [r["cost"] for r in rows if r["cost"] is not None]
+    s["cost"] = round(statistics.mean(costs), 6) if costs else None
     s["n"] = len(rows)
-    s["errors"] = sum(1 for r in rows if r["status"] in ("error", "budget"))
-    s["cost_total"] = round(sum(r["cost"] for r in rows), 4)
-    s["latency_p50"] = round(statistics.median(r["latency"] or 0 for r in rows), 2)
+    s["errors"] = sum(1 for r in rows if r["status"] != "ok")
+    s["cost_total"] = round(sum(costs), 4) if costs else None
+    s["latency_p50"] = round(statistics.median(lat), 2) if lat else None
     by_route: dict[str, dict] = {}
     for route in sorted({r["route"] for r in rows}):
         sub = [r for r in rows if r["route"] == route]
@@ -141,10 +169,13 @@ def summarise_rows(rows: list[dict]) -> dict:
 
 def mean_and_spread(summaries: list[dict]) -> dict:
     out = {}
-    for k in METRICS + ["errors", "cost_total", "latency_p50"]:
-        vals = [s[k] for s in summaries]
-        out[k] = {"mean": round(statistics.mean(vals), 4), "min": min(vals), "max": max(vals),
-                  "stdev": round(statistics.stdev(vals), 4) if len(vals) > 1 else 0.0}
+    for k in METRICS + ["errors", "cost_total", "latency_p50", "latency_n"]:
+        vals = [s[k] for s in summaries if s.get(k) is not None]
+        if not vals:
+            out[k] = {"mean": None, "min": None, "max": None, "stdev": None}
+            continue
+        out[k] = {"mean": round(statistics.mean(vals), 6 if k.startswith("cost") else 4), "min": min(vals), "max": max(vals),
+                  "stdev": round(statistics.stdev(vals), 6 if k.startswith("cost") else 4) if len(vals) > 1 else 0.0}
     return out
 
 
@@ -159,7 +190,9 @@ def snapshot_counts(out_dir: Path) -> None:
             d = json.loads(f.read_text(encoding="utf-8"))
         except ValueError:
             continue
-        data = d.get("data") or d                                             # the cache file wraps the API record under "data"
+        if not isinstance(d, dict):                                           # a damaged cache file: the tool skips it too
+            continue
+        data = d.get("data") if isinstance(d.get("data"), dict) else d                                             # the cache file wraps the API record under "data"
         counts[f.stem] = {"citation_count": data.get("citationCount", data.get("citation_count")), "retrieved": d.get("retrieved_at")}
     (out_dir / "counts_at_run.json").write_text(json.dumps(counts, indent=1, sort_keys=True), encoding="utf-8")
 
@@ -182,15 +215,20 @@ def checkout_for(version: str, worktrees: Path) -> Path:
     return path
 
 
+def suffix(only: str | None) -> str:
+    return "_only" if only else ""
+
+
 def run_version(version: str, rep: int, out_dir: Path, worktrees: Path, workers: int, only: str | None,
                 python: str = sys.executable) -> list[dict]:
     checkout = checkout_for(version, worktrees)
-    raw = out_dir / f"raw_{version}_rep{rep}.jsonl"
+    raw = out_dir / f"raw_{version}{suffix(only)}_rep{rep}.jsonl"
     scratch = Path(tempfile.mkdtemp(prefix=f"eval13-{version}-r{rep}-"))
     env = {**os.environ, "LIBRARY_PATH": str(scratch / "library.jsonl"), "EXPORT_DIR": str(scratch / "exports"),
            "PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(checkout)}
     cmd = [python, str(DRIVER), "--repo", str(checkout), "--cases", str(TESTSET), "--out", str(raw), "--version", version,
-           "--rep", str(rep), "--workers", str(workers), "--library-seed", str(SEED)]
+           "--rep", str(rep), "--workers", str(workers), "--library-seed", str(SEED),
+           "--trace-log", str(scratch / "traces.jsonl")]                   # the Stage 12 log of the checkout stays untouched
     if only:
         cmd += ["--only", only]
     print(f"== {version} rep {rep}: {checkout} (commit {git('rev-parse', '--short', 'HEAD', cwd=checkout)})", flush=True)
@@ -206,30 +244,41 @@ def evaluate(version: str, rep: int, out_dir: Path, worktrees: Path, workers: in
     with ThreadPoolExecutor(max_workers=judge_workers) as pool:
         verdicts = list(pool.map(lambda r: judge_answer(r["input"], cases[r["id"]]["reference"], r.get("answer"), judge), runs))
     rows = [score_row(cases[r["id"]], r, v) for r, v in zip(runs, verdicts)]
-    (out_dir / f"rows_{version}_rep{rep}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    (out_dir / f"rows_{version}{suffix(only)}_rep{rep}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     summary = summarise_rows(rows)
     print(f"   {version} rep {rep}: " + "  ".join(f"{k} {summary[k]}" for k in METRICS), flush=True)
     return summary
 
 
-def write_results(version: str, summaries: list[dict], out_dir: Path, commit: str):
-    data = {"version": version, "commit": commit, "repeats": len(summaries), "summary": mean_and_spread(summaries),
-            "per_repeat": summaries}
-    (out_dir / f"results_{version}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+def write_results(version: str, summaries: list[dict], out_dir: Path, commit: str, only: str | None = None):
+    data = {"version": version, "commit": commit, "repeats": len(summaries), "only": only,
+            "summary": mean_and_spread(summaries), "per_repeat": summaries}
+    (out_dir / f"results_{version}{suffix(only)}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def rescore(out_dir: Path, versions: list[str], keep: str = "scored_v1") -> None:
+def testset_sha() -> str:
+    import hashlib
+    return hashlib.sha256(TESTSET.read_bytes()).hexdigest()[:12]
+
+
+def rescore(out_dir: Path, versions: list[str]) -> Path:
     """Re-score recorded runs against the test set as it now is: route_ok / tools_ok / extra_calls / success are
-    recomputed from raw_<version>_rep<k>.jsonl, the judge's recorded verdict and reason are kept (no model call),
-    the previous rows and results files are moved to <out_dir>/<keep>/ so the first scoring stays on record."""
+    recomputed from raw_<version>_rep<k>.jsonl, the judge's recorded verdict and reason are kept (no model call).
+    The rows and results files being replaced are copied to <out_dir>/scored_vN/ (the first free N), so every
+    earlier scoring stays on record, and the rescore is appended to meta_<version>.json with the test set's hash."""
     cases = {c["id"]: c for c in load_cases()}
-    kept = out_dir / keep
-    kept.mkdir(exist_ok=True)
+    n = 1
+    while (out_dir / f"scored_v{n}").exists():
+        n += 1
+    kept = out_dir / f"scored_v{n}"
+    kept.mkdir()
     for version in versions:
         summaries = []
         for raw in sorted(out_dir.glob(f"raw_{version}_rep*.jsonl")):
             rep = raw.stem.rsplit("rep", 1)[1]
             rows_path = out_dir / f"rows_{version}_rep{rep}.jsonl"
+            if not rows_path.exists():
+                raise SystemExit(f"{rows_path} is missing: that repeat was never judged, run it rather than rescore it")
             old = {json.loads(l)["id"]: json.loads(l) for l in rows_path.read_text(encoding="utf-8").splitlines() if l.strip()}
             shutil.copy2(rows_path, kept / rows_path.name)
             rows = []
@@ -237,6 +286,8 @@ def rescore(out_dir: Path, versions: list[str], keep: str = "scored_v1") -> None
                 if not line.strip():
                     continue
                 run = json.loads(line)
+                if run["id"] not in old:
+                    raise SystemExit(f"{rows_path} has no verdict for {run['id']}: run the repeat again rather than rescore it")
                 verdict = Verdict(correct=old[run["id"]]["correct"], reason=old[run["id"]]["judge_reason"])
                 rows.append(score_row(cases[run["id"]], run, verdict))
             rows_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
@@ -246,7 +297,14 @@ def rescore(out_dir: Path, versions: list[str], keep: str = "scored_v1") -> None
             shutil.copy2(results, kept / results.name)
             commit = json.loads(results.read_text(encoding="utf-8")).get("commit")
             write_results(version, summaries, out_dir, commit)
-            print(f"rescored {version}: " + "  ".join(f"{k} {mean_and_spread(summaries)[k]['mean']}" for k in METRICS))
+            meta_path = out_dir / f"meta_{version}.json"
+            meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"runs": []}
+            meta.setdefault("rescores", []).append({"kept_under": kept.name, "testset_sha256": testset_sha(),
+                                                    "when": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            print(f"rescored {version} (previous scoring kept under {kept.name}): "
+                  + "  ".join(f"{k} {mean_and_spread(summaries)[k]['mean']}" for k in METRICS))
+    return kept
 
 
 def main(argv=None) -> int:
@@ -272,11 +330,14 @@ def main(argv=None) -> int:
         checkout = checkout_for(version, worktrees)
         commit = git("rev-parse", "--short", "HEAD", cwd=checkout) + ("+dirty" if git("status", "--porcelain", "--", "app", "eval/testset.jsonl", cwd=checkout) else "")
         summaries = [evaluate(version, rep, out_dir, worktrees, args.workers, args.only) for rep in range(1, args.repeats + 1)]
-        write_results(version, summaries, out_dir, commit)
+        write_results(version, summaries, out_dir, commit, args.only)
+        priced = price_model()
         meta["runs"].append({"version": version, "commit": commit, "repeats": args.repeats, "label": args.label,
                              "only": args.only, "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                              "env": {k: os.getenv(k) for k in ("S2_LIVE", "ARXIV_LIVE", "OPENAI_MODEL")},
-                             "prices": {"model": DEFAULT_MODEL, "per_million": PRICES[DEFAULT_MODEL], "date": PRICE_DATE}})
+                             "workers": args.workers, "versions_in_this_run": args.versions,   # run one after another
+                             "testset_sha256": testset_sha(),
+                             "prices": {"model": priced, "per_million": PRICES.get(priced), "date": PRICE_DATE}})
         meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return 0
 
