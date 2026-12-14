@@ -2,7 +2,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 
 import app.tools as tools
-from app.graph import RECURSION_LIMIT, build_graph
+from app.graph import RECURSION_LIMIT, build_agent_graph, build_graph
 from app.tools import TOOLS, check_citation, get_citation_count
 
 
@@ -16,9 +16,12 @@ def test_loop_uses_two_tools():
 
 
 def test_graph_closes_the_loop():
-    g = build_graph().get_graph()
+    # Stage 10: the loop is its own compiled graph (build_agent_graph), run inside the main graph's
+    # "agent" node, so its edges are checked on the builder; the main graph only shows the node.
+    g = build_agent_graph().get_graph()
     assert ("tools", "agent") in {(e.source, e.target) for e in g.edges}   # the edge that makes it an agent
     assert "final_answer" not in g.nodes
+    assert "agent" in build_graph().get_graph().nodes
 
 
 # ---- offline tool tests (no LLM, no network) ----

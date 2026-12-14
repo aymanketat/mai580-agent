@@ -252,10 +252,14 @@ def test_plan_execute_starts_from_a_fresh_state_every_turn():
 
 
 def test_main_graph_routes_multi_step_to_plan_execute():
-    g = build_graph(checkpointer=False).get_graph()
+    # Stage 10: the intent router is gone; the planner is reached as the "complex" architecture when
+    # build_graph(complex_route="planner") asks for it (Stage 9's data keeps the loop as the default).
+    g = build_graph(checkpointer=False, complex_route="planner").get_graph()
     edges = {(e.source, e.target, e.data) for e in g.edges}
-    assert ("classify", "plan_execute", "multi_step") in edges
+    assert ("classify_complexity", "plan_execute", "complex") in edges
     assert ("plan_execute", "remember", None) in edges
+    default = {(e.source, e.target, e.data) for e in build_graph(checkpointer=False).get_graph().edges}
+    assert ("classify_complexity", "agent", "complex") in default and "plan_execute" not in {e[1] for e in default}
 
 
 def test_step_agent_uses_the_executor_prompt(monkeypatch):

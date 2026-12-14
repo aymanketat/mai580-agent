@@ -1,26 +1,40 @@
-"""build_graph(): all the wiring lives here. You write this file."""
+"""build_graph(): all the wiring lives here. You write this file.
+
+Stage 10: every architecture is a compiled subgraph over the one State (build_direct_graph,
+build_rag_graph, build_agent_graph, build_planner_graph; build_workflow is the Stage 2 path, kept
+as a builder but not on the route). A complexity router (classify_complexity) sends each request to
+the cheapest architecture that solves it; the choice is measured in the Stage 10 experiment.
+"""
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphRecursionError
 from langgraph.graph import StateGraph, START, END
-from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.store.memory import InMemoryStore
 
 from app.nodes import (
     analyze, generate, review,
-    classify, route_by_intent,
+    classify_complexity, route_by_complexity,
     answer_concept, answer_general,
     agent,
     load_profile, remember,
     retrieve, grounded_answer,
+    recent, _drop_unanswered_tool_calls, _text,
 )
-from app.planning import build_planner_graph, make_plan_execute   # Stage 9
+from app.planning import build_planner_graph, build_react_graph, make_plan_execute   # Stage 9
 from app.state import Context, State
-from app.tools import TOOLS
 
-# Stage 5: a loop needs a stop. A run of this graph costs 4 steps without any tool
-# (load_profile, classify, agent, remember) plus 2 per agent -> tools round, and LangGraph stops
-# a run whose step count reaches the limit, so 14 allows four tool rounds (12 steps). The
-# installed default is 10007 (langgraph 1.2.12), not the 25 the docs mention, so without this an
-# agent that keeps calling tools would make thousands of model calls.
+# Budgets (langgraph 1.2.12, measured with stubs in tests/test_stage09.py and tests/test_stage10.py: a
+# run finishes iff its node executions including __start__ are at most the limit).
+# Stage 10 changed what RECURSION_LIMIT bounds. The deployed graph itself executes at most five nodes
+# (__start__, load_profile, classify_complexity, one architecture, remember). A compiled subgraph used
+# directly as a node (direct_answer, workflow) runs under the same limit with its OWN counter (2 and 3
+# executions). The loops do not ride on this limit at all: the agent loop runs inside make_run_agent
+# with AGENT_LIMIT and the planner inside make_plan_execute with PLANNER_LIMIT, so raising
+# RECURSION_LIMIT no longer changes how many tool rounds the agent gets (in Stages 7-9 it did: the
+# memory nodes shared the loop's counter and 14 meant four rounds). 14 is kept for the scripts that
+# pass it. The installed default is 10007, not the 25 the docs mention.
+AGENT_ROUNDS = 5
+AGENT_LIMIT = 2 + 2 * AGENT_ROUNDS      # 12: __start__ + agent + 5 x (tools, agent): the Stage 5 / Stage 9 loop budget
 RECURSION_LIMIT = 14
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
@@ -31,8 +45,9 @@ def repair_after_budget(graph, thread: dict):
     then fail. Answer the dangling calls with the budget message and close the turn with the
     fallback reply, written as if the graph's last node had produced it, so the thread stays
     usable. A run that finished exactly at the limit needs no repair: its real answer is
-    returned instead. Returns the message to show the user."""
-    from langchain_core.messages import AIMessage, ToolMessage
+    returned instead. Returns the message to show the user. Since Stage 10 the agent loop
+    catches its own budget error (make_run_agent), so this is reached only if the parent graph
+    itself is stopped."""
     snapshot = graph.get_state(thread)
     messages = snapshot.values.get("messages") or []
     last = messages[-1] if messages else None
@@ -45,22 +60,23 @@ def repair_after_budget(graph, thread: dict):
     graph.update_state(thread, {"messages": repairs + [fallback]}, as_node=final_node)
     return fallback
 
-# Stage 3 mapped every intent to its own answer node. Stage 4 sends the three intents that
-# need paper data into one tool-using branch; Stage 8 grounds concept questions in the paper
-# corpus (workflow RAG: retrieve, then answer from sources); other is still answered directly.
-ROUTES = {
-    "paper_lookup": "agent",
-    "literature_search": "agent",
-    "citation": "agent",
-    "concept": "retrieve",
-    "multi_step": "plan_execute",   # Stage 9: plan-then-execute for long requests
-    "other": "answer_general",
-}
-RAG_MODES = {"workflow": "retrieve", "agentic": "agent", "none": "answer_concept"}   # where concept goes
+
+# ---------------------------------------------------------------- the architectures (Stage 10 builders)
+def build_direct_graph(node=answer_general):
+    """Stage 1/3 architecture: one model call. The node is the Stage 3 'other' answer node (persona
+    prompt + profile note), so the direct version of the experiment is exactly the hybrid's simple
+    branch. START -> direct_answer -> END."""
+    builder = StateGraph(State)
+    builder.add_node("direct_answer", node)
+    builder.add_edge(START, "direct_answer")
+    builder.add_edge("direct_answer", END)
+    return builder.compile(checkpointer=False)
 
 
 def build_workflow():
-    """Stage 2: the fixed path analyze -> generate -> review, kept as a graph of its own."""
+    """Stage 2: the fixed path analyze -> generate -> review, kept as a builder (tests/test_stage02.py).
+    Not on any route: Stage 2's own experiment scored it below one model call (3.4 vs 3.9) at 27x the
+    input tokens."""
     builder = StateGraph(State)
     builder.add_node("analyze", analyze)
     builder.add_node("generate", generate)
@@ -72,82 +88,156 @@ def build_workflow():
     return builder.compile()
 
 
-def build_graph(checkpointer=None, store=None, rag: str = "workflow"):
-    """Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in
-    the invoke config, so a thread remembers earlier turns.
-    Stage 7: a store keeps a profile per user across threads; the user comes from the runtime
-    context (invoke(..., context=Context(user_id=...))). Without a context the run is anonymous:
-    no profile is read or written.
-    Stage 8: concept questions are grounded in the paper corpus. rag="workflow" (default) routes
-    them retrieve -> grounded_answer; "agentic" routes them to the agent, which has the
-    search_abstracts tool; "none" answers them directly as before (the baseline).
-    Stage 9: multi_step requests go to plan_execute, which runs the planner graph
-    (planner -> executor -> replanner) on a fresh state and returns the final answer.
-
-    checkpointer: None -> a fresh InMemorySaver (memory for this process only);
-                  a saver such as SqliteSaver -> memory that survives a restart;
-                  False -> no checkpointer at all (the Stage 5 behaviour, kept for experiments).
-    store:        None -> a fresh InMemoryStore; a store such as SqliteStore -> profiles that
-                  survive a restart.
-    """
-    if rag not in RAG_MODES:
-        raise ValueError(f"rag must be one of {sorted(RAG_MODES)}, not {rag!r}")
-    builder = StateGraph(State, context_schema=Context)
-    builder.add_node("load_profile", load_profile)
-    builder.add_node("classify", classify)
-    builder.add_node("agent", agent)
-    # handle_tool_errors=True turns any exception inside a tool into an error ToolMessage
-    # instead of aborting the run (the default only does that for bad arguments).
-    builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
-    builder.add_node("retrieve", retrieve)                 # Stage 8: workflow RAG (unreachable, not removed, in other modes)
+def build_rag_graph():
+    """Stage 8 workflow RAG: retrieve -> grounded_answer (one embedding, one model call); the
+    'predictable' architecture."""
+    builder = StateGraph(State)
+    builder.add_node("retrieve", retrieve)
     builder.add_node("grounded_answer", grounded_answer)
-    builder.add_node("answer_concept", answer_concept)
-    builder.add_node("answer_general", answer_general)
-    builder.add_node("plan_execute", make_plan_execute(build_planner_graph()))   # Stage 9: a compiled graph inside a node
-    builder.add_node("remember", remember)
-
-    builder.add_edge(START, "load_profile")             # Stage 7: read the user's profile first
-    builder.add_edge("load_profile", "classify")
-    builder.add_conditional_edges("classify", route_by_intent, {**ROUTES, "concept": RAG_MODES[rag]})
+    builder.add_edge(START, "retrieve")
     builder.add_edge("retrieve", "grounded_answer")
-    builder.add_edge("grounded_answer", "remember")
-    # The agent loop (ReAct): tools_condition -> "tools" while the last message has tool_calls,
-    # else the final answer. Stage 5 closes the loop: after the tools run, control returns to
-    # the agent, which looks at the results and decides whether to call more tools or to answer.
-    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
-    builder.add_edge("tools", "agent")      # Stage 4 had: "tools" -> "final_answer"
-    builder.add_edge("answer_concept", "remember")       # Stage 7: every final answer passes
-    builder.add_edge("answer_general", "remember")       # through remember before END
-    builder.add_edge("plan_execute", "remember")         # Stage 9
-    builder.add_edge("remember", END)
+    builder.add_edge("grounded_answer", END)
+    return builder.compile(checkpointer=False)
+
+
+def build_agent_graph(node=agent):
+    """Stage 5 ReAct loop agent <-> tools with the six tools (app.planning.build_react_graph is the
+    single definition; the Stage 9 executor uses it with step_agent)."""
+    return build_react_graph(node)
+
+
+def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
+    """The main-graph node for the agent loop. It runs the compiled loop with its own budget on the
+    recent window and returns the NEW messages (tool calls, tool results, answer), so the thread keeps
+    the trace as in Stages 5-9. Measured (tests/test_stage10.py): a compiled loop added directly as a
+    node runs under the parent's recursion_limit with its own counter (six rounds under 14) and its
+    GraphRecursionError aborts the run before remember; the wrapper decouples the budget from the
+    parent and turns the error into the budget message plus what the tools had found, so remember
+    always runs and the thread never holds an unanswered tool call."""
+    def run_agent(state: State) -> dict:
+        window = recent(state["messages"])
+        inputs = {"messages": window, "profile": state.get("profile") or {}}
+        last = inputs
+        try:
+            for last in agent_graph.stream(inputs, {"recursion_limit": limit}, stream_mode="values"):
+                pass                                      # keep the latest state: it survives a budget error
+            return {"messages": last["messages"][len(window):]}
+        except GraphRecursionError:                       # the loop's own budget ran out
+            new = last["messages"][len(window):]
+            found = [f"{m.name}: {_text(m.content)[:200]}" for m in new
+                     if isinstance(m, ToolMessage) and getattr(m, "status", "success") != "error" and _text(m.content).strip()]
+            note = STEP_BUDGET_MESSAGE
+            if found:
+                note += " What the tools found before the budget ran out: " + "; ".join(found)
+            return {"messages": _drop_unanswered_tool_calls(new) + [AIMessage(note)]}
+    return run_agent
+
+
+# ---------------------------------------------------------------- the hybrid (Stage 10 wiring)
+SUBGRAPH_FOR_LEVEL = {"simple": "direct_answer", "predictable": "workflow", "complex": "agent"}
+COMPLEX_ROUTES = {"agent": "agent", "planner": "plan_execute"}   # Stage 9's data keeps the planner off the default path
+
+
+def _architecture(route: str):
+    """The node the hybrid and the single-architecture versions share for each route."""
+    if route == "direct_answer":
+        return build_direct_graph()                        # compiled graph used as a node (tutorial API)
+    if route == "workflow":
+        return build_rag_graph()                           # compiled graph used as a node
+    if route == "agent":
+        return make_run_agent(build_agent_graph())         # wrapped: own budget, never aborts the run
+    if route == "plan_execute":
+        return make_plan_execute(build_planner_graph())    # wrapped: fresh state, past_steps never shared
+    raise ValueError(f"unknown architecture {route!r}")
+
+
+def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, store=None):
+    """classify_complexity -(route_by_complexity)-> {direct_answer | workflow | agent or plan_execute}.
+    memory=True adds load_profile before and remember after (the deployed graph); memory=False is the
+    experiment's hybrid version, so a single-architecture version differs from it by exactly the
+    classifier node."""
+    if complex_route not in COMPLEX_ROUTES:
+        raise ValueError(f"complex_route must be one of {sorted(COMPLEX_ROUTES)}, not {complex_route!r}")
+    routes = {**SUBGRAPH_FOR_LEVEL, "complex": COMPLEX_ROUTES[complex_route]}
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("classify_complexity", classify_complexity)
+    for node in sorted(set(routes.values())):
+        builder.add_node(node, _architecture(node))
+    builder.add_conditional_edges("classify_complexity", route_by_complexity, routes)
+    if memory:
+        builder.add_node("load_profile", load_profile)       # Stage 7: read the user's profile first
+        builder.add_node("remember", remember)
+        builder.add_edge(START, "load_profile")
+        builder.add_edge("load_profile", "classify_complexity")
+        for node in set(routes.values()):
+            builder.add_edge(node, "remember")               # every final answer passes through remember
+        builder.add_edge("remember", END)
+    else:
+        builder.add_edge(START, "classify_complexity")
+        for node in set(routes.values()):
+            builder.add_edge(node, END)
+        return builder.compile()
     store = store or InMemoryStore()
     if checkpointer is False:
         return builder.compile(store=store)
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
+def build_graph(checkpointer=None, store=None, complex_route: str = "agent"):
+    """The deployed graph: load_profile -> classify_complexity -> one architecture -> remember.
+    Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in the
+    invoke config, so a thread remembers earlier turns.
+    Stage 7: a store keeps a profile per user across threads; the user comes from the runtime
+    context (invoke(..., context=Context(user_id=...))). Without a context the run is anonymous.
+    Stage 10: the Stage 3 intent router is replaced by the complexity router; simple -> direct_answer
+    (one model call), predictable -> workflow (Stage 8 RAG), complex -> agent (Stage 5 loop) by
+    default, or the Stage 9 planner with complex_route="planner".
+
+    checkpointer: None -> a fresh InMemorySaver (memory for this process only);
+                  a saver such as SqliteSaver -> memory that survives a restart;
+                  False -> no checkpointer at all (kept for experiments).
+    store:        None -> a fresh InMemoryStore; a store such as SqliteStore -> profiles that
+                  survive a restart.
+    """
+    return build_hybrid(memory=True, complex_route=complex_route, checkpointer=checkpointer, store=store)
+
+
+def build_fixed(route: str):
+    """One architecture alone: a one-node parent around the same node the hybrid uses for that
+    route, so the single-architecture versions of the experiment differ from the hybrid by exactly
+    classify_complexity (same budgets, same streaming, same token accounting)."""
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node(route, _architecture(route))
+    builder.add_edge(START, route)
+    builder.add_edge(route, END)
+    return builder.compile()
+
+
+VERSIONS = {"direct": "direct_answer", "workflow": "workflow", "agent": "agent", "planner": "plan_execute"}
+
+
+def build_version(name: str):
+    """The Stage 10 experiment's systems: direct, workflow, agent, planner (one architecture each,
+    no memory nodes) and hybrid (classifier + the three default architectures, no memory nodes)."""
+    if name == "hybrid":
+        return build_hybrid(memory=False)
+    if name in VERSIONS:
+        return build_fixed(VERSIONS[name])
+    raise ValueError(f"unknown version {name!r}; choose one of {sorted(VERSIONS) + ['hybrid']}")
+
+
 def build_rag_variant(kind: str):
     """Stage 8 experiment: the three ways to answer a question about the collection, as small
-    graphs without router or memory (same questions; prompts and tools differ by design).
-    "none": answer_concept alone; "workflow": retrieve -> grounded_answer;
-    "agentic": the agent loop with its tools (including search_abstracts)."""
-    builder = StateGraph(State)
+    graphs without router or memory. "none": answer_concept alone; "workflow": retrieve ->
+    grounded_answer; "agentic": the agent loop with its tools (including search_abstracts)."""
     if kind == "none":
+        builder = StateGraph(State)
         builder.add_node("answer_concept", answer_concept)
         builder.add_edge(START, "answer_concept")
         builder.add_edge("answer_concept", END)
-    elif kind == "workflow":
-        builder.add_node("retrieve", retrieve)
-        builder.add_node("grounded_answer", grounded_answer)
-        builder.add_edge(START, "retrieve")
-        builder.add_edge("retrieve", "grounded_answer")
-        builder.add_edge("grounded_answer", END)
-    elif kind == "agentic":
-        builder.add_node("agent", agent)
-        builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
-        builder.add_edge(START, "agent")
-        builder.add_conditional_edges("agent", tools_condition)
-        builder.add_edge("tools", "agent")
-    else:
-        raise ValueError(f"unknown RAG variant {kind!r}")
-    return builder.compile()
+        return builder.compile()
+    if kind == "workflow":
+        return build_rag_graph()
+    if kind == "agentic":
+        return build_agent_graph()
+    raise ValueError(f"unknown RAG variant {kind!r}")

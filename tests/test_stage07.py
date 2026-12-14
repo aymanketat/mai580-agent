@@ -47,14 +47,18 @@ class _Runtime:
 
 
 def test_graph_wiring_for_memory():
+    # Stage 10 replaced classify (intent router) by classify_complexity and the answer nodes by the
+    # three architecture nodes; the memory contract is unchanged: load_profile first, every final
+    # answer through remember, nothing straight to END.
     g = build_graph().get_graph()
     edges = {(e.source, e.target) for e in g.edges}
-    assert ("__start__", "load_profile") in edges and ("load_profile", "classify") in edges
-    assert ("agent", "remember") in edges and ("grounded_answer", "remember") in edges   # Stage 8 default: concept -> RAG
-    assert ("answer_general", "remember") in edges and ("remember", "__end__") in edges
-    assert ("agent", "__end__") not in edges            # every final answer passes through remember
-    no_rag = {(e.source, e.target) for e in build_graph(rag="none").get_graph().edges}
-    assert ("answer_concept", "remember") in no_rag
+    assert ("__start__", "load_profile") in edges and ("load_profile", "classify_complexity") in edges
+    for node in ("direct_answer", "workflow", "agent"):
+        assert (node, "remember") in edges, node
+        assert (node, "__end__") not in edges, node          # every final answer passes through remember
+    assert ("remember", "__end__") in edges
+    planner = {(e.source, e.target) for e in build_graph(complex_route="planner").get_graph().edges}
+    assert ("plan_execute", "remember") in planner
 
 
 def test_load_profile_reads_the_users_namespace_only():

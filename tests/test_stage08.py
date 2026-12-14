@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 import app.nodes as nodes
 import app.rag as rag
-from app.graph import build_graph, build_rag_variant
+from app.graph import build_graph, build_rag_graph, build_rag_variant
 from app.nodes import grounded_answer, retrieve
 from app.rag import load_chunks, retrieve_docs, search_abstracts
 from app.tools import TOOLS
@@ -135,16 +135,19 @@ def test_grounded_answer_prompt_contains_sources_and_citation_rule(monkeypatch):
 
 
 def test_wiring_routes_concept_by_rag_mode():
-    for mode, target in {"workflow": "retrieve", "agentic": "agent", "none": "answer_concept"}.items():
-        g = build_graph(rag=mode).get_graph()
-        edges = {(e.source, e.target) for e in g.edges}
-        assert ("classify", target) in edges, mode
-        if mode == "workflow":                             # in other modes the RAG nodes are unreachable (still present, never drawn)
-            assert ("retrieve", "grounded_answer") in edges and ("grounded_answer", "remember") in edges
-    with pytest.raises(ValueError):
-        build_graph(rag="magic")
-    for kind in ("none", "workflow", "agentic"):
+    # Stage 10: the rag= knob is gone (the Stage 8 experiment settled it: workflow RAG is the
+    # architecture for explanations). Concept questions now reach retrieve -> grounded_answer through
+    # the complexity router's "predictable" level; the subgraph's own edges are checked on its builder.
+    g = build_graph().get_graph()
+    edges = {(e.source, e.target, e.data) for e in g.edges}
+    assert ("classify_complexity", "workflow", "predictable") in edges
+    assert ("workflow", "remember", None) in edges
+    inner = {(e.source, e.target) for e in build_rag_graph().get_graph().edges}
+    assert ("__start__", "retrieve") in inner and ("retrieve", "grounded_answer") in inner and ("grounded_answer", "__end__") in inner
+    for kind in ("none", "workflow", "agentic"):            # the Stage 8 experiment's three variants still build
         assert build_rag_variant(kind).get_graph().nodes
+    with pytest.raises(ValueError):
+        build_rag_variant("magic")
     assert "search_abstracts" in [t.name for t in TOOLS]
 
 

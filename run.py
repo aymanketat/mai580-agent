@@ -37,7 +37,7 @@ def describe(graph, thread: dict) -> str:
     messages = snapshot.values.get("messages", [])
     history = sum(1 for _ in graph.get_state_history(thread))
     pending = f", next={snapshot.next}" if snapshot.next else ""
-    return f"{len(messages)} messages, intent={snapshot.values.get('intent')!r}, {history} checkpoints{pending}"
+    return f"{len(messages)} messages, intent={snapshot.values.get('intent')!r}, complexity={snapshot.values.get('complexity')!r}, {history} checkpoints{pending}"
 
 
 def ask_user_id() -> str | None:

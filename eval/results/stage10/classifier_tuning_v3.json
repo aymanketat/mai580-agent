@@ -1,0 +1,809 @@
+{
+ "set": "eval\\stage10_tuning_set.jsonl",
+ "n": 61,
+ "repeats": 1,
+ "complexity_accuracy": "59/61",
+ "confusion": {
+  "complex->complex": 37,
+  "complex->predictable": 2,
+  "predictable->predictable": 19,
+  "simple->simple": 3
+ },
+ "downward_misroutes": 2,
+ "items": [
+  {
+   "text": "Who are the authors of 'Attention Is All You Need' and what year was it published?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent paper_lookup -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What are the key papers on parameter-efficient fine-tuning of large language models?",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent literature_search -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What is attention in neural networks, and why does it help with long sequences?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent concept -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you pull up the abstract for arXiv 2106.09685? I want to know what it claims before reading the whole thing.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent paper_lookup -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you find me papers on LLM agents that use external tools or APIs? I'm starting a literature review for my thesis.",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent literature_search -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you explain how the reparameterization trick works in variational autoencoders?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent concept -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What venue did 'Deep Residual Learning for Image Recognition' appear in, and in what year?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent paper_lookup -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I've read 'Chain-of-Thought Prompting Elicits Reasoning in Large Language Models'. Which later papers build on or extend that idea?",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent literature_search -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "A reference in my draft reads: Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. arXiv:1810.04805. Is this a real paper and is the citation correct?",
+   "complexity": "complex",
+   "intent": "citation",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent citation -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What's the difference between fine-tuning a model and in-context learning?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent concept -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Is arXiv 2302.13971 the Llama 2 paper or the original LLaMA paper? I have the two ids mixed up in my notes.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent paper_lookup -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "List the most cited papers on applying transformers to image classification, ranked by citation count.",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent literature_search -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "My .bib entry for the Vision Transformer paper (arXiv 2010.11929) lists only Dosovitskiy as the author and has no year field. Can you check it against the real paper and give me a corrected BibTeX entry?",
+   "complexity": "complex",
+   "intent": "citation",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent citation -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "How does RLHF work at a high level? I don't understand the reward model part.",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent concept -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Who wrote the Sentence-BERT paper, and when did it come out?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent paper_lookup -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Are there any pre-2016 papers on deep generative models I should read for background, like the GAN or VAE papers?",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent literature_search -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you proofread the introduction paragraph of my thesis for grammar and flow?",
+   "complexity": "simple",
+   "intent": "other",
+   "derived_from": "eval/routing.jsonl",
+   "label_rule": "intent other -> simple",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you explain what LoRA does differently from full fine-tuning, and when I'd actually want to use it?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Who wrote the original ResNet paper and what year did it come out?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "How many citations does 'Attention Is All You Need' have on Semantic Scholar right now?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which papers in my saved catalogue are about LLM agents or tool use, and how many papers do I have in it in total?",
+   "complexity": "complex",
+   "intent": "literature_search",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What's the exact arXiv id and latest version number of the Auto-Encoding Variational Bayes paper by Kingma and Welling?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "My name is Sara.",
+   "complexity": "simple",
+   "intent": "other",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What is my name?",
+   "complexity": "simple",
+   "intent": "other",
+   "derived_from": "eval/stage01_questions.jsonl",
+   "label_rule": "hand label (see STAGE01_BY_HAND)",
+   "predicted": {
+    "intent": "other",
+    "complexity": "simple"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which papers in my saved catalogue are about LLM agents or tool use, and how many papers do I have in it in total?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "literature_search",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What's the exact arXiv id and latest version number of the Auto-Encoding Variational Bayes paper by Kingma and Welling?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Is this a real paper? 'Gated Memory Compression for Long-Context Transformers', A. Vaswani and J. Devlin, arXiv:1908.10084, NeurIPS 2021. I want to cite it but can't find the PDF.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "How many citations does 'Attention Is All You Need' have on Semantic Scholar right now?",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Find the paper that introduced Sentence-BERT and give me its BibTeX entry.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Look up the Reflexion paper by Shinn et al. and give me its APA citation.",
+   "complexity": "complex",
+   "intent": "paper_lookup",
+   "derived_from": "eval/stage04_questions.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Can you look up the paper 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding' and give me the APA citation for it?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "How many citations does 'LoRA: Low-Rank Adaptation of Large Language Models' have on Semantic Scholar?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which one is cited more, 'LLaMA: Open and Efficient Foundation Language Models' or 'Llama 2: Open Foundation and Fine-Tuned Chat Models'? Give me both numbers.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I wrote down arXiv 2210.03629 in my notes but I forgot what it is. Can you tell me what the paper is about and then find me 3 other papers on the same topic?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Find papers about language model agents that reason and use tools, tell me which one is the most cited, and give me the BibTeX for that one.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "In my thesis draft I cited 'Generative Adversarial Networks' by Goodfellow, 2016. Is that correct? If something is wrong, fix it and give me the correct BibTeX entry.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I'm doing a related-work section on transformers for computer vision. Can you find the relevant papers in the collection and give me BibTeX entries for all of them?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "A reviewer flagged my reference 'Reflexion: Language Agents with Verbal Reinforcement Learning' by Yao, 2023. Can you check whether that reference is right, and also tell me how many citations the paper has so I know whether to keep it?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Here's an id from a lecture slide: 1301.3781. What is this paper, and can you find the paper in the collection that's closest to it and compare their citation counts?",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Give me the BibTeX for arXiv 1412.6980.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage05_multistep.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "citation",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I keep seeing Tree of Thoughts and Reflexion cited together and I suspect they come from the same group. Can you look both up and tell me which authors appear on both papers, and which of the two has more citations on Semantic Scholar? Then find any other paper in your collection by one of those shared authors (not these two) and give me its BibTeX entry.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I'm writing about how transformers crossed over from NLP into vision. Look up the ViT paper and the original 'Attention Is All You Need' paper and tell me whether any author is on both. ViT measures itself against convolutional networks, so also find the ResNet paper and compare the Semantic Scholar citation counts of all three: which one is the most cited? Give me a BibTeX entry for that most-cited paper.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Look up the LoRA paper for me: who is the first author and how many authors are there? Its abstract measures LoRA against full fine-tuning of a particular large model with a particular optimizer; tell me which model and which optimizer, and find both of those papers in your collection. Then give me the Semantic Scholar citation counts for all three papers, ranked from most to least cited, and the APA reference for the optimizer paper.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "My advisor insists that attention predates the Transformer. Find the paper that first introduced an attention mechanism for neural machine translation and the 'Attention Is All You Need' paper, then tell me how many years apart they are and which has more Semantic Scholar citations, roughly by what factor. Also give me the full author list of the earlier paper, check whether its last author has any other paper in your collection, and if so give me that paper's IEEE reference.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "For my related-work section on tool-using language models, look up the Toolformer paper: who is the first author, how many authors are there, and how many Semantic Scholar citations does it have? Then check whether its last author appears on any other paper in your collection. If so, tell me which paper it is and whether it came out in the same year, and give me that paper's APA reference.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I have this reference in my draft: 'Learning Transferable Visual Models From Natural Language Supervision', Sutskever et al., 2021. Can you verify it, and if anything is wrong, correct it and give me the IEEE version plus its Semantic Scholar citation count? Also, does the correct first author have any other paper in your collection? If so, tell me which of the two papers is cited more and give me the APA reference for that one.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "I'm writing the RLHF background section of my thesis. Find the InstructGPT paper, tell me its first author and how many authors it has, get its Semantic Scholar citation count and give me the APA reference. I also want to cite the paper that introduced learning from human preferences, 'Deep Reinforcement Learning from Human Preferences' by Christiano et al., 2017, so give me its BibTeX and citation count as well, and tell me which of the two is cited more.",
+   "complexity": "complex",
+   "intent": "multi_step",
+   "derived_from": "eval/stage09_long_requests.jsonl",
+   "label_rule": "needs a catalogue record or tool result -> complex",
+   "predicted": {
+    "intent": "multi_step",
+    "complexity": "complex"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper adds trainable low-rank matrices to frozen weights to adapt large language models cheaply?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What method interleaves reasoning traces with actions so a language model can use tools and recover from errors?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper lets a language model teach itself to call external APIs such as a calculator or a search engine?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What is the idea of training a generator and a discriminator against each other in a minimax game?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper combines a pre-trained seq2seq model with a dense retriever over Wikipedia for knowledge-intensive tasks?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which model learns image representations by predicting which caption goes with which image, using 400 million pairs?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What paper shows that a pure transformer applied to image patches can match convolutional networks on ImageNet?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which method lets a language model explore multiple reasoning paths with lookahead and backtracking, like a search tree?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper trains residual networks with skip connections to go much deeper, winning ImageNet 2015?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What optimizer computes adaptive learning rates from estimates of first and second moments of the gradients?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper fine-tunes GPT-3 with human feedback (RLHF) so that it follows instructions better?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper produces sentence embeddings with siamese BERT networks so that similar sentences can be compared with cosine similarity?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "concept",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "What paper frames every NLP task as text-to-text and studies transfer learning at scale with a large cleaned web corpus?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  },
+  {
+   "text": "Which paper proposes selective state-space models (Mamba) as an alternative to attention for long sequences?",
+   "complexity": "predictable",
+   "intent": "concept",
+   "derived_from": "eval/stage08_rag.jsonl",
+   "label_rule": "explanation / identification from abstracts -> predictable",
+   "predicted": {
+    "intent": "paper_lookup",
+    "complexity": "predictable"
+   },
+   "predictions": null,
+   "stable": null
+  }
+ ],
+ "intent_accuracy": "47/61"
+}

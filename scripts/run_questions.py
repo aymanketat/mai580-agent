@@ -22,7 +22,8 @@ from app.graph import RECURSION_LIMIT, STEP_BUDGET_MESSAGE, build_graph   # noqa
 
 
 def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
-    nodes, tool_calls, plans, steps = [], [], [], []
+    nodes, tool_calls, plans, steps, tool_results = [], [], [], [], []
+    seen_calls, seen_results = set(), set()
     # Tokens are counted per LLM call, not per message: nodes that store .content in a
     # state field (Stage 2) or build a fresh AIMessage carry no usage_metadata.
     usage_cb = UsageMetadataCallbackHandler()
@@ -39,8 +40,17 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
             nodes.append("/".join([ns.split(":")[0] for ns in namespace] + [node]))
             payload = payload or {}
             for m in payload.get("messages", []):
+                # Stage 10: a compiled loop run inside a node is streamed twice, once per inner step
+                # (namespace "agent/...") and once as the node's own update; the call id dedupes.
                 for call in getattr(m, "tool_calls", []) or []:
+                    if call.get("id") in seen_calls:
+                        continue
+                    seen_calls.add(call.get("id"))
                     tool_calls.append({"name": call["name"], "args": call["args"], "node": nodes[-1]})
+                if m.type == "tool" and getattr(m, "tool_call_id", None) not in seen_results:
+                    seen_results.add(m.tool_call_id)                     # what the tool returned: audit trail for grading
+                    content = m.content if isinstance(m.content, str) else str(m.content)
+                    tool_results.append({"name": m.name, "status": getattr(m, "status", "success"), "content": content[:500]})
                 if not namespace and m.type == "ai" and m.content:   # the main graph's answer, not an inner step's
                     final = m.content
             if "plan" in payload and node in ("planner", "replanner"):
@@ -57,6 +67,7 @@ def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
                    "output": sum(u["output_tokens"] for u in usage)},
         "nodes": nodes,
         "tool_calls": tool_calls,
+        "tool_results": tool_results,   # Stage 10: first 500 chars of each tool result (Stage 5 Q5 could not be audited without them)
         "plans": plans,              # Stage 9: the planner's plan, then each replanner revision
         "steps": steps,              # Stage 9: (step, result) per executor run
         "budget_exceeded": budget_exceeded,

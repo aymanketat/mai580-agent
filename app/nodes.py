@@ -290,3 +290,67 @@ def grounded_answer(state: State) -> dict:
     # the grounding rule is the last instruction before the sources; the profile note comes first
     system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + "\n\nSOURCES:\n\n" + context)
     return {"messages": [model.invoke([system] + recent(state["messages"]))]}
+
+
+# ---------------------------------------------------------------- Stage 10
+Level = Literal["simple", "predictable", "complex"]
+LEVELS = frozenset(Level.__args__)
+
+# The guide names the three classes by the cheapest architecture that answers them well. Its examples
+# come from old labelled sets that are NOT in eval/stage10_requests.jsonl (held-out measurement).
+COMPLEXITY_GUIDE = (
+    "Then label the request's complexity by the cheapest way to answer it well. "
+    "simple = no fact about any particular paper is needed: greetings, thanks, small talk, requests "
+    "outside papers (proofreading, translation), questions about research practice, writing, "
+    "citation-style rules or terminology, or about what you can do. "
+    "predictable = an explanation that the abstracts of the collection's papers can ground: what a "
+    "method, idea or model does and why (what attention is; fine-tuning versus in-context learning), "
+    "how two ideas differ, what a named paper proposes, or which single paper introduced an idea the "
+    "student describes (a 'which paper ...?' question answered by naming and explaining one paper is "
+    "predictable; listing several papers on a topic is complex); the answer is an explanation, not metadata. "
+    "complex = needs a catalogue record or a tool result: authors, year, arXiv id, version or author "
+    "count of a paper (who wrote a paper and when it came out are metadata, so complex even when the "
+    "paper is named by its title); a BibTeX, APA or IEEE entry; a citation count; checking or correcting a "
+    "reference; finding, listing, comparing or ranking papers; any request quoting an arXiv id or "
+    "asking for a paper's abstract or record; or several tasks in one message. A request that mixes "
+    "an explanation with any lookup is complex. If unsure between simple and predictable choose "
+    "predictable; between predictable and complex choose complex."
+)
+
+
+class Complexity(BaseModel):
+    """The tutorial's class, kept literally: the level decides which architecture answers."""
+    level: Level = Field(description="The cheapest architecture that answers the request well")
+
+
+class Routing(Complexity):
+    """One structured-output call fills both labels: the Stage 3 intent (kept for the record and
+    for the misroute analysis) and the complexity level that chooses the architecture."""
+    intent: Intent = Field(description="The single best category for the request")
+
+
+routing_classifier = model.with_structured_output(Routing)
+UNCLASSIFIED = "unclassified"
+
+
+def classify_complexity(state: State, config=None) -> dict:
+    """Stage 10 router node. One call returns the intent and the level; it reads the same recent()
+    window as the Stage 3 classifier. A refused or failed call falls back to complex, the
+    architecture with the most capability: a misroute upwards costs tokens, one downwards costs a
+    wrong answer. `config` is injected by LangGraph (callbacks, so the call's tokens are counted);
+    the function also works without it, as the tutorial's test calls it."""
+    try:
+        result = routing_classifier.invoke([SystemMessage(INTENT_GUIDE + "\n\n" + COMPLEXITY_GUIDE)] + recent(state["messages"]),
+                                           config=config)
+    except Exception as exc:                              # API error, refusal, validation
+        print(f"[classify_complexity] fell back to complex: {type(exc).__name__}: {exc}", file=sys.stderr)
+        result = None
+    if result is None:
+        return {"intent": UNCLASSIFIED, "complexity": "complex"}
+    return {"intent": result.intent, "complexity": result.level}
+
+
+def route_by_complexity(state: State) -> str:
+    """Routing function, not a node: the level if it is one of the three, else complex (safest)."""
+    level = state.get("complexity")
+    return level if level in LEVELS else "complex"

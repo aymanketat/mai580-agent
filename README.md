@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–9 are complete** (tags `stage-01`
-to `stage-09`). Stages 10–16 are not started: `app/guards.py`, `app/monitor.py` and
+grown stage by stage following the course tutorial; **Stages 1–10 are complete** (tags `stage-01`
+to `stage-10`). Stages 11–16 are not started: `app/guards.py`, `app/monitor.py` and
 `app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–9)
+## What is implemented (Stages 1–10)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -20,6 +20,7 @@ to `stage-09`). Stages 10–16 are not started: `app/guards.py`, `app/monitor.py
 | 7 | `load_profile` → … → `remember` + store | a profile per user (`name`, `topic`, `papers_read`, `preferences`) in a store keyed by the `user_id` from the runtime context; SQLite store in `run.py`, `/profile`, `/forget` |
 | 8 | `concept` → `retrieve` → `grounded_answer` | retrieval over the paper corpus (`data/papers/*.md`, embeddings `text-embedding-3-small`, in-memory vector store cached on disk); answers cite `[arxiv_id]` or say the collection does not cover it; `search_abstracts` tool for the agent (agentic RAG) |
 | 9 | `multi_step` → `plan_execute` (`planner → executor → replanner`) | plan-then-execute for long requests: the planner writes at most 5 steps, each step runs the Stage 5 loop on its own (3 tool rounds), the replanner lists uncovered parts and finishes or revises the plan; a provenance guard re-adds a skipped `format_citation` / `get_citation_count` / `check_citation` step; the planner graph runs inside one node on a fresh state per request |
+| 10 | `load_profile → classify_complexity → {direct_answer \| workflow \| agent} → remember` | a complexity router replaces the intent router: one structured-output call returns the intent (kept for the record) and a level — `simple` (one model call), `predictable` (Stage 8 retrieve → grounded answer), `complex` (the Stage 5 loop, six tools, five rounds; or the Stage 9 planner with `build_graph(complex_route="planner")`). Each architecture is a compiled subgraph over the one `State`; the loop runs inside a wrapper node with its own budget (`AGENT_LIMIT = 12`) so a budget stop never aborts the run. `build_version(name)` builds the experiment's systems (direct, workflow, agent, planner, hybrid) without memory nodes |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
 `planning.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
@@ -47,6 +48,8 @@ python run.py <thread_id>                          # resume a thread printed by 
 python scripts/inspect_graph.py                    # print the graph as Mermaid
 python scripts/inspect_graph.py "your question"    # stream one run node by node (nested graphs indented)
 python scripts/plan_experiment.py trace "a long request"   # Stage 9: full plan trace -> notes/stage09_plan_trace.md
+python scripts/hybrid_experiment.py run eval/stage10_requests.jsonl eval/results/stage10   # Stage 10: four systems x 30 requests
+python scripts/eval_complexity.py run eval/stage10_dev_boundary.jsonl out.json             # Stage 10: classifier accuracy on a labelled set
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -61,8 +64,11 @@ Stage 7: `run.py` asks for a user id at start-up and keeps a profile per user in
 (the old thread's messages could otherwise re-create it). The user id is runtime context passed by
 the application, never something the model reads from the chat; a thread belongs to the user who
 started it and is not resumed as someone else. Pressing Enter at the id prompt runs anonymously:
-no profile is read or written, as for scripts and tests that pass no context. The step budget is
-14 since Stage 7 (two steps for the memory nodes plus up to four tool rounds).
+no profile is read or written, as for scripts and tests that pass no context.
+
+Stage 10: `/state` also shows the level the router chose (`complexity`). The agent loop's budget is
+`AGENT_LIMIT = 12` (five tool rounds) inside its wrapper node; the main graph's `RECURSION_LIMIT`
+(14) bounds only the outer nodes since Stage 10 and no longer changes how many rounds the loop gets.
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three
@@ -110,8 +116,13 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - `eval/` — question sets (`*.jsonl`), raw runs and grades (`results/`), grader prompts and how to
   reproduce the grading (`grading/README.md`); `scripts/prepare_grading.py` anonymises a run for
   blind grading and `scripts/aggregate_grades.py` aggregates a three-grader panel (Stage 9 on).
-- `notes/M2_detailed.md` — Milestone 2 report so far (Stages 6–9: what was built, tests, experiment
-  tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace.
+- `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
+  tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
+  `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
+- Stage 10 evidence: `eval/stage10_requests.jsonl` (30 requests with verified expected facts),
+  `eval/stage10_tuning_set.jsonl` and `eval/stage10_dev_boundary.jsonl` (classifier tuning and
+  development sets), `eval/results/stage10/` (one raw run file per system, the citation cache as it
+  was at run time, classifier measurements, grading inputs and grades), `eval/grading/stage10_grading_prompt.md`.
 
 ## Known limitations
 
@@ -120,8 +131,9 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),
   and the extra call costs about 250 input tokens per turn. The 20-message window still forgets
   conversation details (not profile facts) from early turns of a long thread.
-- The experiment runner logs tool calls but not tool results, so some historical answers (for
-  example citation counts) cannot be audited after the fact (Stage 12 adds run logging).
+- The experiment runners before Stage 10 logged tool calls but not tool results, so some
+  historical answers (for example Stage 5's citation counts) cannot be audited after the fact; from
+  Stage 10 the first 500 characters of every tool result are recorded.
 - Semantic Scholar rate-limits readily; counts are reported with their retrieval date and may be
   cached or stale. Counts are per Semantic Scholar *record*: the record for an arXiv id can differ
   from the record for the published version of the same paper (arXiv 1406.2661, the GAN preprint,
@@ -135,6 +147,8 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   parallel calls. The provenance guard can remove a BibTeX entry no step produced, but a count or an
   APA/IEEE sentence the writer invented can only be flagged by the "Not completed" note, not removed.
   Its provenance guard recognises three kinds of part (citation entry, citation count, reference
-  check) by wording; other parts rely on the replanner's own judgement. Stage 10 adds a complexity
-  router so that each request goes to the cheapest architecture that solves it.
-- Routing accuracy (100% on 20 requests) was tuned on the same requests it was measured on.
+  check) by wording; other parts rely on the replanner's own judgement. Since Stage 10 the planner
+  is off the default path (`build_graph(complex_route="planner")` puts it back).
+- Routing accuracy (100% on 20 requests) was tuned on the same requests it was measured on. The
+  Stage 10 complexity guide was tuned on 61 earlier requests and an 18-item development set, not on
+  the 30 measured requests; its single-run accuracy varies by one or two items between runs.

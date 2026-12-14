@@ -845,3 +845,143 @@ only reads its head. Replacing the whole value is exactly what is wanted; with a
 and new plans would pile up, completed steps would run again, and `plan: []` could never end the
 loop. The rule from Stage 2 still holds: a field that accumulates gets a reducer, a field that is
 re-decided does not.
+
+## Stage 10 — Hybrid architecture
+
+**Limitation addressed.** Stages 1–9 built five ways to answer: one model call (Stage 1), a fixed
+analyse–generate–review workflow (Stage 2), a ReAct loop with tools (Stage 5), retrieval with a
+grounded answer (Stage 8) and plan-then-execute (Stage 9). Each stage's experiment showed where its
+architecture pays and where it costs: the workflow lost to one call on short facts (3.4 vs 3.9 at 27×
+the input tokens); the loop solved multi-step requests the one-round agent could not (5/10 vs 0/10)
+at 3.6× the tokens; retrieval grounded every explanation (14/14) where the loop cited 1/14; the planner
+cost 2.5× the loop's tokens and did not beat it (3/8 vs 6/8). Until now the choice was made by the
+Stage 3 intent router, which asks what the request is *about*; the question that decides cost and
+success is how much the request *needs*: no paper fact (a greeting), an explanation an abstract can
+ground, or a catalogue record or tool result. Stage 10 routes by that need and measures whether the
+hybrid matches the best single architecture on each class while costing less than the most capable
+one everywhere.
+
+**Built.** `classify_complexity` (one structured-output call that returns the Stage 3 intent, kept
+for the record, and a `complexity` level in {simple, predictable, complex}; `COMPLEXITY_GUIDE`
+defines the three levels by the cheapest way to answer well, with the tie-breaks "unsure between
+simple and predictable → predictable; between predictable and complex → complex"; a refused or
+failed call falls back to complex), `route_by_complexity`, and three architecture builders over the
+one `State`: `build_direct_graph` (one model call: the Stage 3 "other" answer node), `build_rag_graph`
+(Stage 8 `retrieve → grounded_answer`), `build_agent_graph` (the Stage 5 loop with the six tools).
+The direct and RAG graphs are compiled subgraphs added as nodes of the main graph; the loop is run by a
+wrapper node (`make_run_agent`) with its own budget `AGENT_LIMIT = 12` (five tool rounds) that turns
+a budget stop into the budget message plus what the tools had found, so `remember` always runs and a
+thread never keeps an unanswered tool call. The deployed graph is `load_profile → classify_complexity
+→ {direct_answer | workflow | agent} → remember`; `build_graph(complex_route="planner")` puts the
+Stage 9 planner on the complex route instead of the loop (Stage 9's data keeps it off by default).
+`build_version(name)` builds the experiment's systems without memory nodes: direct, workflow, agent,
+planner (one architecture each) and hybrid (classifier + the three defaults), so a single version
+differs from the hybrid by exactly the classifier node. The Stage 2 workflow stays as `build_workflow()`
+for its tests; the Stage 3 intent router and the `rag=` knob were removed (tests updated, reasons in
+`eval/results/test_runs.md`). Subgraph semantics were measured before the design (stubs,
+`tests/test_stage10.py`): a compiled loop added directly as a node runs under the parent's
+`recursion_limit` with its own counter (six rounds under 14, more than the Stage 5 budget) and its
+budget error aborts the run before `remember`; the direct and RAG subgraphs write their messages back
+once; none of them checkpoints.
+
+**Tests.** `tests/test_stage10.py`: the router's fallbacks and its one-call contract (stubbed
+classifier), the hybrid wiring and the versions (each differs from the hybrid by exactly
+`classify_complexity`; no memory node in any version), subgraphs never checkpoint, the agent budget
+(five rounds succeed, the sixth returns the budget message with the tools' findings and no unanswered
+call), the raw-node semantics the wrapper replaces, an offline end-to-end run of the deployed graph
+whose thread survives a budget stop, the direct and RAG subgraphs writing back once, and a live test
+of the router on three requests outside the measurement set. Four older structural tests were
+rewritten for the new wiring (Stage 5's loop edge on the loop builder; Stage 7's memory wiring around
+the new nodes; Stage 8's concept route through "predictable"; Stage 9's planner route behind
+`complex_route`). Whole suite after the change: see `eval/results/test_runs.md`.
+
+### Experiment design (written before the runs)
+
+**Request set.** `eval/stage10_requests.jsonl`: 30 requests, 10 per class, labelled by construction
+(each written to need exactly what its class names) and with the expected facts written and verified
+against the catalogue and the offline tools by two independent agents before any run. Seven items
+reuse earlier texts (s01, c23, c24, c25, c28 and c29 from the Stage 3, 4, 5 and 9 sets; p17 from the
+Stage 8 set); 23 are new. Two predictable items (p19 diffusion models, p20 Mamba) are outside the
+corpus and test honest refusal; s02 and s09 succeed on either of two branches (a short email, or a
+polite redirect; the conversion, or a redirect); s07 ("ablation study") is a boundary probe reported
+separately. Citation-count items stay off 1406.2661 (the Semantic Scholar record the tool resolves
+for it is wrong).
+
+**Systems.** direct (one model call), workflow (retrieve → grounded answer), agent (the loop, six
+tools, five rounds), hybrid (classifier + those three), all built by `build_version` without memory
+nodes; the planner runs as a fifth system on the ten complex requests only (n = 10, outside the /30
+totals). Same model (`gpt-4.1-mini`, temperature 0), same embedding model, same prompts as deployed.
+
+**Protocol.** Offline tools (`ARXIV_LIVE=0`, `S2_LIVE=0`; the Semantic Scholar cache of 2026-12-13/14
+is copied to `eval/results/stage10/counts_at_run.json` before the run), vector store warmed before
+timing, fixed order direct → workflow → agent → hybrid → planner, one run per cell (the Stage 9
+re-runs put run-to-run variance at about one request in eight, so differences of one request are
+noise). Recorded per cell: answer, node path, tool calls (deduplicated by call id), the first 500
+characters of every tool result, retrieved ids, predicted intent and level, model calls, tokens
+(input, output, cached), embedding tokens (tiktoken), latency, cost at list prices of 2026-12-14
+(gpt-4.1-mini $0.40 / $1.60 per million input / output tokens, embeddings $0.02 per million; the
+cached-input discount is recorded, not applied), budget stop, error.
+
+**Grading.** Three blind panels (one per class) of three graders each, prompts in
+`eval/grading/stage10_grading_prompt.md`; rows carry the expected facts, the answer, the tool names,
+the tool results and the retrieved ids, never the predicted level or the costs; systems as letters with
+a seeded mapping. Success, content-only success, outcome (correct / honest cannot / wrong), score,
+factual errors, unsupported claims and provenance gaps are kept separate, as in the corrected Stage 5
+report.
+
+**Classifier.** The guide may be tuned only on `eval/stage10_tuning_set.jsonl` (61 earlier labelled
+requests not in the measurement set: 3 simple, 19 predictable, 39 complex, labels derived by the rule
+recorded on each row) and on a development set of new boundary cases written and label-checked by two
+agents. The headline classifier figure is the hybrid run's own predictions on the 30; accuracy on the
+tuning and development sets is reported beside it, and the intent accuracy on the Stage 3 routing set
+(20/20 before this stage) is re-measured because the two labels now come from one call.
+
+**Hypotheses and thresholds (pre-registered).** A system *solves* a class when at least 9 of its 10
+requests are majority-voted successes with no factual error.
+H1 — on each class the hybrid is within one request of the best single system.
+H2 — over the 30 requests the hybrid costs less than the agent, and on the simple and predictable
+classes it costs at most 1.5× the direct and workflow systems respectively (the classifier call is
+the overhead).
+H3 — the workflow system fails the complex class mostly by honest refusal (outcome honest_cannot),
+not by wrong answers; the direct system fails it mostly by unsupported claims.
+H4 — the classifier places at least 27 of the 30 requests in their class and never sends a complex
+request to simple.
+Also reported: an oracle row (each request's best system; optimistically biased, since it picks after
+seeing the grades) and a hybrid-with-perfect-routing row (the hybrid's own branch results re-routed by
+the labels), which separate classifier mistakes from branch failures.
+
+**Verification of the request set (before the runs).** Two agents checked every claim in the
+`expected` fields against `data/papers.json`, the corpus files and the offline tools (one reading the
+catalogue first, one running the tools first; workflow `wf_d826d8eb-612`). Both returned 25 ok,
+4 imprecise, 1 wrong on the same rows: s07 overstated how many abstracts mention ablations (one,
+Reflexion); p15 used "fixed-size", which the Sentence-BERT abstract does not say; c25 quoted the APA
+string without its trailing period and URL; c30 named only the top three of a five-card lexical
+result; and c29's part P4 — reused from Stage 9 — still expected the committed snapshot counts,
+whereas the run reads the 2026-12-14 cache (177 405 and 18 966; same conclusion, ratio 9.35). All five
+were corrected in the file before any run. The verifiers also flagged four labels as arguable: p17 and
+p18 identify a paper (which the definition could call "finding papers") and p19 and p20 are out of
+corpus (no abstract can ground them). They stay `predictable` — the guide's rule for a single paper
+identified by its idea, and the request's surface form, which is all a router can see — and are
+reported as boundary items in the misroute analysis. The development set for the classifier
+(`eval/stage10_dev_boundary.jsonl`, 18 new boundary requests: 8 simple, 5 predictable, 5 complex)
+was drafted by one agent and label-checked by a second from the definitions alone; 18/18 agreed.
+The embedding and chat models are called live in every run; "offline" refers to the arXiv and
+Semantic Scholar tools only.
+
+**Classifier tuning (before the runs).** Three versions of `COMPLEXITY_GUIDE` were measured on the
+tuning set (61 earlier requests, labels derived by rule, none in the measurement set) and, for the
+final one, on the development set (18 new boundary requests). The intent label from the same call
+stayed at 20/20 on the Stage 3 routing set in every version.
+
+| guide | change | tuning set (61) | misroutes | dev set (18) |
+|---|---|---|---|---|
+| v1 | the definition as designed | 60/61 | 1 downward (ResNet authors + year → predictable) | — |
+| v2 | + "who wrote a paper and when it came out are metadata, so complex even when the paper is named" | 58/61 | 3 upward ("which paper …?" identifications → complex) | — |
+| v3 | + identification rule: a "which paper …?" answered by naming and explaining one paper is predictable; listing several papers is complex | 59/61 | 2 downward (ResNet again; "pre-2016 papers on deep generative models … like the GAN or VAE papers" → predictable) | 16/18, both upward (preprint vs camera-ready → predictable; BERT identified by description → complex) |
+
+v3 is the deployed guide: it states the two rules the measurement set relies on (identification is
+predictable, metadata is complex), and its misses on the development set are upward, which cost
+tokens rather than answers. The ResNet item flipped between runs with the same clause present, so
+single-run figures carry noise of one or two items; a three-repeat stability measurement of v3 on
+the tuning set is reported with the results. Raw outputs: `eval/results/stage10/classifier_*.json`,
+`intent_routing_*.json`.

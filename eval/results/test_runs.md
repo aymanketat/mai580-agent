@@ -14,6 +14,7 @@ network; the other tests call `gpt-4.1-mini`.
 | stage-06 | d702f21 | + test_stage05_regressions (50, offline) + test_stage06 (trimming, budget repair, 2 live) | 75 passed (68 offline + 7 live) |
 | stage-07 | 7457c14 | + test_stage07 (store wiring, profile merge, extractor guard, 2 live) | 86 passed (77 offline + 9 live) |
 | stage-08 | tag `stage-08` | + test_stage08 (chunking, cache, nodes, wiring, 2 live) | 99 passed (88 offline + 11 live) |
+| stage-09 | b2d8326 | + test_stage09 (planner, executor, replanner, provenance guard, 2 live) | 179 passed (166 offline + 13 live) |
 
 Why the Stage 1 count drops from 2 to 1: `test_graph_compiles` asserted `"model" in graph.get_graph().nodes`;
 Stage 2 replaced that node with `analyze → generate → review`, so the test was removed and only the
@@ -23,3 +24,22 @@ input/output contract (`test_single_node_answers`) was kept. `test_stage02` was 
 Working tree at stage-05 (2026-10-24): `python -m pytest -q` → 15 passed.
 Current working tree (2026-12-14, Stage 8): `pytest -m "not live"` → 88 passed; `pytest -m live` → 11 passed.
 Current working tree (2026-12-14, Stage 9): `pytest -m "not live"` → 166 passed; `pytest -m live` → 13 passed.
+
+## Stage 10: tests rewritten for the new wiring (2026-12-14)
+
+Stage 10 replaced the Stage 3 intent router by the complexity router and turned the architectures
+into compiled subgraphs, so four structural tests asserted edges that no longer exist in the main
+graph. Each was rewritten to assert the same property where it now lives; no test was deleted.
+
+| test | before | after | reason |
+|---|---|---|---|
+| `test_stage05::test_graph_closes_the_loop` | `("tools","agent")` edge in `build_graph()` | the same edge in `build_agent_graph()`; `agent` node present in the main graph | the loop is its own compiled graph run inside the `agent` node, so the main graph shows one node |
+| `test_stage07::test_graph_wiring_for_memory` | `classify`, `grounded_answer`, `answer_general` → `remember`; `build_graph(rag="none")` | `classify_complexity`; `direct_answer`, `workflow`, `agent` (and `plan_execute` with `complex_route="planner"`) → `remember` | the memory contract (profile first, every answer through `remember`) is unchanged; the nodes around it are the three architectures |
+| `test_stage08::test_wiring_routes_concept_by_rag_mode` | `build_graph(rag=mode)` edges for three modes | the `predictable` edge to `workflow`; `retrieve → grounded_answer` on `build_rag_graph()`; the three `build_rag_variant` kinds still build | the `rag=` knob was removed: the Stage 8 experiment settled that explanations go to workflow RAG; the variants stay for the Stage 8 experiment |
+| `test_stage09::test_main_graph_routes_multi_step_to_plan_execute` | `("classify","plan_execute","multi_step")` | `("classify_complexity","plan_execute","complex")` with `complex_route="planner"`; the default routes complex to `agent` | the planner is no longer reached by an intent; Stage 9's data keeps it off the default path |
+
+New: `tests/test_stage10.py` (router fallbacks and one-call contract, hybrid wiring and versions,
+subgraph checkpointing, agent budget five rounds / sixth stopped, raw-node semantics, offline
+end-to-end run with a budget stop, subgraphs write back once; 1 live test, 3 parametrized cases).
+
+Current working tree (2026-12-14, Stage 10, before the experiment run): `pytest -m "not live"` → 177 passed; `pytest -m live` → 16 passed.

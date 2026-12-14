@@ -17,6 +17,7 @@ class State(TypedDict, total=False):
     retrieved_docs: list[dict]   # Stage 8: passages retrieved for the latest concept question (source, start, score, text); meaningful only between retrieve and grounded_answer, overwritten by the next retrieval
     plan: list[str]    # Stage 9: the steps still to run; the planner writes it, the replanner replaces it (no reducer: the whole list is the update)
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) appended by every executor run
+    complexity: str    # Stage 10: the complexity router's level (simple, predictable, complex); decides the architecture
 
 
 @dataclass

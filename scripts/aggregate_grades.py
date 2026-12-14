@@ -11,12 +11,17 @@ import statistics
 import sys
 from pathlib import Path
 
-journal, out_path, input_path, panel = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]   # then [--parts] [--mapping=A=…,B=…]
+journal, out_path, input_path, panel = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]   # then [--parts] [--mapping=A=…,B=…] [--prompt=…] [--date=…]
 parts_mode = "--parts" in sys.argv
-mapping = {"A": "loop", "B": "planner"}                 # default order; override with --mapping A=planner,B=loop
+mapping = {"A": "loop", "B": "planner"}                 # Stage 9 default; override with --mapping=A=planner,B=loop (any number of systems)
+prompt_doc, date = "eval/grading/stage09_grading_prompt.md", "2026-12-14"
 for arg in sys.argv[5:]:                                # (the mapping prepare_grading.py printed for a seeded shuffle)
     if arg.startswith("--mapping="):
         mapping = dict(pair.split("=") for pair in arg.removeprefix("--mapping=").split(","))
+    elif arg.startswith("--prompt="):
+        prompt_doc = arg.removeprefix("--prompt=")
+    elif arg.startswith("--date="):
+        date = arg.removeprefix("--date=")
 labels, graders = {}, {}
 for line in journal.read_text(encoding="utf-8").splitlines():
     e = json.loads(line)
@@ -55,18 +60,26 @@ for (k, sysm), gs in sorted(per.items(), key=lambda kv: (str(kv[0][0]).zfill(3),
                                "traceable": sum(p["traceable"] for p in ps) >= 2}
                         for name, ps in sorted(parts.items())}
     else:
-        row["relevance"] = [x["relevance"] for x in gs]
+        if any("relevance" in x for x in gs):
+            row["relevance"] = [x.get("relevance") for x in gs]
+    for field in ("outcome", "expected_fact_correct", "grounded", "cites_source", "relevance_ok"):   # Stage 10 class fields
+        if any(field in x for x in gs):
+            values = [x.get(field) for x in gs]
+            row[field + "_votes"] = values
+            row[field] = statistics.mode(values) if all(v is not None for v in values) else None
     agg.append(row)
-out = {"meta": {"date": "2026-12-14", "panel": panel,
+out = {"meta": {"date": date, "panel": panel,
                 "graders": "3 independent Claude Code agents, model claude-fable-5-1; lenses: strict provenance / graduate student / methodologist",
-                "prompt": "eval/grading/stage09_grading_prompt.md", "input": input_path, "mapping": mapping,
+                "prompt": prompt_doc, "input": input_path, "mapping": mapping,
                 "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
                 "overall": {g: r["overall"] for g, r in sorted(graders.items())}},
        "grades": agg, "raw": {g: r["grades"] for g, r in sorted(graders.items())}}
 out_path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
 print(f"wrote {out_path}")
-for sysm in ("A", "B"):
+for sysm in sorted(mapping):
     rows = [a for a in agg if a["system"] == sysm]
+    if not rows:
+        continue
     extra = f" parts correct {sum(a['median_parts_correct'] for a in rows):.0f}/{5*len(rows)}" if parts_mode else ""
     print(f"{mapping[sysm]:8s} success {sum(a['success'] for a in rows)}/{len(rows)} content-only "
           f"{sum(a['content_only_success'] for a in rows)}/{len(rows)} mean median score "
