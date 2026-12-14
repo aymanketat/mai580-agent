@@ -6,6 +6,11 @@ from typing_extensions import TypedDict
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 
+# The step budget passed as recursion_limit to every run of the deployed graph (Stage 5; what it
+# bounds today is explained next to AGENT_LIMIT in app/graph.py, which re-exports it). It lives here
+# so app.monitor can read it without importing the model.
+RECURSION_LIMIT = 14
+
 
 class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]   # Stage 1

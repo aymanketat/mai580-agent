@@ -2,9 +2,10 @@
 
 === label failure_model
 trace log: eval\results\stage12\traces.jsonl  (label failure_model)
-runs: 1   errors: 1 (error rate 100.0%; statuses {'error': 1}; runs with a tool error: 0)
+runs: 1   errors: 1 (error rate 100.0%; statuses {'error': 1}; runs with a tool error: 0; runs stopped by the loop budget: 0)
 latency: p50 0.94s   p95 0.94s
-cost: mean $0.00000   total $0.0000   tokens in/out 0 / 0
+cost: mean $0.00000   total $0.0000   (prices of 2026-12-14, cached input at the cached price; as recorded in the log: total $0.0000)
+tokens in/out 0 / 0   (cached input 0)
 top tools: none
 routes: ? 1
 intents: unclassified 1
@@ -20,17 +21,22 @@ most expensive request: $0.00000 (0 in / 0 out, 2 model calls, route {'intent': 
   run 667a8abf-c3fb-486b-baf2-fd99533f8609: How many authors does the LoRA paper (arXiv:2106.09685) have?
 
 failures: 1
-  [error] run 667a8abf-c3fb-486b-baf2-fd99533f8609 last node classify_complexity route {'intent': 'unclassified', 'complexity': 'complex', 'architecture': None}
+  [error] run 667a8abf-c3fb-486b-baf2-fd99533f8609 route {'intent': 'unclassified', 'complexity': 'complex', 'architecture': None}
     request: How many authors does the LoRA paper (arXiv:2106.09685) have?
+    failed node: not in the record; last finished node classify_complexity
     error: OpenAIModelNotFoundError: Error code: 404 - {'error': {'message': 'The model `gpt-4.1-mini-does-not-exist` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'param': N... [32 more]
+    model call in classify_complexity: OpenAIModelNotFoundError: Error code: 404 - {'error': {'message': 'The model `gpt-4.1-mini-does-not-exist` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'param': N... [13 more]
+    model call in agent/agent: OpenAIModelNotFoundError: Error code: 404 - {'error': {'message': 'The model `gpt-4.1-mini-does-not-exist` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'param': N... [13 more]
     event @0.577s: {"event": "classifier_fallback", "error": "OpenAIModelNotFoundError: Error code: 404 - {'error': {'message': 'The model `gpt-4.1-mini-does-not-exist` does not exist or you do not have access to it.', ... [45 more]
 runs with a tool error (the run completed): 0
+runs stopped by the loop budget (the run completed with the fallback message): 0
 
 === label failure_offline
 trace log: eval\results\stage12\traces.jsonl  (label failure_offline)
-runs: 1   errors: 0 (error rate 0.0%; statuses {'ok': 1}; runs with a tool error: 1)
+runs: 1   errors: 0 (error rate 0.0%; statuses {'ok': 1}; runs with a tool error: 1; runs stopped by the loop budget: 0)
 latency: p50 4.63s   p95 4.63s
-cost: mean $0.00175   total $0.0017   tokens in/out 3906 / 114
+cost: mean $0.00136   total $0.0014   (prices of 2026-12-14, cached input at the cached price; as recorded in the log: total $0.0017)
+tokens in/out 3906 / 114   (cached input 1280)
 top tools: get_citation_count x1
 routes: agent 1
 intents: paper_lookup 1
@@ -46,7 +52,7 @@ nodes (wall time; one line per node path):
 slowest node (single execution): agent/agent 1.44s in run fffa63e7-544a-4f6b-9de0-8f5f8b2bb8df
 slowest node (total over the log): agent/agent 2.33s
 
-most expensive request: $0.00175 (3906 in / 114 out, 4 model calls, route {'intent': 'paper_lookup', 'complexity': 'complex', 'architecture': 'agent'}, tools ['get_citation_count'])
+most expensive request: $0.00136 (3906 in / 114 out, 4 model calls, route {'intent': 'paper_lookup', 'complexity': 'complex', 'architecture': 'agent'}, tools ['get_citation_count'])
   run fffa63e7-544a-4f6b-9de0-8f5f8b2bb8df: What is the current citation count of the T5 paper (arXiv:1910.10683)?
 
 failures: 0
@@ -54,3 +60,4 @@ runs with a tool error (the run completed): 1
   run fffa63e7-544a-4f6b-9de0-8f5f8b2bb8df route {'intent': 'paper_lookup', 'complexity': 'complex', 'architecture': 'agent'}
     request: What is the current citation count of the T5 paper (arXiv:1910.10683)?
     tool get_citation_count (error): offline: S2_LIVE is not 1 and no cached value exists
+runs stopped by the loop budget (the run completed with the fallback message): 0

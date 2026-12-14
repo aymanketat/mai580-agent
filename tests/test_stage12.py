@@ -3,12 +3,19 @@
 1 live test = the tutorial's test_trace_written (its question adapted to use case B). The rest run
 offline with stub graphs: emit() outside a run, events from a tool inside a wrapped subgraph, the
 record's nodes / tool calls / tool runs, model-call attribution to the node that made it (fake chat
-model, and the callback handler directly), tool errors, the four statuses, a pause and its resume
+model, and the callback handler directly), tool errors, the five statuses, a pause and its resume
 as two runs, key-shaped strings masked in the log, a graph without a checkpointer, the project's
 step budget as the default, the deployed graph with the Stage 10/11 stubs, the summary numbers and
-the eval/summary.py command."""
+the eval/summary.py command. The last section pins the fixes of the Stage 12 code review: a resume
+records the pre-pause tool call once, the node that raised is named from the checkpoint, Ctrl-C is
+logged, cached input is priced at the cached price and an unknown model gets no price, the summary
+survives runs without nodes and lists loop budget stops, ordinary words are not masked, repeated or
+missing tool-call ids, content blocks as the answer, the first interrupt kept, percentiles at n=30,
+and the experiment script's --only check and repository-relative paths."""
+import importlib.util
 import json
 import uuid
+from pathlib import Path
 from typing import Annotated, TypedDict
 
 import pytest
@@ -23,8 +30,8 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import Command, interrupt
 
 import app.nodes as nodes
-from app.graph import RECURSION_LIMIT, build_graph
-from app.monitor import (PRICE_PER_1M, TraceCallbacks, cost_usd, emit, format_summary, read_traces, redact,
+from app.graph import RECURSION_LIMIT, build_graph, make_run_agent
+from app.monitor import (PRICE_PER_1M, TraceCallbacks, cost_usd, emit, format_summary, price_model, read_traces, redact,
                          run_traced, summarise)
 from app.nodes import Routing
 from app.state import Context
@@ -187,7 +194,9 @@ def test_node_error_is_recorded_not_raised(tmp_path):
     g = StateGraph(S).add_node("bad", bad).add_edge(START, "bad").add_edge("bad", END).compile()
     run = ask(g, "go", tmp_path / "t.jsonl", config={})
     assert run["status"] == "error" and run["error"] == "ValueError: no catalogue" and run["answer"] is None
+    assert run["failed_node"] is None                      # no checkpointer: the node that raised cannot be read back
     assert read_traces(tmp_path / "t.jsonl")[0]["error"] == "ValueError: no catalogue"
+    assert "failed node: not in the record; last finished node None" in format_summary(summarise(read_traces(tmp_path / "t.jsonl")))
 
 
 def test_a_pause_and_its_resume_are_two_runs(tmp_path):
@@ -211,9 +220,14 @@ def test_a_pause_and_its_resume_are_two_runs(tmp_path):
     rows = read_traces(log)
     assert len(rows) == 2 and rows[0]["interrupt"] == {"actions": ["save 2106.09685"]}   # the log keeps what the human saw
     assert rows[0]["thread_id"] == rows[1]["thread_id"] == "t"
-    third = run_traced(g, Command(resume="approve"), cfg(), log=log)   # a bare resume value
-    assert third["input"] == "approve"
-    assert run_traced(g, None, cfg(), log=log)["kind"] == "continue"
+    third = run_traced(g, Command(resume="approve"), cfg(), log=log)   # a bare resume value, nothing pending: no node runs
+    assert third["input"] == "approve" and third["status"] == "ok" and third["nodes"] == []
+    # the continue path run.py uses for a cut-off turn: an unanswered pause, continued with None, is asked again
+    fresh = run_traced(g, {"messages": [HumanMessage("save it again")]}, cfg("t2"), log=log)
+    assert fresh["status"] == "interrupted"
+    cont = run_traced(g, None, cfg("t2"), log=log)
+    assert cont["kind"] == "continue" and cont["status"] == "interrupted" and cont["interrupt"] == request
+    assert [e["event"] for e in cont["events"]] == ["approval_requested"]
 
 
 # ---------------------------------------------------------------- what is never written
@@ -228,6 +242,8 @@ def test_key_shaped_strings_are_masked_in_the_log(tmp_path):
     assert secret not in text and "sk-[redacted]" in text
     assert redact("token lsv2_pt_0123456789abcdefghijkl ok") == "token lsv2_pt-[redacted] ok"
     assert redact("arXiv:2106.09685 and ghp-short") == "arXiv:2106.09685 and ghp-short"   # too short to be a key
+    assert redact("the skateboarding12 trick, task-management, risky_business") == "the skateboarding12 trick, task-management, risky_business"
+    assert redact("AKIAABCDEFGHIJKLMNOP x") == "AKIA-[redacted] x" and redact("github_pat_abcdefghijklmnop12") == "github_pat-[redacted]"
 
 
 def test_recursion_limit_defaults_to_the_projects(tmp_path):
@@ -307,9 +323,10 @@ def test_summary_finds_the_numbers_the_tutorial_and_the_experiment_ask_for():
     assert f["status"] == "budget" and f["last_node"] == "agent/agent" and f["error"] == "GraphRecursionError"
     assert f["events"][0]["event"] == "budget_exhausted"
     text = format_summary(s)
-    for needle in ("runs: 5", "error rate 20.0%", "runs with a tool error: 0", "p50 3.00s", "p95 10.00s", "search_papers x4", "agent 4, workflow 1",
+    assert s["runs_with_budget_stop"] == 1 and s["budget_stops"][0]["run_id"] == "r5"   # r5's loop stopped on its budget
+    for needle in ("runs: 5", "error rate 20.0%", "runs with a tool error: 0", "runs stopped by the loop budget: 1", "p50 3.00s", "p95 10.00s", "search_papers x4", "agent 4, workflow 1",
                    "slowest node (single execution): agent/agent 9.50s in run r5", "most expensive request: $0.02000",
-                   "failures: 1", "[budget] run r5 last node agent/agent"):
+                   "failures: 1", "[budget] run r5 route", "failed node: not in the record; last finished node agent/agent"):
         assert needle in text, needle
     assert summarise([]) == {"runs": 0} and format_summary({"runs": 0}) == "no runs in the log"
 
@@ -337,6 +354,192 @@ def test_summary_command(tmp_path, capsys):
     log.write_text(log.read_text(encoding="utf-8") + json.dumps({**rows_for_summary()[0], "run_id": "x", "label": "probe"}) + "\n", encoding="utf-8")
     assert cli.main([str(log), "--label", "probe", "--json"]) == 0 and json.loads(capsys.readouterr().out)["runs"] == 1
     assert cli.main([str(tmp_path / "missing.jsonl")]) == 1
+
+
+# ---------------------------------------------------------------- the fixes of the Stage 12 code review
+class PS(TypedDict):
+    messages: Annotated[list, add_messages]
+    profile: dict
+
+
+def approval_loop(tools, first_call):
+    """The Stage 11 shape: agent -> approval (interrupt) -> tools -> agent, compiled as the inner loop."""
+    rounds = {"n": 0}
+
+    def agent(state):
+        rounds["n"] += 1
+        if rounds["n"] == 1:
+            return {"messages": [AIMessage("", tool_calls=[first_call])]}
+        return {"messages": [AIMessage("done")]}
+
+    def approval(state):
+        interrupt({"question": "ok?", "actions": [first_call["name"]], "tool_calls": state["messages"][-1].tool_calls})
+        return Command(goto="tools")
+
+    def route(state):
+        return "approval" if state["messages"][-1].tool_calls else END
+
+    return (StateGraph(PS).add_node("agent", agent).add_node("approval", approval, destinations=("tools",))
+            .add_node("tools", ToolNode(tools)).add_edge(START, "agent").add_conditional_edges("agent", route)
+            .add_edge("tools", "agent").compile())
+
+
+def deployed_like(inner):
+    """classify -> agent (the real app.graph.make_run_agent wrapper) -> END, with a checkpointer."""
+    return (StateGraph(PS).add_node("classify", lambda s: {"profile": {}}).add_node("agent", make_run_agent(inner))
+            .add_edge(START, "classify").add_edge("classify", "agent").add_edge("agent", END).compile(checkpointer=InMemorySaver()))
+
+
+def test_a_resume_records_the_pre_pause_tool_call_once_and_a_pause_knows_its_route(tmp_path):
+    call = {"name": "ping", "args": {"x": 1}, "id": "call_1"}
+    g = deployed_like(approval_loop([ping], call))
+    log = tmp_path / "t.jsonl"
+    first = ask(g, "save it", log)
+    assert first["status"] == "interrupted" and [(c["name"], c["node"]) for c in first["tool_calls"]] == [("ping", "agent/agent")]
+    assert first["route"]["architecture"] == "agent"                 # known although the run paused inside the wrapper
+    second = run_traced(g, Command(resume={"action": "approve"}), cfg(), log=log)
+    assert second["status"] == "ok" and second["answer"] == "done" and second["route"]["architecture"] == "agent"
+    assert second["tool_calls"] == []                                # the wrapper re-sends the pre-pause message: not counted again
+    assert [(t["name"], t["node"]) for t in second["tool_runs"]] == [("ping", "agent/tools")]
+    assert summarise(read_traces(log))["top_tools"] == [("ping", 1)]   # one tool execution, counted once over the two lines
+
+
+def test_the_node_that_raised_is_named_from_the_checkpoint(tmp_path):
+    def agent(state):
+        raise RuntimeError("API down")
+    inner = StateGraph(PS).add_node("agent", agent).add_edge(START, "agent").add_edge("agent", END).compile()
+    log = tmp_path / "t.jsonl"
+    run = ask(deployed_like(inner), "go", log)
+    assert run["status"] == "error" and run["error"] == "RuntimeError: API down"
+    assert run["failed_node"] == "agent/agent" and run["next"] == ["agent"]
+    assert [n["node"] for n in run["nodes"]] == ["classify"] and run["route"]["architecture"] == "agent"
+
+    def bad(state):
+        raise ValueError("store down")
+    g2 = (StateGraph(S).add_node("first", lambda s: {"intent": "x"}).add_node("bad", bad)
+          .add_edge(START, "first").add_edge("first", "bad").add_edge("bad", END).compile(checkpointer=InMemorySaver()))
+    run2 = ask(g2, "go", log, config=cfg("t2"))
+    assert run2["failed_node"] == "bad" and [n["node"] for n in run2["nodes"]] == ["first"]
+    s = summarise(read_traces(log))
+    assert [f["failed_node"] for f in s["failures"]] == ["agent/agent", "bad"]
+    text = format_summary(s)
+    assert "failed node: agent/agent   (last finished node classify; next ['agent'])" in text and "failed node: bad" in text
+
+
+def test_a_keyboard_interrupt_is_logged_then_raised_again(tmp_path):
+    def slow(state):
+        raise KeyboardInterrupt
+    g = StateGraph(S).add_node("slow", slow).add_edge(START, "slow").add_edge("slow", END).compile()
+    log = tmp_path / "t.jsonl"
+    with pytest.raises(KeyboardInterrupt):
+        ask(g, "go", log)
+    rows = read_traces(log)
+    assert len(rows) == 1 and rows[0]["status"] == "aborted" and rows[0]["error"] == "KeyboardInterrupt"
+    s = summarise(rows)
+    assert s["errors"] == 0 and s["status_counts"] == {"aborted": 1}    # stopped by the user, not a failure
+
+
+def test_cost_uses_the_cached_input_price_and_is_none_for_a_model_without_a_price(monkeypatch, tmp_path):
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    assert price_model() == "gpt-4.1-mini"
+    assert cost_usd(1000, 0) == 0.0004 and cost_usd(1000, 0, cache_read=1000) == 0.0001
+    assert cost_usd(1000, 100, cache_read=400) == round((600 * 0.4 + 400 * 0.1 + 100 * 1.6) / 1e6, 6)
+    assert cost_usd(10, 0, cache_read=50) == cost_usd(10, 0, cache_read=10)   # never more cached than input
+    monkeypatch.setenv("OPENAI_MODEL", "some-other-model")
+    assert price_model() is None and cost_usd(1000, 10) is None
+    run = ask(hybrid_like(loop_graph([ping], {"name": "ping", "args": {"x": 1}, "id": "c1"})), "go", tmp_path / "t.jsonl")
+    assert run["price_model"] is None and run["cost_usd"] is None     # the record says why there is no cost
+    s = summarise(read_traces(tmp_path / "t.jsonl"))
+    assert s["unpriced_runs"] == 1 and s["cost_total_usd"] == 0 and "1 run(s) of a model without a known price" in format_summary(s)
+
+
+def test_summary_recomputes_cost_from_tokens_with_the_cached_price_and_keeps_the_recorded_total():
+    old = {"run_id": "old", "status": "ok", "latency_s": 1, "tokens_in": 1000, "tokens_out": 0, "cache_read": 1000,
+           "cost_usd": 0.0004, "nodes": [], "tool_runs": [], "events": []}      # written when cached input was charged at list price
+    s = summarise([old])
+    assert s["cost_total_usd"] == 0.0001 and s["cost_recorded_total_usd"] == 0.0004 and s["cache_read_total"] == 1000
+    assert s["most_expensive"]["cost_usd"] == 0.0001 and s["most_expensive"]["cost_recorded_usd"] == 0.0004
+    assert "as recorded in the log: total $0.0004" in format_summary(s)
+
+
+def test_summary_survives_runs_without_nodes_and_lists_loop_budget_stops():
+    rows = [{"run_id": "e1", "status": "error", "error": "boom", "latency_s": 0.1, "cost_usd": 0, "nodes": [], "tool_runs": [],
+             "events": [], "input": "x", "route": {"architecture": None}}]
+    s = summarise(rows)
+    assert s["slowest_node_single"] is None and "no node finished in any run" in format_summary(s)   # no TypeError
+    stopped = {"run_id": "b1", "status": "ok", "latency_s": 9, "cost_usd": 0.01, "input": "long request", "tool_runs": [],
+               "route": {"architecture": "agent"}, "nodes": [{"node": "agent/agent", "end_s": 9, "dt_s": 9}],
+               "events": [{"t": 8.9, "event": "budget_exhausted", "node": "agent", "limit": 12, "tool_results": 6, "usable": True}]}
+    s = summarise(rows + [stopped])
+    assert s["errors"] == 1 and s["runs_with_budget_stop"] == 1 and s["budget_stops"][0]["run_id"] == "b1"
+    text = format_summary(s)
+    assert "runs stopped by the loop budget (the run completed with the fallback message): 1" in text and "run b1 route" in text
+
+
+def test_tool_calls_with_repeated_or_missing_ids_are_all_recorded(tmp_path):
+    rounds = {"n": 0}
+
+    def agent(state):
+        rounds["n"] += 1
+        if rounds["n"] <= 2:
+            return {"messages": [AIMessage("", tool_calls=[{"name": "ping", "args": {"x": rounds["n"]}, "id": "same"}])]}
+        return {"messages": [AIMessage("done")]}
+
+    def route(state):
+        return "tools" if state["messages"][-1].tool_calls else END
+    g = (StateGraph(S).add_node("agent", agent).add_node("tools", ToolNode([ping])).add_edge(START, "agent")
+         .add_conditional_edges("agent", route).add_edge("tools", "agent").compile())
+    run = ask(g, "go", tmp_path / "t.jsonl")
+    assert [c["args"]["x"] for c in run["tool_calls"]] == [1, 2] and len(run["tool_runs"]) == 2
+
+    def two(state):
+        return {"messages": [AIMessage("", tool_calls=[{"name": "a", "args": {}, "id": None}, {"name": "b", "args": {}, "id": None}])]}
+    g2 = StateGraph(S).add_node("two", two).add_edge(START, "two").add_edge("two", END).compile()
+    assert [c["name"] for c in ask(g2, "go", tmp_path / "t2.jsonl")["tool_calls"]] == ["a", "b"]
+
+
+def test_the_answer_is_the_text_of_content_blocks_and_none_when_empty(tmp_path):
+    def blocks(state):
+        return {"messages": [AIMessage(content=[{"type": "text", "text": "hello"}, {"type": "text", "text": " world"}])]}
+    g = StateGraph(S).add_node("n", blocks).add_edge(START, "n").add_edge("n", END).compile()
+    assert ask(g, "go", tmp_path / "t.jsonl")["answer"] == "hello world"
+
+    def empty(state):
+        return {"messages": [AIMessage(content=[])]}
+    g2 = StateGraph(S).add_node("n", empty).add_edge(START, "n").add_edge("n", END).compile()
+    assert ask(g2, "go", tmp_path / "t.jsonl")["answer"] is None
+
+
+def test_the_first_interrupt_of_a_run_is_kept(tmp_path):
+    def one(state):
+        interrupt({"question": "one", "actions": ["a1"]})
+
+    def two(state):
+        interrupt({"question": "two", "actions": ["a2"]})
+    b = (StateGraph(S).add_node("one", one).add_node("two", two).add_edge(START, "one").add_edge(START, "two")
+         .add_edge("one", END).add_edge("two", END))
+    run = ask(b.compile(checkpointer=InMemorySaver()), "go", tmp_path / "t.jsonl")
+    assert run["status"] == "interrupted" and run["interrupt"]["question"] == "one"
+
+
+def test_summary_percentiles_at_the_experiment_size():
+    rows = [{"run_id": str(i), "latency_s": float(i), "cost_usd": 0, "status": "ok"} for i in range(1, 31)]
+    s = summarise(rows)
+    assert s["latency_p50_s"] == 15.0 and s["latency_p95_s"] == 29.0      # nearest rank: ceil(0.5 * 30) = 15, ceil(0.95 * 30) = 29
+    assert summarise(rows[:20])["latency_p95_s"] == 19.0
+
+
+def test_trace_experiment_refuses_an_unknown_request_id_and_writes_repository_relative_paths(tmp_path, capsys):
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("trace_experiment", root / "scripts" / "trace_experiment.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    req = tmp_path / "req.jsonl"
+    req.write_text(json.dumps({"id": "c30", "text": "x", "complexity": "complex"}) + "\n", encoding="utf-8")
+    assert mod.main(["--only", "c3", "--requests", str(req), "--out", str(tmp_path / "out")]) == 2   # a typo for c30
+    assert "no request with id ['c3']" in capsys.readouterr().err and not (tmp_path / "out").exists()   # no meta.json entry with n=0
+    assert mod.rel(root / "eval" / "x.jsonl") == "eval/x.jsonl"
+    assert mod.rel(tmp_path / "a") == (tmp_path / "a").resolve().as_posix()
 
 
 # ---------------------------------------------------------------- the tutorial's test (live)

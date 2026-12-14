@@ -33,6 +33,12 @@ from app.state import Context                                                   
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def rel(path) -> str:
+    """A repository-relative POSIX path for meta.json and the console, or the absolute path when outside."""
+    p = Path(path).resolve()
+    return p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.as_posix()
+
+
 def git_commit() -> str:
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True, cwd=ROOT).stdout.strip()
@@ -51,22 +57,26 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None, help="comma-separated request ids to run")
     args = ap.parse_args(argv)
 
-    out_dir = Path(args.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.out).resolve()
     log = out_dir / "traces.jsonl"
     requests = [json.loads(l) for l in Path(args.requests).read_text(encoding="utf-8").splitlines() if l.strip()]
     if args.only:
-        keep = set(args.only.split(","))
+        keep = [k.strip() for k in args.only.split(",") if k.strip()]
+        missing = [k for k in keep if k not in {r.get("id") for r in requests}]
+        if missing:
+            print(f"--only: no request with id {missing} in {rel(args.requests)}; nothing run", file=sys.stderr)
+            return 2
         requests = [r for r in requests if r.get("id") in keep]
+    out_dir.mkdir(parents=True, exist_ok=True)
     env = {k: os.getenv(k) for k in ("ARXIV_LIVE", "S2_LIVE", "S2_CACHE_TTL_HOURS", "MAX_HISTORY_MESSAGES")}
     meta_path = out_dir / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"runs": []}
     meta["runs"].append({"label": args.label, "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                         "commit": git_commit(), "requests": str(Path(args.requests).relative_to(ROOT)) if Path(args.requests).is_relative_to(ROOT) else args.requests,
+                         "commit": git_commit(), "requests": rel(args.requests),
                          "n": len(requests), "user": args.user or None, "env": env, "model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
-                         "prices": PRICES, "price_date": PRICE_DATE, "recursion_limit": RECURSION_LIMIT, "log": str(log.relative_to(ROOT))})
+                         "prices": PRICES, "price_date": PRICE_DATE, "recursion_limit": RECURSION_LIMIT, "log": rel(log)})
     meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    print(f"{len(requests)} requests -> {log}  (label {args.label}, commit {meta['runs'][-1]['commit']}, env {env})")
+    print(f"{len(requests)} requests -> {rel(log)}  (label {args.label}, commit {meta['runs'][-1]['commit']}, env {env})")
 
     context = Context(user_id=args.user) if args.user else None
     t0 = time.perf_counter()
@@ -80,8 +90,8 @@ def main(argv=None) -> int:
         tools = ", ".join(c["name"] for c in run["tool_calls"]) or "-"
         flag = "" if run["status"] == "ok" else f"  <- {run['status']}"
         print(f"{i:2d}/{len(requests)} {req.get('id', '?'):4s} {run['status']:11s} {run['route']['architecture'] or '?':13s} "
-              f"{run['latency_s']:6.1f}s ${run['cost_usd']:.4f} in={run['tokens_in']:6d} out={run['tokens_out']:5d} tools: {tools}{flag}")
-    print(f"done in {time.perf_counter() - t0:.0f}s; now: python eval/summary.py {log.relative_to(ROOT)}")
+              f"{run['latency_s']:6.1f}s ${run['cost_usd'] or 0:.4f} in={run['tokens_in']:6d} out={run['tokens_out']:5d} tools: {tools}{flag}")
+    print(f"done in {time.perf_counter() - t0:.0f}s; now: python eval/summary.py {rel(log)} --label {args.label}")
     return 0
 
 

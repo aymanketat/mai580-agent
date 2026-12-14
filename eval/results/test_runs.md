@@ -77,3 +77,7 @@ command; 1 live test = the tutorial's `test_trace_written` with a use-case-B que
 Working tree on 2026-12-14 before the experiment run: `pytest -m "not live"` → 232 passed (18
 deselected); `pytest -m live tests/test_stage12.py` → 1 passed. After the experiment and the summary
 changes (commit ed67528): `pytest -m "not live"` → 232 passed; `pytest -m live` → 18 passed (89 s).
+(The Stage 12 file then held 14 offline tests and 1 live test; the note's "15 offline" was wrong.)
+
+After the code review (26 findings, 11 regression tests added to `tests/test_stage12.py`, now 25
+offline + 1 live): `pytest -m "not live"` → 243 passed (18 deselected); `pytest -m live` → 18 passed.

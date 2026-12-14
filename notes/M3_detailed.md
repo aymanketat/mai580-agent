@@ -492,43 +492,56 @@ errors — and explainable from its record alone.
   `stream_mode=["updates", "custom", "values"]` and `subgraphs=True`, so the nodes of the architecture
   subgraphs (`agent/agent`, `agent/tools`, `workflow/retrieve`, …) appear as well as the outer nodes.
   It records the nodes in the order they finished with their wall time (the gap since the previous
-  node finished), the tool calls taken from the AI messages (once each, by id — the agent wrapper
-  returns the loop's messages a second time), the custom events with their time, and, through a
-  callback handler registered in the run's config, every chat-model call and every tool call with
-  the node that made it, its latency and its tokens. The callback is what makes the token count
+  node finished), the tool calls taken from the AI messages of the innermost update only (the agent
+  wrapper and the compiled subgraphs return their inner messages a second time, and on a resume the
+  wrapper also returns the message that paused the run, which that run already recorded), the custom
+  events with their time, and, through a callback handler registered in the run's config, every
+  chat-model call and every tool call with the node that made it, its latency and its tokens. The callback is what makes the token count
   complete: the complexity classifier and the profile extractor are structured-output calls that
   write no message to the state, so the tutorial's starter, which sums `usage_metadata` over the
   messages in the updates, would miss them (739 and 237 input tokens of a 4 400-token request in the
   first live probe). The node a call belongs to comes from the run metadata's checkpoint namespace
   (`agent:<id>|agent:<id>` → `agent/agent`), so the loop's calls land on the loop's agent node and not
-  on the wrapper. The record ends with the totals, the cost at list prices (`gpt-4.1-mini`, $0.40 /
-  $1.60 per million tokens, read 2026-12-14; cached-input tokens are counted but not discounted), the
-  route (intent, level, the architecture node that ran), the status and the answer, and is appended
-  as one JSON line. Statuses: `ok`; `interrupted` (the graph paused for an approval; the record holds
-  the request and the log keeps the action lines the human saw); `budget` (the main graph's
-  `GraphRecursionError`); `error` (any other exception, with its text). `run_traced` never raises for a
-  graph error — the record is the point — and takes `Command(resume=…)` and `None` as inputs, so a
-  resume and the continuation of a cut-off turn are runs of their own with `kind` `resume` /
-  `continue`. Without a checkpointer the final state is the last `values` chunk, so the experiment
-  versions can be traced too.
+  on the wrapper. The record ends with the totals, the cost (`gpt-4.1-mini`, $0.40 per million input
+  tokens, $0.10 for input tokens the prompt cache returned, $1.60 per million output tokens, read
+  2026-12-14; the model the price applies to is recorded, and a model without a price in the table
+  gets cost `None`, not a wrong number), the route (intent, level, the architecture whose node ran,
+  paused or failed), the status and the answer, and is appended as one JSON line. Statuses: `ok`;
+  `interrupted` (the graph paused for an approval; the record holds the request and the log keeps
+  the action lines the human saw); `budget` (the main graph's `GraphRecursionError`); `error` (any
+  other exception, with its text, the node that raised — read from the checkpoint, since the stream
+  carries no update for a node that raised — and the nodes left to run); `aborted` (Ctrl-C: the run is
+  logged, then the interrupt goes on). `run_traced` never raises for a graph error — the record is the
+  point — and takes `Command(resume=…)` and `None` as inputs, so a resume and the continuation of a
+  cut-off turn are runs of their own with `kind` `resume` / `continue`. Without a checkpointer the
+  final state is the last `values` chunk, so the experiment versions can be traced too.
 - *What is never written*: the API key (the module never reads it; strings shaped like an OpenAI,
   LangSmith or GitHub key are masked as `sk-[redacted]` wherever they appear — a request, an answer,
   tool arguments), the system prompts, the profile contents, the retrieved passages (only their ids,
   from the retrieval event) and tool results beyond 300 characters. The record is what happened, not
   what was said to the model.
 - *The chat loop* (`run.py`): every turn, every approval decision and the continuation of a cut-off
-  turn go through `run_traced` (log `TRACE_LOG`, default `eval/traces.jsonl`, gitignored); after each
-  answer one line prints the run's latency, cost, outer nodes, tool-call count and run id. The
-  Stage 5 budget handling and the Stage 11 error handling now read the record's status instead of
-  catching exceptions.
+  turn go through `run_traced` (log `TRACE_LOG`, default `eval/traces.jsonl`, gitignored); every
+  traced run — a pause, a decision, a budget stop or an error included — prints one line with its
+  status, latency, cost, outer nodes, tool-call count and run id, so each record can be found in the
+  log. The Stage 5 budget handling and the Stage 11 error handling now read the record's status
+  instead of catching exceptions, and an error names the node that raised.
 - *The summary* (`eval/summary.py`, logic in `app.monitor.summarise`): runs, error rate (runs with
-  status `budget` or `error`; a pause is counted but is not a failure) and the number of runs whose
-  tools reported an error while the run completed, p50/p95 latency (nearest rank), mean and total cost, token totals,
-  the top tools by calls, the route and intent distributions, wall time per node (runs, total, mean,
-  maximum with the run it happened in), and the three things the experiment asks for: the slowest
-  node (as a single execution and as a total over the log), the most expensive request (cost,
-  tokens, model calls, route, tools) and every failed run with its last node, its error, its tool
-  errors and its last events. `--json` prints the numbers; damaged lines are skipped and counted.
+  status `budget` or `error`; a pause or an abort is counted under its status but is not a failure),
+  the number of runs whose tools reported an error while the run completed and the number of runs
+  the loop's own budget stopped (the `budget_exhausted` event: the wrapper turns the loop's
+  `GraphRecursionError` into the fallback message, so the run's status is `ok` and only the event
+  shows it), p50/p95 latency (nearest rank), mean and total cost (recomputed from each record's token
+  counts with cached input at the cached price, the recorded total beside it), token totals with the
+  cached share, the top tools by calls, the route and intent distributions, wall time per node (runs,
+  total, mean, maximum with the run it happened in), and the three things the experiment asks for:
+  the slowest node (as a single execution and as a total over the log), the most expensive request
+  (cost, tokens, model calls, route, tools) and every failed run with the node that raised (or, for
+  a record without it, the last node that finished), its error, its failed model calls, its tool
+  errors and its last events; then the runs with a tool error and the runs the loop budget stopped,
+  each listed. `--json` prints the numbers, `--label` picks one experiment run of a shared log, and
+  damaged lines are skipped and counted. The script reads `.env`, so `TRACE_LOG` moves the log for
+  `run.py` and the summary alike.
 - *LangSmith*: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT` in `.env` are
   all it takes (`.env.example` documents them); the account and the key are the student's to create
   and are not part of the repository. _[Student: create the free account, set the three values,
@@ -539,11 +552,11 @@ errors — and explainable from its record alone.
   `eval/results/stage12/traces.jsonl` with the request id and its labels; `meta.json` records the
   commit, the environment flags, the model, the prices and the request file of every run.
 
-**Tests.** `tests/test_stage12.py` (15 offline + 1 live): `emit()` outside a run returns `False`; a
+**Tests.** `tests/test_stage12.py` (25 offline + 1 live): `emit()` outside a run returns `False`; a
 wrapped loop with a tool that emits an event gives a record with the five node paths, both events in
 order, the tool call once, the tool run with its node, the answer and the route, written as one JSON
 line without `profile` or `messages`; model calls are attributed to the node that made them (a fake
-chat model inside the loop → `agent/agent`, the wrapper 0 calls) and the cost is the list-price
+chat model inside the loop → `agent/agent`, the wrapper 0 calls) and the cost is the price
 arithmetic; the callback handler reads usage from the message or from `llm_output`, derives the path
 from the checkpoint namespace and records a model error; a tool that returns `{"error": …}` is an
 `error` tool run and one that raises is `raised`, while the run itself completes; a graph that loops
@@ -557,10 +570,11 @@ direct_answer/direct_answer → direct_answer → remember`, the fake model's 30
 node); the summary's numbers on five hand-made records (error rate, p50/p95, mean cost, the tool
 ranking, routes, the slowest node both ways, the most expensive request, the failure's last node and
 events) and its text; percentiles on one record and a damaged line; the `eval/summary.py` command
-(text, `--json`, a missing file); and the tutorial's live test (`test_trace_written`, question "What
-is LoRA?": status `ok`, nodes, latency > 0, and in addition tokens and cost > 0, the classifier among
-the attributed calls, one line in the log). No earlier test changed. Suite before the experiment:
-`pytest -m "not live"` 232 passed; the live Stage 12 test passed.
+(text, `--json`, `--label`, a missing file); and the tutorial's live test (`test_trace_written`,
+question "What is LoRA?": status `ok`, nodes, latency > 0, and in addition tokens and cost > 0, the
+classifier among the attributed calls, one line in the log). The last eleven pin the fixes of the
+code review below. No earlier test changed. Suite after the review: `pytest -m "not live"` 243
+passed (18 deselected); `pytest -m live` 18 passed.
 
 ### Experiment
 
@@ -572,9 +586,13 @@ re-running."_
 `eval/stage10_requests.jsonl` (10 simple, 10 predictable, 10 complex), the deployed graph as `run.py`
 builds it (complexity router v5, complex → the agent loop, profile nodes on), `ARXIV_LIVE=0`,
 `S2_LIVE=1` with the disk cache as it was, one fresh thread and store per request. Then
-`python eval/summary.py eval/results/stage12/traces.jsonl` (its output is kept as
-`eval/results/stage12/summary.txt`). Nothing was re-run to explain a result; the explanations below
-cite the fields of the records.
+`python eval/summary.py eval/results/stage12/traces.jsonl --label run1` (its output is kept as
+`eval/results/stage12/summary.txt`; the log also holds the two induced-failure probes under their
+own labels, summarised in `summary_failures.txt`). Nothing was re-run to explain a result; the
+explanations below cite the fields of the records. The records of `run1` were written at commit
+`ac71386`, before the code review: their `cost_usd` charges every input token at the list price (the
+Stage 10 convention), and the summary recomputes the cost with cached input at the cached price from
+the recorded token counts; both figures are given where they differ. The records are unchanged.
 
 **Run (label `run1`, commit `ac71386`, 2026-12-14, 150 s).** All 30 requests completed with status
 `ok`; no run hit the budget, no model call failed, no tool reported an error, no custom event other
@@ -584,16 +602,21 @@ than the ten `retrieval` events of the workflow route fired. The summary (`summa
 |---|---|
 | runs / failures | 30 / 0 (error rate 0 %; runs with a tool error 0) |
 | latency p50 / p95 | 4.43 s / 8.63 s (total wall 149.0 s; the node times sum to 149.0 s) |
-| cost mean / total | $0.00147 / $0.0442 (92 592 input, 4 496 output tokens) |
+| cost mean / total | as recorded (every input token at list price): $0.00147 / $0.0442; with cached input at the cached price: $0.00118 / $0.0354 (92 592 input tokens, of which 29 440 came from the prompt cache; 4 496 output) |
 | routes | direct_answer 9, workflow 10, agent 11 (expected by label 10 / 10 / 10: s07 went to the workflow and p18 to the agent — two of the three upward misroutes of the Stage 10 hybrid run, where s05 was the third) |
 | intents | concept 10, other 8, paper_lookup 6, citation 3, literature_search 2, multi_step 1 |
 | top tools | get_paper 6, search_papers 6, check_citation 3 (then get_citation_count 3, format_citation 3, search_abstracts 1) |
 
 By request class (10 each): simple mean 3.71 s and $0.00065 (1 233 input tokens); predictable
-5.05 s and $0.00119 (2 350); complex 6.13 s and $0.00259 (5 676).
+5.05 s and $0.00119 (2 350); complex 6.13 s and $0.00259 (5 676). With cached input at the cached
+price the means are $0.00065, $0.00105 and $0.00184: only the loop's calls hit the prompt cache (its
+calls re-send a prefix the previous call already sent), so the discount is almost all in the complex
+class.
 
 **Wall time and cost per node** (every node path in the log; time is the gap since the previous
-node finished, tokens are the model calls attributed to the node):
+node finished, tokens are the model calls attributed to the node, cost at list price as recorded —
+with cached input at the cached price `agent/agent` costs $0.0151 and the other rows are unchanged,
+since their calls had no cache hits):
 
 | node | executions | time total | mean | max | model calls | input tokens | cost |
 |---|---|---|---|---|---|---|---|
@@ -616,20 +639,25 @@ run had more input (2 825 tokens) and took 1.86 s, and the 29 loop calls average
 5.67 s is latency on the provider's side for that one call, not the size of the call — a p95 outlier
 on a dashboard, not a node to optimise. The finding that is actionable is two lines down the table:
 `remember` and `classify_complexity` run on every request, take 32.6 s and 26.9 s (together 40 % of
-the wall time) and cost $0.0130 (29 % of the total; the classifier's calls, 736 input tokens each on average, are 24 % of all
-input tokens, the share the Stage 10 note computed). For a simple request the two overhead calls
+the wall time) and cost $0.0130 (29 % of the recorded total and 37 % of the total with cached input
+at the cached price, because these two calls never hit the prompt cache while the loop's do; the
+classifier's calls, 736 input tokens each on average, are 24 % of all input tokens, the share the
+Stage 10 note computed). For a simple request the two overhead calls
 (0.90 s + 1.09 s) take longer than the answer itself (1.75 s). The slowest execution of a node that
 makes no model call is `workflow/retrieve` at 3.95 s in run p16 (mean 0.90 s): one embeddings API
 call that was slow, visible because the retrieval event sits after it in that record.
 
-**The most expensive request.** c29, run `7a7ca0a2`: $0.00453, 10 % of the whole run's cost for one
-request in 30 — 9 698 input and 410 output tokens over 6 model calls (the classifier, four loop
-calls, the extractor) and 6 tool calls in three rounds (`search_papers` → `get_paper` × 2 →
+**The most expensive request.** c29, run `7a7ca0a2`: $0.00453 as recorded, 10 % of the whole run's
+cost for one request in 30 — 9 698 input and 410 output tokens over 6 model calls (the classifier,
+four loop calls, the extractor) and 6 tool calls in three rounds (`search_papers` → `get_paper` × 2 →
 `get_citation_count` × 2 + `format_citation`). Its `llm_calls` show why the loop is expensive: the
 input of the loop's calls grew 1 489 → 1 727 → 2 573 → 2 825 tokens, because every call re-sends the
-whole turn (the window plus every tool result so far), so the cost of a request grows faster than
-linearly with its rounds. The cheapest complex request (c22, one round, $0.00177) costs 39 % of it.
-The classifier and the extractor are a fixed $0.0004 of every request.
+whole turn (the window plus every tool result so far), so the input of a request grows faster than
+linearly with its rounds. The prompt cache takes most of that back: 7 040 of the 9 698 input tokens
+were cache hits, so with cached input at the cached price c29 costs $0.00242 (6.8 % of the run) and
+is the most expensive request by $0.00002 over c28 (three rounds, $0.00240). The cheapest complex
+request (c22, one round, $0.00177 as recorded) costs 39 % of it. The classifier and the extractor are
+a fixed $0.0004 of every request, cache or no cache.
 
 **One failure, explained from its trace.** `run1` produced none, so two failures were induced and
 recorded under their own labels in the same log (`eval/stage12_probe.jsonl`, `summary_failures.txt`;
@@ -644,7 +672,11 @@ nothing in `run1` was changed):
   designed fallback sent the request to the most capable route, the loop's first call failed the
   same way and ended the run. The cause is the model name, not the request or the graph; nothing was
   billed. The chat loop prints the error and finishes the cut-off turn at the next start of the
-  thread once the configuration is fixed.
+  thread once the configuration is fixed. The review pointed out that the printed summary of this
+  record said "last node classify_complexity", which reads as the culprit while that node had
+  finished with its fallback: the summary now prints the failed model calls (`agent/agent` here) and,
+  for records written after the review, the node that raised and the nodes that were next, read from
+  the checkpoint. This record predates that field and is kept as written.
 - *A data source switched off* (label `failure_offline`, `S2_LIVE=0`, a paper whose count is in
   neither the disk cache nor the committed snapshot). Status `ok`, 4.6 s, $0.0017 — the run completed.
   The record's `tool_runs` hold the failure: `get_citation_count` on `agent/tools`, status `error`,
@@ -657,11 +689,59 @@ nothing in `run1` was changed):
 stream: exact while nodes run one after another, as in this graph, and attributing a parallel tool
 batch to `agent/tools` as a whole; a wrapper node's own time is therefore near zero and its subgraph's
 nodes carry the time. The classifier's tokens are counted (the callback sees structured-output
-calls), the embedding of a query in `retrieve` is not (about 20 tokens at $0.02 per million).
-Cached-input tokens are counted at the full price (the Stage 10 convention), so costs are an upper
-bound by that discount. One run per request: the latency figures carry the provider's variance, as
-the 5.67 s call shows. The LangSmith step of the task is the student's to complete with an account
-of their own.
+calls), the embedding of a query in `retrieve` is not (about 20 tokens at $0.02 per million). The
+records of `run1` charge cached input tokens at the list price (an upper bound, the Stage 10
+convention); the review found the cached price listed in the price table but never applied, so the
+code now applies it and the summary recomputes every record's cost from its token counts, with the
+recorded total beside it — the figures above give both. One run per request: the latency figures
+carry the provider's variance, as the 5.67 s call shows. The LangSmith step of the task is the
+student's to complete with an account of their own.
+
+### Review before tagging
+
+Three reviewers (tracing correctness, the chat loop's integration, the summary against the
+tutorial's requirements), each followed by a verifier that reproduced every claim with a probe,
+returned 26 findings; none was refuted, five were revised to a lower severity. All are fixed, each
+with a regression test in `tests/test_stage12.py`:
+
+- *Double-counted writes.* On a resume, the agent wrapper returns the message that paused the run,
+  so every approved, edited or rejected write was recorded twice across the pause record and the
+  resume record and the summary's tool ranking counted it twice. Tool calls are now taken from the
+  innermost update only (verified with the real wrapper: one `ping` over the two lines).
+- *The node that raised was never named.* The stream carries no update for a node that raises, so
+  the record's last node was the last one that *finished*, and the summary printed it as if it were
+  the culprit. The record now reads the checkpoint after an error: `failed_node` (`agent/agent` for a
+  model error inside the loop, `remember` for a store error) and `next`; the summary prints the
+  failed node, the failed model calls and the last finished node, each labelled.
+- *The route of a paused or failed run was `?`.* The architecture is now taken from the first node
+  path of an architecture that finished, raised or was next, so an approval pause inside the loop
+  reads `agent`.
+- *Cost.* `cache_read` was recorded and the cached price listed, but every input token was charged at
+  list price (documented as an upper bound); the cost now applies the cached price, the price table
+  is chosen by `OPENAI_MODEL` (an unknown model gets `None`, and the record names the model priced),
+  and the summary recomputes from the token counts, the recorded total beside it (run1: $0.0354
+  against $0.0442).
+- *Loop budget stops were invisible.* The wrapper turns the loop's `GraphRecursionError` into the
+  fallback message, so such a run is `ok` and the summary's `budget` bucket cannot occur for the
+  deployed graph; the summary now counts and lists runs with a `budget_exhausted` event.
+- *Smaller.* `format_summary` crashed on a log where no run had finished a node; a Ctrl-C mid-run
+  wrote no record (now `aborted`, then re-raised); the key mask hit ordinary words such as
+  "skateboarding12" (the separator is now required); tool calls with a repeated or missing id were
+  dropped; an answer made of content blocks was dumped as JSON; only the last of several interrupts
+  was kept; `run_traced` imported `app.graph` (and so built the model) when the config had no
+  `recursion_limit` — the constant moved to `app/state.py`; the chat loop printed the trace line only
+  for the run that ended the turn (now every run, with its status), kept a dead import, and quit
+  when the resumed approval at start-up failed instead of finishing the turn as the loop does;
+  `eval/summary.py` did not read `.env`, so a `TRACE_LOG` set there moved `run.py`'s log but not the
+  summary's; the experiment script crashed on an `--out` outside the repository, wrote backslash
+  paths into `meta.json` and ran nothing on a mistyped `--only` id while still adding a run entry.
+- *Documentation.* The test count (14, not 15, offline before the review), the evidence file's two
+  extra probe lines and `--label`, and the top-tool counts corrected in this note; the README's
+  Stage 12 paragraph updated.
+
+A numbers audit of this section against the records found two wrong figures (the counts of
+`get_citation_count` and `format_citation`; the loop's "normal" latency quoted from the overall p95)
+and three loose phrasings; all corrected above.
 
 ### Reflection (Stage 12)
 
@@ -675,8 +755,9 @@ invisible if only run status is counted (the agent said "the service is offline"
 (12.3 s for c29, a 5.7 s single model call), and users feel the tail; by route because 3.7 s is
 normal for a simple request and a problem for nothing, while about 6 s is normal for the loop (median 6.2 s; 12.3 s for c29). (3) **Cost
 per request by route, with the share of the overhead nodes**: $0.00065 simple, $0.00119 predictable,
-$0.00259 complex, and the classifier plus the extractor at $0.0004 of every request (29 % of the
-total). That share is the number the Stage 10 design exists to keep down and the first to drift
+$0.00259 complex as recorded ($0.00065, $0.00105 and $0.00184 with cached input at the cached price),
+and the classifier plus the extractor at $0.0004 of every request (29 % of the recorded total, 37 %
+of the cached-price total: the two calls never hit the cache). That share is the number the Stage 10 design exists to keep down and the first to drift
 when the guide or the extractor prompt grows, and the per-route cost is what tells whether the
 router is sending requests upward (the agent route handled 11 of 30 requests against 10 expected).
 A fourth, cheap to add, is the budget-stop rate (0 here): it is the agent's own failure mode and

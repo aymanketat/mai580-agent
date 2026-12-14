@@ -31,7 +31,6 @@ from pathlib import Path
 
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
-from langgraph.errors import GraphRecursionError
 from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
@@ -183,25 +182,45 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         record's status says what happened."""
         return run_traced(graph, inputs, {**thread, "recursion_limit": RECURSION_LIMIT}, context=context, log=TRACE)
 
+    def show(run: dict) -> None:
+        """One line per traced run (a pause, a decision, a budget stop or an error included), with the
+        run id that finds its record in the log."""
+        if "run_id" not in run:                           # the start-up stand-in for a pause saved earlier
+            return
+        print(f"  [trace {run['status']}, {run['latency_s']:.1f}s, ${run['cost_usd'] or 0:.4f}, "
+              f"{' -> '.join(n['node'] for n in run['nodes'] if '/' not in n['node']) or '-'}, "
+              f"{len(run['tool_calls'])} tool call(s), run {run['run_id'][:8]}]")
+
     def settle(run: dict) -> str | None:
         """Stage 11: handle every pause of this turn. Returns the final reply, or None when the user
         chose `later` (the approval stays pending in the checkpoint; the program quits).
         Stage 12: each resume is its own traced run, so the log shows the pause and the decision."""
+        show(run)
         while run["status"] == "interrupted":
             decision = ask_decision(run["interrupt"])
             if decision is None:
                 print(f"left pending; resume with: python run.py {thread_id}")
                 return None
             run = traced(Command(resume=decision))        # context= on the resume too: remember runs after the
-                                                          # resumed turn and needs the user id
+            show(run)                                     # resumed turn and needs the user id
         if run["status"] == "budget":                     # Stage 5: the step budget ran out
             return repair_after_budget(graph, thread).content   # Stage 6: keep the thread usable
         if run["status"] == "error":
-            raise TurnFailed(run["error"])
-        print(f"  [trace {run['latency_s']:.1f}s, ${run['cost_usd']:.4f}, "
-              f"{' -> '.join(n['node'] for n in run['nodes'] if '/' not in n['node'])}, "
-              f"{len(run['tool_calls'])} tool call(s), run {run['run_id'][:8]}]")
+            raise TurnFailed(run["error"] + (f" (in node {run['failed_node']})" if run.get("failed_node") else ""))
         return run["answer"]
+
+    def finish_cut_off_turn() -> str | None:
+        """Stage 11: after an error, if the turn was cut off after an approved write ran (the loop's
+        checkpoint holds the tool result, the parent still has a next node), finish it now, as at
+        start-up, so the executed action reaches the thread and the student; otherwise the next
+        question would start a new run and the write would be done but never reported."""
+        if graph.get_state(thread).next and pending_approval(graph, thread) is None:
+            try:
+                return settle(traced(None))
+            except Exception as exc:                      # noqa: BLE001
+                print(f"agent> the turn could not be finished now ({exc}); it will be finished at the next "
+                      f"start of this thread (if an approved action ran, it is reported then)")
+        return None
 
     waiting = pending_approval(graph, thread)             # Stage 11: a pause left by an earlier session
     if waiting:
@@ -209,14 +228,17 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         asked = next((m.content for m in reversed(snapshot.values.get("messages", [])) if m.type == "human"), "?")
         print(f"this thread has an approval waiting from an earlier session (thread {thread_id}, saved {snapshot.created_at}):")
         print(f"  your request was: {asked!r}")
+        failed = False
         try:
             reply = settle({"status": "interrupted", "interrupt": waiting})
-        except Exception as exc:                          # noqa: BLE001  the thread stays usable
-            reply = None
+        except Exception as exc:                          # noqa: BLE001  the thread stays usable, as in the chat loop
+            failed = True
             print(f"agent> error: {type(exc).__name__}: {exc}")
-        if reply is None:
-            sys.exit(0)
-        print("agent>", reply)
+            reply = finish_cut_off_turn()
+        if reply is None and not failed:
+            sys.exit(0)                                   # `later`: the approval stays pending
+        if reply is not None:
+            print("agent>", reply)
     elif graph.get_state(thread).next:                    # Stage 11: a turn cut off mid-way (no pause saved: a crash).
         # Finishing it re-runs the cut-off node from the loop's own checkpoint; the write tools are
         # idempotent (saving a saved paper or re-writing the same file changes nothing), so this is safe.
@@ -262,18 +284,9 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
             reply = settle(traced({"messages": [HumanMessage(question)]}))   # Stage 11: approve / reject / edit / later
         except Exception as exc:                          # one failed turn must not end the session (TurnFailed: the
             print(f"agent> error: {exc}")                 # record in the trace log says which node, tool or call failed)
-            # Stage 11: if the error struck after an approved write ran (the loop's checkpoint holds the
-            # tool result, the parent still has a next node), finish the turn now, as at start-up, so the
-            # executed action reaches the thread and the student; otherwise the next question would start
-            # a new run and the write would be done but never reported.
-            if graph.get_state(thread).next and pending_approval(graph, thread) is None:
-                try:
-                    reply = settle(traced(None))
-                    if reply is not None:
-                        print("agent>", reply)
-                except Exception as exc2:                 # noqa: BLE001
-                    print(f"agent> the turn could not be finished now ({exc2}); it will be finished at the next "
-                          f"start of this thread (if an approved action ran, it is reported then)")
+            reply = finish_cut_off_turn()
+            if reply is not None:
+                print("agent>", reply)
             continue
         if reply is None:                                 # `later`: quit with the approval pending
             break

@@ -1,7 +1,8 @@
 trace log: eval\results\stage12\traces.jsonl  (label run1)
-runs: 30   errors: 0 (error rate 0.0%; statuses {'ok': 30}; runs with a tool error: 0)
+runs: 30   errors: 0 (error rate 0.0%; statuses {'ok': 30}; runs with a tool error: 0; runs stopped by the loop budget: 0)
 latency: p50 4.43s   p95 8.63s
-cost: mean $0.00147   total $0.0442   tokens in/out 92592 / 4496
+cost: mean $0.00118   total $0.0354   (prices of 2026-12-14, cached input at the cached price; as recorded in the log: total $0.0442)
+tokens in/out 92592 / 4496   (cached input 29440)
 top tools: get_paper x6, search_papers x6, check_citation x3
 routes: agent 11, workflow 10, direct_answer 9
 intents: concept 10, other 8, paper_lookup 6, citation 3, literature_search 2, multi_step 1
@@ -22,8 +23,9 @@ nodes (wall time; one line per node path):
 slowest node (single execution): agent/agent 5.67s in run 7a7ca0a2-8de3-4aca-8e16-86707de7320f
 slowest node (total over the log): agent/agent 44.90s
 
-most expensive request: $0.00453 (9698 in / 410 out, 6 model calls, route {'intent': 'multi_step', 'complexity': 'complex', 'architecture': 'agent'}, tools ['search_papers', 'get_paper', 'get_paper', 'get_citation_count', 'get_citation_count', 'format_citation'])
+most expensive request: $0.00242 (9698 in / 410 out, 6 model calls, route {'intent': 'multi_step', 'complexity': 'complex', 'architecture': 'agent'}, tools ['search_papers', 'get_paper', 'get_paper', 'get_citation_count', 'get_citation_count', 'format_citation'])
   run 7a7ca0a2-8de3-4aca-8e16-86707de7320f: I'm writing the optimisation chapter of my thesis and Kingma's name keeps coming up. Which papers by Kingma do you have in the collection, who co-authored each ... [219 more]
 
 failures: 0
 runs with a tool error (the run completed): 0
+runs stopped by the loop budget (the run completed with the fallback message): 0

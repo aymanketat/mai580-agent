@@ -26,7 +26,7 @@ from app.nodes import (
     recent, _drop_unanswered_tool_calls, _text,
 )
 from app.planning import build_planner_graph, build_react_graph, make_plan_execute   # Stage 9
-from app.state import Context, State
+from app.state import RECURSION_LIMIT, Context, State   # RECURSION_LIMIT is defined in app/state.py
 
 # Budgets (langgraph 1.2.12, measured with stubs in tests/test_stage09.py and tests/test_stage10.py: a
 # run finishes iff its node executions including __start__ are at most the limit).
@@ -49,7 +49,7 @@ AGENT_LIMIT = 2 + 2 * AGENT_ROUNDS      # 12: __start__ + agent + 5 x (tools, ag
 # stop = resumed step + recursion_limit), so one approved write round lets the loop run up to five
 # more rounds (measured: tests/test_stage11.py). Every extension needs a human decision, so a turn
 # is bounded by (approvals + 1) x AGENT_ROUNDS; this is accepted and documented, not corrected.
-RECURSION_LIMIT = 14
+# RECURSION_LIMIT = 14 is defined in app/state.py (imported above); AGENT_LIMIT and PLANNER_LIMIT are the loops' own budgets.
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
 

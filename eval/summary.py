@@ -6,15 +6,20 @@
 
 Prints: runs, error rate, p50/p95 latency, mean cost, the top tools, the route distribution,
 wall time per node, then the three things the Stage 12 experiment asks for, found from the records
-alone: the slowest node, the most expensive request and every failed run with its last node, its
-error, its tool errors and its last events.
+alone: the slowest node, the most expensive request and every failed run with the node that raised,
+its error, its tool errors and its last events; then the runs whose tools reported an error and the
+runs the loop's budget stopped. --label picks one experiment run of a shared log.
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))                                      # run from anywhere
+load_dotenv(ROOT / ".env")                                         # TRACE_LOG and OPENAI_MODEL, as run.py sees them
 from app.monitor import format_summary, read_traces, summarise, trace_log_path   # noqa: E402
 
 

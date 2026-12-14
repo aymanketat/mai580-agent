@@ -14,7 +14,9 @@ One line per run holds: run_id, start time, thread and user ids, the request, th
 order they finished with their wall time, every model call and tool call attributed to the node
 that made it (from a callback handler: a structured-output call such as the classifier writes no
 message to the state, so counting messages would miss it), custom events, token totals, latency,
-cost at list prices, the route, the status (ok / interrupted / budget / error) and the answer.
+cost (cached input tokens at the cached price, the rest at list price), the route, the status
+(ok / interrupted / budget / error / aborted) and the answer. A run that failed also names the node
+that raised (read from the checkpoint: the stream carries no update for it) and the nodes left to run.
 
 What is never written: the API key (this module never reads it; key-shaped strings that appear
 in a request, an answer or tool arguments are masked), the system prompts, the profile contents,
@@ -35,6 +37,8 @@ from langgraph.config import get_stream_writer
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
+from app.state import RECURSION_LIMIT                  # app.state builds no model; app.graph would
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LOG = ROOT / "eval" / "traces.jsonl"      # TRACE_LOG in the environment overrides it
 
@@ -42,10 +46,14 @@ DEFAULT_LOG = ROOT / "eval" / "traces.jsonl"      # TRACE_LOG in the environment
 PRICES = {"gpt-4.1-mini": {"input": 0.40, "cached_input": 0.10, "output": 1.60}}
 PRICE_DATE = "2026-12-14"
 PRICE_PER_1M = PRICES["gpt-4.1-mini"]             # the tutorial's name for it
+DEFAULT_MODEL = "gpt-4.1-mini"
 TEXT_LIMIT = 300                                  # tool results and event details are cut here
-STATUSES = ("ok", "interrupted", "budget", "error")
+STATUSES = ("ok", "interrupted", "budget", "error", "aborted")
+ARCHITECTURES = ("direct_answer", "workflow", "agent", "plan_execute")   # the Stage 10 routes, as node names
 
-_KEY = re.compile(r"\b(sk|lsv2_pt|lsv2_sk|ghp|github_pat|AKIA)[-_]?[A-Za-z0-9_\-]{12,}")
+# Key-shaped strings: a known prefix, its separator, then 12+ key characters (the separator is required,
+# so an ordinary word that starts with "sk" is left alone); AWS access keys are AKIA + 16 characters.
+_KEY = re.compile(r"\b(?:(sk|ghp|github_pat|lsv2_pt|lsv2_sk)[-_][A-Za-z0-9_\-]{12,}|(AKIA)[A-Z0-9]{16})")
 
 
 def trace_log_path() -> Path:
@@ -54,7 +62,7 @@ def trace_log_path() -> Path:
 
 def redact(text: str) -> str:
     """Mask anything shaped like an API key or token."""
-    return _KEY.sub(lambda m: m.group(1) + "-[redacted]", text)
+    return _KEY.sub(lambda m: (m.group(1) or m.group(2)) + "-[redacted]", text)
 
 
 def clip(text, limit: int = TEXT_LIMIT) -> str:
@@ -62,8 +70,22 @@ def clip(text, limit: int = TEXT_LIMIT) -> str:
     return text if len(text) <= limit else text[:limit] + f"... [{len(text) - limit} more]"
 
 
-def cost_usd(tokens_in: int, tokens_out: int) -> float:
-    return round((tokens_in * PRICE_PER_1M["input"] + tokens_out * PRICE_PER_1M["output"]) / 1e6, 6)
+def price_model() -> str | None:
+    """The model the prices apply to: OPENAI_MODEL (app/llm.py builds the model from it) when it is in
+    PRICES, else None: a run of a model with no known price gets cost None, not a wrong number."""
+    name = os.getenv("OPENAI_MODEL", DEFAULT_MODEL)
+    return name if name in PRICES else None
+
+
+def cost_usd(tokens_in: int, tokens_out: int, cache_read: int = 0, model: str | None = None) -> float | None:
+    """USD for one run or call: cached input tokens at the cached price, the other input tokens and
+    the output at list price. model defaults to price_model(); None when no price is known."""
+    table = PRICES.get(model or price_model() or "")
+    if table is None:
+        return None
+    cache_read = min(cache_read or 0, tokens_in)
+    return round(((tokens_in - cache_read) * table["input"] + cache_read * table["cached_input"]
+                  + tokens_out * table["output"]) / 1e6, 6)
 
 
 def emit(event: dict) -> bool:
@@ -204,6 +226,38 @@ def _final_state(graph, config, last_values: dict | None) -> dict:
         return last_values or {}
 
 
+def _snapshot(graph, config):
+    """The checkpoint after the run with the subgraphs' checkpoints; None without a checkpointer."""
+    try:
+        return graph.get_state(config, subgraphs=True)
+    except ValueError:
+        return None
+
+
+def _failed_tasks(snapshot, prefix: str = "") -> list[dict]:
+    """The tasks of a checkpoint that ended in an error, as node paths, deepest first ('agent/agent'
+    when the loop's agent node raised inside the agent wrapper). The stream of a run that raises
+    carries no update for the node that raised, so its name can only come from here."""
+    out = []
+    for task in getattr(snapshot, "tasks", None) or ():
+        name = prefix + str(getattr(task, "name", "?"))
+        inner_state = getattr(task, "state", None)
+        inner = _failed_tasks(inner_state, name + "/") if hasattr(inner_state, "tasks") else []
+        if inner:
+            out.extend(inner)
+        elif getattr(task, "error", None) is not None:
+            out.append({"node": name, "error": clip(f"{type(task.error).__name__}: {task.error}", 200)})
+    return out
+
+
+def _message_text(message) -> str | None:
+    """The text of a message whose content is a string or a list of content blocks; None when empty."""
+    content = getattr(message, "content", None)
+    if isinstance(content, list):
+        content = "".join(block.get("text", "") if isinstance(block, dict) else str(block) for block in content)
+    return content if isinstance(content, str) and content else None
+
+
 def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict | None = None) -> dict:
     """Run one request through the graph and append one JSON line to the trace log.
 
@@ -213,12 +267,13 @@ def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict 
              defaults to the project's RECURSION_LIMIT.
     extra     fields merged into the record (an experiment's request id and labels).
     Returns the run record. It never raises for a graph error: the record's status is "error"
-    (the exception text in "error"), "budget" when the step budget ran out, "interrupted" when the
-    graph paused for an approval ("interrupt" holds the request), else "ok". The returned record
+    (the exception text in "error", the node that raised in "failed_node" when the graph has a
+    checkpointer, the nodes left to run in "next"), "budget" when the step budget ran out,
+    "interrupted" when the graph paused for an approval ("interrupt" holds the request), else "ok".
+    A KeyboardInterrupt is logged with status "aborted" and then raised again. The returned record
     carries the full answer; the log line is the same record (texts redacted of key-shaped strings).
     """
     if "recursion_limit" not in config:
-        from app.graph import RECURSION_LIMIT         # lazy: app.graph imports the nodes that import this module
         config = {**config, "recursion_limit": RECURSION_LIMIT}
     callbacks = TraceCallbacks()
     config = {**config, "callbacks": list(config.get("callbacks") or []) + [callbacks]}
@@ -230,11 +285,12 @@ def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict 
         "user_id": getattr(context, "user_id", None),
         "kind": kind, "input": text,
         "nodes": [], "tool_calls": [], "events": [],
-        "status": "ok", "error": None, "interrupt": None,
+        "status": "ok", "error": None, "interrupt": None, "failed_node": None, "next": [],
         **(extra or {}),
     }
     seen_calls: set = set()
     last_values = None
+    reraise = None
     start = time.perf_counter()
     last_end = 0.0
     try:
@@ -251,19 +307,28 @@ def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict 
             for node, update in chunk.items():
                 if node == "__interrupt__":
                     run["status"] = "interrupted"
-                    run["interrupt"] = update[0].value if update else None
+                    if run["interrupt"] is None:      # a subgraph's pause arrives twice (its namespace, then the root)
+                        run["interrupt"] = update[0].value if update else None
                     continue
-                run["nodes"].append({"node": _path(namespace, node), "end_s": now, "dt_s": round(now - last_end, 3)})
+                path = _path(namespace, node)
+                run["nodes"].append({"node": path, "end_s": now, "dt_s": round(now - last_end, 3)})
                 last_end = now
+                if any(n["node"].startswith(path + "/") for n in run["nodes"][:-1]):
+                    continue    # a wrapper or subgraph node: its inner nodes recorded this run's calls above, and on a
+                                # resume its update also carries the message that paused the run (that run recorded it)
                 messages = (update or {}).get("messages", []) if isinstance(update, dict) else []
                 for m in messages or []:
-                    for call in getattr(m, "tool_calls", None) or []:
-                        if call.get("id") in seen_calls:
-                            continue              # the agent wrapper returns the loop's messages a second time
-                        seen_calls.add(call.get("id"))
-                        run["tool_calls"].append({"name": call["name"], "args": call["args"], "node": run["nodes"][-1]["node"]})
+                    for i, call in enumerate(getattr(m, "tool_calls", None) or []):
+                        key = (m.id, i) if getattr(m, "id", None) else None   # the same message seen twice is recorded once
+                        if key is not None:
+                            if key in seen_calls:
+                                continue
+                            seen_calls.add(key)
+                        run["tool_calls"].append({"name": call["name"], "args": call["args"], "node": path})
     except GraphRecursionError as exc:
         run["status"], run["error"] = "budget", repr(exc)
+    except KeyboardInterrupt as exc:                  # Ctrl-C in the chat loop: log the aborted run, then let it through
+        run["status"], run["error"], reraise = "aborted", "KeyboardInterrupt", exc
     except Exception as exc:                          # noqa: BLE001  the record is the point
         run["status"], run["error"] = "error", f"{type(exc).__name__}: {exc}"
     run["latency_s"] = round(time.perf_counter() - start, 3)
@@ -273,20 +338,31 @@ def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict 
     run["tokens_in"] = sum(c["tokens_in"] for c in callbacks.llm_calls)
     run["tokens_out"] = sum(c["tokens_out"] for c in callbacks.llm_calls)
     run["cache_read"] = sum(c["cache_read"] for c in callbacks.llm_calls)
-    run["cost_usd"] = cost_usd(run["tokens_in"], run["tokens_out"])
+    run["price_model"] = price_model()
+    run["cost_usd"] = cost_usd(run["tokens_in"], run["tokens_out"], run["cache_read"])
     run["node_stats"] = node_stats(run)
 
     state = _final_state(graph, config, last_values)
-    architecture = next((n["node"] for n in run["nodes"]
-                         if n["node"] in ("direct_answer", "workflow", "agent", "plan_execute")), None)
+    if run["status"] in ("error", "budget", "aborted"):
+        snapshot = _snapshot(graph, config)
+        failed = _failed_tasks(snapshot)
+        run["failed_node"] = failed[0]["node"] if failed else None
+        run["next"] = list(getattr(snapshot, "next", None) or ())
+    # the route is known from the first node of an architecture that finished, or from the node that
+    # raised or was next, so a run that paused or failed inside an architecture still names it
+    def arch(name):
+        head = (name or "").split("/")[0]
+        return head if head in ARCHITECTURES else None
+    architecture = next((arch(n["node"]) for n in run["nodes"] if arch(n["node"])), None) \
+        or arch(run["failed_node"]) or next((arch(n) for n in run["next"] if arch(n)), None)
     run["route"] = {"intent": state.get("intent"), "complexity": state.get("complexity"), "architecture": architecture}
     messages = state.get("messages") or []
     last = messages[-1] if messages else None
-    run["answer"] = last.content if isinstance(last, AIMessage) and run["status"] in ("ok", "budget") else None
-    if isinstance(run["answer"], list):
-        run["answer"] = json.dumps(run["answer"], ensure_ascii=False, default=str)
+    run["answer"] = _message_text(last) if isinstance(last, AIMessage) and run["status"] in ("ok", "budget") else None
 
     write_trace(run, log)
+    if reraise is not None:
+        raise reraise
     return run
 
 
@@ -355,20 +431,39 @@ def _percentile(values: list[float], p: float) -> float | None:
     return ordered[min(k, len(ordered)) - 1]
 
 
+def _cost_of(record: dict) -> float | None:
+    """The cost of a record at the prices of PRICE_DATE, cached input at the cached price, recomputed
+    from its token counts (records written before the cached price was applied charged every input
+    token at list price); a record without a cache_read count keeps its recorded cost."""
+    if "cache_read" not in record:
+        return record.get("cost_usd")
+    model = record["price_model"] if "price_model" in record else DEFAULT_MODEL   # older records: the project's model
+    if model is None:
+        return None
+    return cost_usd(record.get("tokens_in") or 0, record.get("tokens_out") or 0, record.get("cache_read") or 0, model=model)
+
+
 def summarise(rows: list[dict], top: int = 3) -> dict:
     """The numbers the tutorial asks for (runs, error rate, p50/p95 latency, mean cost, top tools,
     route distribution) and the three the experiment asks for: the slowest node, the most expensive
-    request and the failures, each found from the records alone. A failure is a run with status
-    budget or error; an interrupted run is a pause, not a failure, and is counted in status_counts.
-    Runs whose tools reported an error while the run itself completed are counted separately."""
+    request and the failures, each found from the records alone.
+
+    A failure is a run with status budget or error. An interrupted run is a pause and an aborted one
+    was stopped by the user: both are counted under their status, not as failures. Counted and listed
+    separately: runs whose tools reported an error while the run completed, and runs the loop's own
+    budget stopped (a budget_exhausted event; the run completes with the fallback message). Costs are
+    recomputed from the token counts (see _cost_of); the recorded costs are summed beside them."""
     rows = [r for r in rows if not r.get("_damaged")]
     n = len(rows)
     if n == 0:
         return {"runs": 0}
-    failed = [r for r in rows if r.get("status") in ("budget", "error")]   # a pause (interrupted) is not a failure
+    failed = [r for r in rows if r.get("status") in ("budget", "error")]
     tool_error_runs = [r for r in rows if any(t.get("status") != "ok" for t in r.get("tool_runs", []))]
-    latencies = [r.get("latency_s", 0.0) for r in rows]
-    costs = [r.get("cost_usd", 0.0) for r in rows]
+    budget_runs = [r for r in rows if any(e.get("event") == "budget_exhausted" for e in r.get("events", []))]
+    latencies = [r.get("latency_s") or 0.0 for r in rows]
+    priced = [_cost_of(r) for r in rows]
+    unpriced = sum(1 for c in priced if c is None)
+    costs = [c or 0.0 for c in priced]
     tools: dict = {}
     for r in rows:
         for c in r.get("tool_calls", []):
@@ -393,37 +488,52 @@ def summarise(rows: list[dict], top: int = 3) -> dict:
         s["mean_s"] = round(s["time_s"] / s["runs"], 3)
     slowest_total = max(nodes.items(), key=lambda kv: kv[1]["time_s"]) if nodes else None
     slowest_single = max(nodes.items(), key=lambda kv: kv[1]["max_s"]) if nodes else None
-    dearest = max(rows, key=lambda r: r.get("cost_usd", 0.0))
+    dearest, dearest_cost = max(zip(rows, costs), key=lambda rc: rc[1])
+
+    def llm_errors(r):
+        return [{"node": c.get("node"), "error": c.get("error")} for c in r.get("llm_calls", []) if c.get("error")]
+
     return {
         "runs": n,
         "errors": len(failed),
         "error_rate": round(len(failed) / n, 3),
         "runs_with_tool_errors": len(tool_error_runs),
+        "runs_with_budget_stop": len(budget_runs),
         "status_counts": {s: sum(1 for r in rows if r.get("status") == s) for s in STATUSES if any(r.get("status") == s for r in rows)},
         "latency_p50_s": _percentile(latencies, 50),
         "latency_p95_s": _percentile(latencies, 95),
         "cost_mean_usd": round(sum(costs) / n, 6),
         "cost_total_usd": round(sum(costs), 6),
-        "tokens_in_total": sum(r.get("tokens_in", 0) for r in rows),
-        "tokens_out_total": sum(r.get("tokens_out", 0) for r in rows),
+        "cost_recorded_total_usd": round(sum(r.get("cost_usd") or 0.0 for r in rows), 6),
+        "unpriced_runs": unpriced,
+        "tokens_in_total": sum(r.get("tokens_in", 0) or 0 for r in rows),
+        "tokens_out_total": sum(r.get("tokens_out", 0) or 0 for r in rows),
+        "cache_read_total": sum(r.get("cache_read", 0) or 0 for r in rows),
         "top_tools": sorted(tools.items(), key=lambda kv: (-kv[1], kv[0]))[:top],
         "routes": routes,
         "intents": intents,
         "nodes": nodes,
         "slowest_node_total": {"node": slowest_total[0], **slowest_total[1]} if slowest_total else None,
         "slowest_node_single": {"node": slowest_single[0], **slowest_single[1]} if slowest_single else None,
-        "most_expensive": {"run_id": dearest.get("run_id"), "input": dearest.get("input"), "cost_usd": dearest.get("cost_usd"),
+        "most_expensive": {"run_id": dearest.get("run_id"), "input": dearest.get("input"), "cost_usd": dearest_cost,
+                           "cost_recorded_usd": dearest.get("cost_usd"),
                            "tokens_in": dearest.get("tokens_in"), "tokens_out": dearest.get("tokens_out"),
                            "llm_calls": len(dearest.get("llm_calls", [])), "route": dearest.get("route"),
                            "tool_calls": [c["name"] for c in dearest.get("tool_calls", [])]},
         "failures": [{"run_id": r.get("run_id"), "status": r.get("status"), "input": r.get("input"), "error": r.get("error"),
+                      "failed_node": r.get("failed_node"), "next": r.get("next"),
                       "last_node": (r.get("nodes") or [{}])[-1].get("node"), "route": r.get("route"),
+                      "llm_errors": llm_errors(r),
                       "events": [e for e in r.get("events", []) if e.get("event") not in ("retrieval",)][-5:],
                       "tool_errors": [t for t in r.get("tool_runs", []) if t.get("status") != "ok"]}
                      for r in failed],
         "tool_failures": [{"run_id": r.get("run_id"), "input": r.get("input"), "route": r.get("route"),
                            "tool_errors": [t for t in r.get("tool_runs", []) if t.get("status") != "ok"]}
                           for r in tool_error_runs],
+        "budget_stops": [{"run_id": r.get("run_id"), "input": r.get("input"), "route": r.get("route"),
+                          "events": [e for e in r.get("events", []) if e.get("event") == "budget_exhausted"],
+                          "last_node": (r.get("nodes") or [{}])[-1].get("node")}
+                         for r in budget_runs],
     }
 
 
@@ -432,10 +542,12 @@ def format_summary(s: dict) -> str:
         return "no runs in the log"
     lines = [
         f"runs: {s['runs']}   errors: {s['errors']} (error rate {s['error_rate']:.1%}; statuses {s['status_counts']}; "
-        f"runs with a tool error: {s['runs_with_tool_errors']})",
+        f"runs with a tool error: {s['runs_with_tool_errors']}; runs stopped by the loop budget: {s['runs_with_budget_stop']})",
         f"latency: p50 {s['latency_p50_s']:.2f}s   p95 {s['latency_p95_s']:.2f}s",
-        f"cost: mean ${s['cost_mean_usd']:.5f}   total ${s['cost_total_usd']:.4f}   "
-        f"tokens in/out {s['tokens_in_total']} / {s['tokens_out_total']}",
+        f"cost: mean ${s['cost_mean_usd']:.5f}   total ${s['cost_total_usd']:.4f}   (prices of {PRICE_DATE}, cached input at the "
+        f"cached price; as recorded in the log: total ${s['cost_recorded_total_usd']:.4f}"
+        + (f"; {s['unpriced_runs']} run(s) of a model without a known price" if s["unpriced_runs"] else "") + ")",
+        f"tokens in/out {s['tokens_in_total']} / {s['tokens_out_total']}   (cached input {s['cache_read_total']})",
         "top tools: " + (", ".join(f"{name} x{count}" for name, count in s["top_tools"]) or "none"),
         "routes: " + ", ".join(f"{k} {v}" for k, v in sorted(s["routes"].items(), key=lambda kv: -kv[1])),
         "intents: " + ", ".join(f"{k} {v}" for k, v in sorted(s["intents"].items(), key=lambda kv: -kv[1])),
@@ -445,19 +557,29 @@ def format_summary(s: dict) -> str:
     for name, st in sorted(s["nodes"].items(), key=lambda kv: -kv[1]["time_s"]):
         lines.append(f"  {name:28s} runs {st['runs']:4d}   total {st['time_s']:8.2f}s   mean {st['mean_s']:6.2f}s   max {st['max_s']:6.2f}s")
     st = s["slowest_node_single"]
-    lines += ["", f"slowest node (single execution): {st['node']} {st['max_s']:.2f}s in run {st['max_run']}",
-              f"slowest node (total over the log): {s['slowest_node_total']['node']} {s['slowest_node_total']['time_s']:.2f}s"]
+    if st:
+        lines += ["", f"slowest node (single execution): {st['node']} {st['max_s']:.2f}s in run {st['max_run']}",
+                  f"slowest node (total over the log): {s['slowest_node_total']['node']} {s['slowest_node_total']['time_s']:.2f}s"]
+    else:
+        lines += ["", "no node finished in any run"]
     d = s["most_expensive"]
-    lines += ["", f"most expensive request: ${d['cost_usd']:.5f} ({d['tokens_in']} in / {d['tokens_out']} out, "
+    lines += ["", f"most expensive request: ${(d['cost_usd'] or 0):.5f} ({d['tokens_in']} in / {d['tokens_out']} out, "
                   f"{d['llm_calls']} model calls, route {d['route']}, tools {d['tool_calls']})",
               f"  run {d['run_id']}: {clip(d['input'] or '', 160)}"]
     lines.append("")
     lines.append(f"failures: {len(s['failures'])}")
     for f in s["failures"]:
-        lines.append(f"  [{f['status']}] run {f['run_id']} last node {f['last_node']} route {f['route']}")
+        lines.append(f"  [{f['status']}] run {f['run_id']} route {f['route']}")
         lines.append(f"    request: {clip(f['input'] or '', 160)}")
+        if f.get("failed_node"):
+            lines.append(f"    failed node: {f['failed_node']}   (last finished node {f['last_node']}; next {f.get('next')})")
+        else:
+            lines.append(f"    failed node: not in the record; last finished node {f['last_node']}"
+                         + (f"; next {f['next']}" if f.get("next") else ""))
         if f["error"]:
             lines.append(f"    error: {clip(f['error'], 200)}")
+        for c in f.get("llm_errors", []):
+            lines.append(f"    model call in {c['node']}: {clip(c['error'] or '', 200)}")
         for t in f["tool_errors"]:
             lines.append(f"    tool {t['name']} ({t['status']}): {t.get('error')}")
         for e in f["events"]:
@@ -468,4 +590,10 @@ def format_summary(s: dict) -> str:
         lines.append(f"    request: {clip(f['input'] or '', 160)}")
         for t in f["tool_errors"]:
             lines.append(f"    tool {t['name']} ({t['status']}): {t.get('error')}")
+    lines.append(f"runs stopped by the loop budget (the run completed with the fallback message): {len(s['budget_stops'])}")
+    for b in s["budget_stops"]:
+        lines.append(f"  run {b['run_id']} route {b['route']} last node {b['last_node']}")
+        lines.append(f"    request: {clip(b['input'] or '', 160)}")
+        for e in b["events"]:
+            lines.append(f"    event @{e.get('t')}s: {clip({k: v for k, v in e.items() if k != 't'}, 200)}")
     return "\n".join(lines)
