@@ -22,3 +22,4 @@ input/output contract (`test_single_node_answers`) was kept. `test_stage02` was 
 
 Working tree at stage-05 (2026-10-24): `python -m pytest -q` → 15 passed.
 Current working tree (2026-12-14, Stage 8): `pytest -m "not live"` → 88 passed; `pytest -m live` → 11 passed.
+Current working tree (2026-12-14, Stage 9): `pytest -m "not live"` → 166 passed; `pytest -m live` → 13 passed.

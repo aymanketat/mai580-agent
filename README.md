@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–8 are complete** (tags `stage-01`
-to `stage-08`). Stages 9–16 are not started: `app/guards.py`, `app/monitor.py`, `app/planning.py`
-and `app/reflection.py` are empty placeholders for them.
+grown stage by stage following the course tutorial; **Stages 1–9 are complete** (tags `stage-01`
+to `stage-09`). Stages 10–16 are not started: `app/guards.py`, `app/monitor.py` and
+`app/reflection.py` are empty placeholders for them.
 
-## What is implemented (Stages 1–8)
+## What is implemented (Stages 1–9)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -19,9 +19,10 @@ and `app/reflection.py` are empty placeholders for them.
 | 6 | same graph + checkpointer | threads (`thread_id`), SQLite persistence in `run.py`, message trimming before the model |
 | 7 | `load_profile` → … → `remember` + store | a profile per user (`name`, `topic`, `papers_read`, `preferences`) in a store keyed by the `user_id` from the runtime context; SQLite store in `run.py`, `/profile`, `/forget` |
 | 8 | `concept` → `retrieve` → `grounded_answer` | retrieval over the paper corpus (`data/papers/*.md`, embeddings `text-embedding-3-small`, in-memory vector store cached on disk); answers cite `[arxiv_id]` or say the collection does not cover it; `search_abstracts` tool for the agent (agentic RAG) |
+| 9 | `multi_step` → `plan_execute` (`planner → executor → replanner`) | plan-then-execute for long requests: the planner writes at most 5 steps, each step runs the Stage 5 loop on its own (3 tool rounds), the replanner lists uncovered parts and finishes or revises the plan; a provenance guard re-adds a skipped `format_citation` / `get_citation_count` / `check_citation` step; the planner graph runs inside one node on a fresh state per request |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
-`arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
+`planning.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
 (experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
 
@@ -44,7 +45,8 @@ set `SSL_CERT_FILE` to the same bundle in `.env` so the OpenAI client trusts it 
 python run.py                                      # chat loop on a new thread (type exit to quit)
 python run.py <thread_id>                          # resume a thread printed by an earlier run
 python scripts/inspect_graph.py                    # print the graph as Mermaid
-python scripts/inspect_graph.py "your question"    # stream one run node by node
+python scripts/inspect_graph.py "your question"    # stream one run node by node (nested graphs indented)
+python scripts/plan_experiment.py trace "a long request"   # Stage 9: full plan trace -> notes/stage09_plan_trace.md
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -106,7 +108,10 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - `notes/M1.md` — Milestone 1 progress note; `notes/M1_Progress_Ayman_Ketat.pdf` — its two-page export.
 - `notes/M1_detailed.md` — full report: every experiment table, reflection answers, corrections.
 - `eval/` — question sets (`*.jsonl`), raw runs and grades (`results/`), grader prompts and how to
-  reproduce the grading (`grading/README.md`).
+  reproduce the grading (`grading/README.md`); `scripts/prepare_grading.py` anonymises a run for
+  blind grading and `scripts/aggregate_grades.py` aggregates a three-grader panel (Stage 9 on).
+- `notes/M2_detailed.md` — Milestone 2 report so far (Stages 6–9: what was built, tests, experiment
+  tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace.
 
 ## Known limitations
 
@@ -123,4 +128,13 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   reports 169 citations while the NeurIPS version is a separate record).
 - The Stage 4 → Stage 5 comparison changes the loop and the tool set together; it does not isolate
   the loop's effect.
+- The planner (Stage 9) is routed by the `multi_step` intent, which is a judgement of the router;
+  requests that reach it pay about 2.5× the tokens and 3× the latency of the plain loop (Stage 9
+  experiment). Its steps are one tool call each and there are at most five, so a request that needs
+  more calls than that (long request r3: nine) runs out of steps where the loop finishes with
+  parallel calls. The provenance guard can remove a BibTeX entry no step produced, but a count or an
+  APA/IEEE sentence the writer invented can only be flagged by the "Not completed" note, not removed.
+  Its provenance guard recognises three kinds of part (citation entry, citation count, reference
+  check) by wording; other parts rely on the replanner's own judgement. Stage 10 adds a complexity
+  router so that each request goes to the cheapest architecture that solves it.
 - Routing accuracy (100% on 20 requests) was tuned on the same requests it was measured on.

@@ -21,24 +21,32 @@ from langgraph.errors import GraphRecursionError          # noqa: E402
 from app.graph import RECURSION_LIMIT, STEP_BUDGET_MESSAGE, build_graph   # noqa: E402
 
 
-def run_one(graph, text: str) -> dict:
-    nodes, tool_calls = [], []
+def run_one(graph, text: str, recursion_limit: int = RECURSION_LIMIT) -> dict:
+    nodes, tool_calls, plans, steps = [], [], [], []
     # Tokens are counted per LLM call, not per message: nodes that store .content in a
     # state field (Stage 2) or build a fresh AIMessage carry no usage_metadata.
     usage_cb = UsageMetadataCallbackHandler()
     t0 = time.perf_counter()
     final, budget_exceeded = None, False
     try:
-        for update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates",
-                                   config={"callbacks": [usage_cb], "recursion_limit": RECURSION_LIMIT,
-                                           "configurable": {"thread_id": uuid.uuid4().hex}}):   # Stage 6: a fresh thread per question
+        # Stage 9: subgraphs=True also yields the updates of graphs invoked inside a node (the
+        # planner loop and, inside it, each executor's agent loop) as (namespace, update) pairs;
+        # the namespace is () for the main graph and ("node:task_id", ...) for nested runs.
+        for namespace, update in graph.stream({"messages": [HumanMessage(text)]}, stream_mode="updates", subgraphs=True,
+                                              config={"callbacks": [usage_cb], "recursion_limit": recursion_limit,
+                                                      "configurable": {"thread_id": uuid.uuid4().hex}}):   # Stage 6: a fresh thread per question
             node, payload = next(iter(update.items()))
-            nodes.append(node)
-            for m in (payload or {}).get("messages", []):
+            nodes.append("/".join([ns.split(":")[0] for ns in namespace] + [node]))
+            payload = payload or {}
+            for m in payload.get("messages", []):
                 for call in getattr(m, "tool_calls", []) or []:
-                    tool_calls.append({"name": call["name"], "args": call["args"]})
-                if m.type == "ai" and m.content:
+                    tool_calls.append({"name": call["name"], "args": call["args"], "node": nodes[-1]})
+                if not namespace and m.type == "ai" and m.content:   # the main graph's answer, not an inner step's
                     final = m.content
+            if "plan" in payload and node in ("planner", "replanner"):
+                plans.append(list(payload["plan"]))
+            if "past_steps" in payload and node == "executor":
+                steps.extend([list(s) for s in payload["past_steps"]])
     except GraphRecursionError:                           # Stage 5: the step budget ran out
         final, budget_exceeded = STEP_BUDGET_MESSAGE, True
     usage = usage_cb.usage_metadata.values()           # one entry per model name
@@ -49,6 +57,8 @@ def run_one(graph, text: str) -> dict:
                    "output": sum(u["output_tokens"] for u in usage)},
         "nodes": nodes,
         "tool_calls": tool_calls,
+        "plans": plans,              # Stage 9: the planner's plan, then each replanner revision
+        "steps": steps,              # Stage 9: (step, result) per executor run
         "budget_exceeded": budget_exceeded,
     }
 

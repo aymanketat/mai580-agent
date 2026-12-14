@@ -57,3 +57,30 @@ traceable; *content-only success* = the same without the provenance requirement.
 Use `stage05_grading_prompt_corrected.md`: fill in the two file paths, give the model read access to
 the three files (or paste them), and ask for the JSON object described at the end of the prompt.
 Three independent runs with different lenses and a median per item reproduce the method used here.
+
+## Stage 9 (loop vs plan-then-execute)
+
+Two request sets (`eval/stage05_multistep.jsonl`, `eval/stage09_long_requests.jsonl`), two runs each
+(`run 1` = development run, `*_v2` = final run on the code at tag `stage-09`); both kept. `*_dev2.jsonl` is an
+intermediate run between them (guard step placed first; not graded), kept because the Stage 9 note cites it. Pipeline:
+
+1. `python scripts/plan_experiment.py run <requests.jsonl> <results.jsonl>` — one row per request and
+   system (`variant` = `loop` or `planner`), with answer, tool calls (name, arguments, step), model
+   calls, tokens, latency, plans and steps. Tool results are still not stored.
+2. `python scripts/prepare_grading.py <results.jsonl> <grading_input.jsonl> [seed]` — anonymises:
+   request, labels, answer, tool names called, error, system letter. The printed mapping is recorded in
+   the grades file's `meta.mapping` and never shown to the graders. Run 1 used the default order
+   (A = loop, B = planner); run 2 a seeded shuffle (mapping in `stage09_*_v2_grades.json`).
+3. Three graders read the grading input and `data/` with the prompt in `stage09_grading_prompt.md`
+   (Panel 1 for the 11 Stage 5 requests, Panel 2 part-by-part for the 8 long requests); each returns
+   the JSON object the prompt describes. Here they were Claude Code agents (`claude-fable-5-1`) run by
+   a Workflow script; any capable model can run the same prompt on the same files.
+4. `python scripts/aggregate_grades.py <journal.jsonl> <grades.json> <grading_input.jsonl> "<panel>" [--parts]`
+   — majority vote on success / content-only success, median score, per-part majority for the long
+   set; add `--mapping=A=planner,B=loop` when the grading input was shuffled with a seed. With another
+   runner, put the three graders' JSON objects into the same `grades`/`raw` layout.
+
+Rubric differences from Stage 5: both systems have the same six tools; a count within 15% of a
+recorded value (snapshot or cache, `data/`) or plausible for a later date is correct, a count with no
+recorded value is *unverified*; relevance is judged for the topical requests (q4, q5, q8, q10);
+for the long set each part is judged delivered / correct (yes, no, partial, unverified) / traceable.

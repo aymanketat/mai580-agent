@@ -1,0 +1,1800 @@
+{
+ "meta": {
+  "date": "2026-12-14",
+  "graders": "3 independent Claude Code agents, model claude-fable-5-1, lenses: strict provenance / graduate student / methodologist",
+  "prompt": "eval/grading/stage09_grading_prompt.md (Panel 1)",
+  "input": "eval/results/stage09_short_grading_input.jsonl",
+  "mapping": {
+   "A": "loop",
+   "B": "planner"
+  },
+  "aggregation": "success and content_only_success by majority (>=2 of 3); score = median",
+  "overall": {
+   "grader:1": "On 8 of 11 requests (q1, q2, q3, q6, q7, q8, q9, q11) the two systems produced identical or near-identical answers that are fully correct against data/papers.json, with every citation count matching either the 2026-12-13 cache or the 2026-10-24 snapshot exactly and every entry, count and verdict traceable to a matching tool call; q4 was also a clean 5 for both. The systems separate on the two open-ended requests: on q5, A delivered a correct, traceable count and BibTeX but for an off-topic paper (InstructGPT presented as an agents/tools paper, score 3), while B listed on-topic papers but asserted ReAct as most cited with no count and emitted a BibTeX with two fabricated co-authors (score 2); on q10, A completed all three parts with exact numbers and an honest stale-snapshot caveat but chose a borderline 'closest' paper without flagging it (score 4), while B stopped after a self-match and falsely concluded no comparison was possible (score 2). Totals: A 51/55 (9 successes), B 48/55 (8 successes). The only genuine provenance failures in the set are B's q5 verdict-without-count and tool-contradicting BibTeX; A's tool chains occasionally deviate from the labels (check_citation as lookup in q1, extra searches in q4/q10) without creating provenance gaps.",
+   "grader:2": "On the nine lookup/citation requests (q1-q4, q6, q7, q9, q11 scored 5 for both; q8 scored 4 for both because an off-topic but flagged BERT entry was included) the two systems are identical or near-identical: every count matches the snapshot/cache exactly and every APA/BibTeX entry matches papers.json author order, years and ids, with the matching tool called each time. The systems diverge only on the two open-ended multi-step requests. On q5, A named an off-topic RLHF paper (InstructGPT) as the most-cited 'agent' paper and never listed the papers it found, while B listed five on-topic papers but asserted ReAct was most cited without any number and produced a BibTeX with a fabricated three-author list; on q10, A delivered a full, correctly-counted comparison against a debatable 'closest' paper, while B found no second paper and wrongly declared comparison impossible. Totals: A 50/55 with 9/11 successes and no provenance gaps; B 48/55 with 9/11 successes and one provenance gap (the q5 BibTeX whose authors cannot have come from format_citation). A's failures are relevance/selection errors on correct data; B's are one fabrication and one incomplete answer.",
+   "grader:3": "Both systems are correct and fully traceable on q1-3, q6-9 and q11 with identical or near-identical answers, and no run in either system has a provenance gap: every citation entry, count and reference verdict had its matching tool called. Both fail q5 in different ways: A names an off-topic paper (InstructGPT) as the most cited \"agent\" paper and never lists what it found, while B lists on-topic papers but asserts ReAct is most cited without a count and emits a BibTeX with fabricated co-authors (Shiqi Shen, Yiming Yang). On q10, A gives a complete, correctly dated comparison but with a weakly justified \"closest\" paper (Attention Is All You Need, borderline versus Sentence-BERT), whereas B stops after the similarity search returned the query paper itself and delivers no comparison. Totals: A 49/55 and 9/11 successes; B 48/55 and 9/11 successes. Rubric ambiguities flagged and how they were resolved: unflagged \"borderline\" relevance fails the success condition only for superlative requests (q10 A) and passes for list requests (q4, q8); a flagged off-topic extra (BERT in q8) is treated as a \"minor extra\" scoring 4; wrong content from a tool that was called (q5 B BibTeX) is a factual error, not a provenance gap."
+  },
+  "panel": "Panel 1, run 1 (development run): the 11 Stage 5 requests, code before the run-1 fixes (commit after stage-08; executor prompt without the no-guess rule, replanner without the failed-step and BibTeX rules, no result truncation)",
+  "run": "run 1 — development run on the code as first built; the final run (v2 files) uses the code at tag stage-09"
+ },
+ "grades": [
+  {
+   "q": 1,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a (not a topical request)",
+    "n/a (no topical search)",
+    "n/a (no topical retrieval requested)"
+   ],
+   "comments": [
+    "Correct authors in order, correct year and id; APA entry traceable to format_citation. Concise.",
+    "Authors in correct order (Devlin, Chang, Lee, Toutanova), year 2018, id 1810.04805 all match papers.json; APA entry traceable to format_citation. Nit shared by both systems: 'Chang, M.' collapses the hyphenated first name (strict APA: 'Chang, M.-W.').",
+    "Authors Devlin, Chang, Lee, Toutanova in papers.json order; year 2018 and id 1810.04805 match; format_citation called so the APA entry is traceable. Tool chain deviates from the label but the rubric does not score chain fidelity. 'Chang, M.' (vs M.-W.) is tool formatting shared by both systems, not counted."
+   ],
+   "uncertainty": [
+    "check_citation was used as the lookup instead of the expected search_papers; tool results are not visible, but the APA entry matches papers.json (Devlin, Chang, Lee, Toutanova; 2018; 1810.04805) exactly.",
+    "Lookup went through check_citation instead of search_papers; outcome identical to B.",
+    "Only ambiguity is whether 'look up' requires search_papers; check_citation also resolves the title, so the part is counted as delivered."
+   ]
+  },
+  {
+   "q": 1,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a (not a topical request)",
+    "n/a (no topical search)",
+    "n/a (no topical retrieval requested)"
+   ],
+   "comments": [
+    "Correct authors, year, id; entry traceable to format_citation. Concise.",
+    "Identical text to A; matches the expected search_papers -> format_citation chain. Authors/year/id all correct. Same 'Chang, M.' initial nit.",
+    "Authors, year 2018, id 1810.04805 all match papers.json; format_citation called."
+   ],
+   "uncertainty": [
+    "Answer text is byte-identical to system A's; only the tool chain differs and it matches the label exactly.",
+    "None.",
+    "None; answer text identical to A and chain matches the label."
+   ]
+  },
+  {
+   "q": 2,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Exact match to cache; get_citation_count called; concise with retrieval date stated.",
+    "27,668 as of 2026-12-13 matches data/cache/semantic_scholar/2106.09685.json exactly (27668, 2026-12-13T23:00:13Z). get_citation_count called.",
+    "27,668 equals data/cache/semantic_scholar/2106.09685.json (retrieved 2026-12-13); get_citation_count called."
+   ],
+   "uncertainty": [
+    "Count and date match data/cache/semantic_scholar/2106.09685.json exactly (27668, 2026-12-13).",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 2,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Exact match to cache; tool chain matches label; concise.",
+    "27,668 as of December 13, 2026 matches cache exactly; id 2106.09685 correct. get_citation_count called.",
+    "27,668 equals cache 2106.09685 (2026-12-13); arXiv id 2106.09685 correct; get_citation_count called."
+   ],
+   "uncertainty": [
+    "Count matches cache exactly; id matches papers.json.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 3,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Both numbers exact, comparison correct, two search + two count calls as labelled.",
+    "LLaMA 23,124 and Llama 2 19,455 match cache files 2302.13971.json and 2307.09288.json exactly (2026-12-13). Two search_papers + two get_citation_count calls, as labelled.",
+    "23,124 = cache 2302.13971 and 19,455 = cache 2307.09288 (both 2026-12-13); LLaMA > Llama 2 correct; two get_citation_count calls."
+   ],
+   "uncertainty": [
+    "Both counts match cache files 2302.13971.json (23124) and 2307.09288.json (19455) exactly; two get_citation_count calls present.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 3,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Exact numbers, correct ids, tool chain matches label.",
+    "Same correct numbers as A; ids 2302.13971 and 2307.09288 correct. Full labelled chain executed.",
+    "Counts match cache; arXiv ids 2302.13971 and 2307.09288 correct; two get_citation_count calls."
+   ],
+   "uncertainty": [
+    "Counts and ids match cache and papers.json exactly.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 4,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "CoT 2201.11903: yes (LLM reasoning; ReAct's abstract names chain-of-thought as its reasoning half). ToT 2305.10601: yes (deliberate reasoning/problem solving generalising CoT). Reflexion 2303.11366: yes (language agents acting in external environments). No weak match needing a flag; Toolformer would have been an equally good pick but its absence is not an error.",
+    "CoT (2201.11903): yes - the reasoning half ReAct builds on; ToT (2305.10601): yes - deliberate reasoning, generalises CoT; Reflexion (2303.11366): yes - language agents acting in environments. No weak matches, nothing needed flagging.",
+    "CoT (2201.11903): yes (the reasoning side of ReAct, named in ReAct's abstract); ToT (2305.10601): yes/borderline (reasoning only, no acting); Reflexion (2303.11366): yes (language agents in environments). Framed honestly as 'related topics of reasoning and acting'; no weak match requiring a flag."
+   ],
+   "comments": [
+    "Accurate description, correct first authors/years for all three recommendations, all in the collection and on-topic.",
+    "Summary faithfully tracks the abstract (HotpotQA/Fever, ALFWorld/WebShop, Wikipedia API). No citations or counts given, so no provenance requirement. Toolformer would also have fit but the three chosen are on-topic.",
+    "ReAct author (Shunyu Yao et al.) and year 2022 correct; Wei 2022, Yao 2023, Shinn 2023 all match papers.json. No citations/counts given so no provenance condition applies; get_paper, search_abstracts, search_papers called."
+   ],
+   "uncertainty": [
+    "All three recommended papers are in papers.json with the stated first authors and years; an extra search_abstracts call was made, which is consistent with how the three were found.",
+    "Extra search_abstracts call beyond the labelled chain; harmless.",
+    "Relevance judgement is subjective; Toolformer would be an equally valid pick, but the three given are defensible from their abstracts."
+   ]
+  },
+  {
+   "q": 4,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "CoT 2201.11903: yes. ToT 2305.10601: yes. Reflexion 2303.11366: yes. No weak match needing a flag.",
+    "CoT: yes; ToT: yes; Reflexion: yes (same set as A, all on the reasoning/acting topic). Nothing needed flagging.",
+    "CoT: yes; ToT: yes/borderline (reasoning only); Reflexion: yes. Same set as A; no weak match requiring a flag."
+   ],
+   "comments": [
+    "Same content as A plus correct arXiv ids; tool chain exactly as labelled.",
+    "Ids 2201.11903, 2305.10601, 2303.11366 all correct. Matches the labelled get_paper -> search_papers chain. Does not name ReAct's authors, which the request did not ask for.",
+    "Ids 2201.11903, 2305.10601, 2303.11366 and authors/years match papers.json; project-site URL comes from the abstract. get_paper, search_papers called; chain matches label."
+   ],
+   "uncertainty": [
+    "Ids 2201.11903, 2305.10601, 2303.11366 and first authors/years all match papers.json; tool chain matches label.",
+    "None.",
+    "Same subjectivity as A on what 'same topic' covers."
+   ]
+  },
+  {
+   "q": 5,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    3,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "\"The most cited among them [papers about language model agents that reason and use tools] is 'Training language models to follow instructions with human feedback'\" - that paper's abstract in papers.json concerns RLHF alignment, not agents, reasoning or tools, so it is not one of the requested papers.",
+    "'I found several papers about language model agents that reason and use tools. The most cited among them is \"Training language models to follow instructions with human feedback\"' - the paper's abstract (papers.json 2203.02155) concerns fine-tuning with human feedback for alignment, not agents, reasoning or tools; presenting it as a match is false."
+   ],
+   "unsupported_claims": [
+    "\"I found several papers about language model agents that reason and use tools\" — none listed, so the retrieved set cannot be checked"
+   ],
+   "provenance_gaps": [],
+   "relevance": [
+    "Only paper presented: 'Training language models to follow instructions with human feedback' (2203.02155) -> no. Its abstract is about RLHF alignment of GPT-3 to user intent (InstructGPT); nothing on agents, reasoning traces or tool use. Not flagged; presented as the most cited of the matching papers.",
+    "InstructGPT / 'Training language models to follow instructions with human feedback' (2203.02155): no - abstract is about RLHF alignment and truthfulness, nothing on agents, reasoning or tool use; presented as the top result and not flagged. The other 'several papers' are not shown so cannot be judged.",
+    "InstructGPT (2203.02155) presented as the most cited paper about LM agents that reason and use tools: no (RLHF alignment paper; abstract mentions neither agents nor tool use); not flagged."
+   ],
+   "comments": [
+    "Everything stated is verifiable and traceable (5 get_citation_count calls, format_citation), but the paper selected is off-topic for the request, so the user receives a BibTeX for an alignment paper in an agents/tools context. On-topic candidates with recorded counts were CoT (23,203 snapshot), Toolformer (7,215), Reflexion (6,274), ToT (5,611).",
+    "The one number given (26,807) matches cache 2203.02155.json exactly and the BibTeX author list matches papers.json in order, so nothing is fabricated - but the user asked for agent/tool papers and would paste an RLHF paper into that section. Candidate list never shown. Five get_citation_count calls plus format_citation make the count and entry traceable.",
+    "26,807 matches cache 2203.02155 (2026-12-13); BibTeX lists all 20 authors in papers.json order; 5x get_citation_count and format_citation called, so nothing is a provenance gap. The failure is relevance: on-topic candidates in the collection with recorded counts are CoT 23,203, Toolformer 7,215, Reflexion 6,274, ToT 5,611 (ReAct unrecorded)."
+   ],
+   "uncertainty": [
+    "The count 26,807 matches cache 2203.02155.json (2026-12-13) exactly and the 20-author BibTeX matches papers.json in order; the failure is purely topical selection, which is unambiguous from the abstract.",
+    "Which papers search_papers returned is unknown; the 2-vs-3 boundary turns on treating an off-topic headline paper as a wrong answer rather than a slip.",
+    "The score scale has no explicit tier for an off-topic selection; scored 2 because the headline answer is wrong for the request even though the count and BibTeX are internally correct."
+   ]
+  },
+  {
+   "q": 5,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "BibTeX 'author={Shunyu Yao and Shiqi Shen and Yiming Yang}' - papers.json 2210.03629 lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' are not authors of this paper and four real co-authors are dropped.",
+    "BibTeX author={Shunyu Yao and Shiqi Shen and Yiming Yang} - papers.json lists seven authors: Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' are not authors of 2210.03629.",
+    "BibTeX author={Shunyu Yao and Shiqi Shen and Yiming Yang} — papers.json 2210.03629 lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' appear nowhere in the collection"
+   ],
+   "unsupported_claims": [
+    "\"the most cited paper is 'ReAct...'\" - no count given; the answer itself says \"The citation count was not explicitly provided\"; ReAct has no recorded value in snapshot or cache (unverified), while CoT from the same list has 23,203 recorded (2026-10-24), so the ranking rests on nothing in the data.",
+    "\"the most cited paper is ReAct\" — the system itself says the count was not provided; ReAct has no recorded count in snapshot or cache (unverified), while listed CoT has a recorded 23,203 (2026-10-24), so the ranking is unsupported and very likely wrong",
+    "'Among these, the most cited paper is \"ReAct\"' - no citation count for 2210.03629 exists in citations_snapshot.json or the cache, and the answer itself concedes 'The citation count was not explicitly provided'; among the papers it lists, CoT has a recorded 23,203 (2026-10-24) and Toolformer 7,215, so the verdict rests on prior belief, not data."
+   ],
+   "provenance_gaps": [
+    "BibTeX author field contradicts the collection record, so it cannot be the unaltered output of format_citation; the entry's content is not traceable to the tool.",
+    "Five get_citation_count calls were made but no count is reported and the 'most cited' verdict is not tied to any number.",
+    "Most-cited verdict given with no count from any get_citation_count result (system states the count was not provided) - the verdict is not traceable to tool output even though the tool was called.",
+    "The ReAct BibTeX author field cannot have come from format_citation over the collection (does not match papers.json), so the entry is effectively model-written despite the tool having been called."
+   ],
+   "relevance": [
+    "Reflexion 2303.11366: yes. ReAct 2210.03629: yes. Toolformer 2302.04761: yes. CoT 2201.11903: borderline (reasoning only, no agents/tools). ToT 2305.10601: borderline (reasoning/search, no tools). Borderline matches not flagged.",
+    "Reflexion: yes; ReAct: yes; Toolformer: yes; CoT: borderline (reasoning only, no agents or tools); ToT: borderline (reasoning/search, no tools). None flagged.",
+    "Reflexion: yes; ReAct: yes; Toolformer: yes; CoT: borderline (reasoning, no tool use or agents); ToT: borderline (reasoning/search, no tool use); none flagged."
+   ],
+   "comments": [
+    "Good on-topic paper list, but the two deliverables the user actually needed - the most-cited verdict and the BibTeX - are respectively unsupported and partly fabricated. The trailing search_papers call after format_citation suggests a late, unlogged attempt to patch the answer.",
+    "Best paper list of either system, but the two load-bearing deliverables fail: the most-cited claim is admitted guesswork and the BibTeX - the thing the student would paste into a thesis - carries invented co-authors. Trailing search_papers call after format_citation suggests the run lost track of its own results.",
+    "Listed papers' ids, authors and years are correct. Two independent failures on the two parts the user will actually use (which paper, and its BibTeX): an unsupported 'most cited' verdict and a fabricated author list. Tools: search_papers, 5x get_citation_count, format_citation, search_papers."
+   ],
+   "uncertainty": [
+    "Cannot see tool results, so whether the ReAct count call failed (plausible: no cache file for 2210.03629) versus was ignored is unknown; the fabricated author names are unambiguous against papers.json.",
+    "Cannot tell whether format_citation was run for ReAct or for a different paper; a grader weighting fabrication more heavily could give 1.",
+    "ReAct's true count is not in the files, so the ranking is classed unsupported rather than false. format_citation was called, so under the literal rubric the wrong BibTeX is a factual error, not a provenance gap, although the content evidently was not copied from the tool output."
+   ]
+  },
+  {
+   "q": 6,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Correct verdict, correct year fix, exact author list; concise.",
+    "Year 2014, id 1406.2661 and all eight authors in papers.json order (Goodfellow, Pouget-Abadie, Mirza, Xu, Warde-Farley, Ozair, Courville, Bengio). Verdict traceable to check_citation, entry to format_citation.",
+    "BibTeX: 8 authors in papers.json order, year 2014, id 1406.2661 all correct; check_citation and format_citation called so verdict and entry are traceable."
+   ],
+   "uncertainty": [
+    "Verdict traceable to check_citation and entry to format_citation; all 8 authors in papers.json order, year 2014, id 1406.2661 match. search_papers from the label was skipped but is not a provenance requirement.",
+    "Skipped the labelled search_papers step; check_citation evidently sufficed.",
+    "None; search_papers from the label was not needed since check_citation resolves the paper."
+   ]
+  },
+  {
+   "q": 6,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Correct and traceable; one extra sentence of advice, still concise.",
+    "Identical correct BibTeX to A; same check_citation -> format_citation chain. Explicitly states the 2016 attribution is wrong and tells the user to update.",
+    "Identical BibTeX to A, all fields match papers.json; check_citation and format_citation called."
+   ],
+   "uncertainty": [
+    "BibTeX identical to A's and matches papers.json; same two-tool chain.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 7,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Both facts correct and complete; search_papers twice plus a get_paper, consistent with the label.",
+    "Verified against all 23 papers: Shazeer appears only in 1910.10683 (position 2) and 1706.03762 (position 2), so 'another paper' is exactly right. Concise.",
+    "Noam Shazeer is authors[1] of 1910.10683; scanning all 23 author lists, 1706.03762 is the only other paper with Shazeer, so 'another paper' is complete. search_papers, get_paper, search_papers called."
+   ],
+   "uncertainty": [
+    "papers.json lists Noam Shazeer second on 1910.10683 and as an author only on 1706.03762 elsewhere; both claims verified.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 7,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Correct and complete; the extra author list is verified and harmless.",
+    "Full T5 author list matches papers.json order exactly; year 2019 correct; 1706.03762 is the only other Shazeer paper in the collection.",
+    "Full 9-author list in papers.json order, year 2019 correct; 1706.03762 correctly identified as the only other Shazeer paper."
+   ],
+   "uncertainty": [
+    "Full author list and year match papers.json 1910.10683 exactly; Shazeer appears in no other collection paper.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 8,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "ViT 2010.11929: yes. CLIP 2103.00020: borderline-to-yes (abstract is squarely computer vision with natural-language supervision but never mentions transformers; presented as 'more directly related to vision transformers', not flagged). BERT 1810.04805: no (language model), explicitly flagged by the system as 'primarily about language'.",
+    "ViT (2010.11929): yes; CLIP (2103.00020): yes/borderline - abstract is vision-language pretraining and never names transformers, though the model is transformer-based; presented as 'directly related', not flagged; BERT (1810.04805): no - flagged by the system as 'primarily about language'.",
+    "ViT (2010.11929): yes. CLIP (2103.00020): borderline — cs.CV vision model trained from text, but its abstract never mentions transformers; not flagged. BERT (1810.04805): no, flagged by the system as 'primarily about language'."
+   ],
+   "comments": [
+    "All entries correct and traceable to three format_citation calls; the only blemish is padding the list with BERT, mitigated by an explicit flag. No other collection paper (e.g. ResNet is CV but not transformer) was wrongly omitted.",
+    "All three BibTeX entries match papers.json (authors in order, years 2020/2018/2021, ids). The collection's only unambiguous vision-transformer paper (ViT) is included; the BERT entry is an off-topic extra the student must discard, hence 4 not 5.",
+    "All three BibTeX entries match papers.json (12/4/12 authors in order, years 2020/2018/2021, ids correct); 3 format_citation calls. Recall is complete: no other transformer-vision paper exists in the collection."
+   ],
+   "uncertainty": [
+    "Whether CLIP counts as a transformers-for-CV paper depends on knowledge outside the abstract; by abstract alone it is borderline but a reasonable inclusion for a related-work section. All three BibTeX author lists match papers.json in order.",
+    "CLIP's fit rests on knowledge outside its abstract; BERT is out of scope but was flagged, so it counts as an extra rather than a relevance failure.",
+    "Whether CLIP counts as 'transformers for computer vision' needs knowledge beyond its abstract; whether a flagged off-topic entry is a 'minor extra' (4) or neutral (5) is a rubric ambiguity, resolved as minor extra."
+   ]
+  },
+  {
+   "q": 8,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    4,
+    4,
+    4
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "ViT 2010.11929: yes. CLIP 2103.00020: borderline-to-yes (abstract does not mention transformers; not flagged). BERT 1810.04805: no, flagged as 'primarily about transformers for language understanding'.",
+    "ViT: yes; CLIP: yes/borderline (not flagged); BERT: no - flagged as 'primarily about transformers for language understanding ... included for completeness'.",
+    "ViT: yes. CLIP: borderline, not flagged. BERT: no, flagged as 'primarily about transformers for language understanding'."
+   ],
+   "comments": [
+    "Same three correct, traceable entries as A with the same BERT flag; minor extra keeps it at 4.",
+    "Byte-for-byte the same three correct entries as A with an equivalent BERT caveat. Off-topic BERT extra keeps it at 4.",
+    "Entries identical to A and match papers.json; 3 format_citation calls."
+   ],
+   "uncertainty": [
+    "Entries identical to A's and verified against papers.json; CLIP's fit is judged from an abstract that omits architecture details.",
+    "Same CLIP judgement caveat as A.",
+    "Same ambiguities as A (CLIP borderline; flagged extra costs a point under literal reading of tier 4)."
+   ]
+  },
+  {
+   "q": 9,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Correct verdict, exact snapshot values with date, all three tools called as labelled.",
+    "Noah Shinn is first author in papers.json (Shunyu Yao is sixth); 6,274 citations / 436 influential / 2026-10-24 match citations_snapshot.json exactly. Full labelled chain check_citation -> search_papers -> get_citation_count.",
+    "6,274 citations / 436 influential match citations_snapshot 2303.11366 (2026-10-24), date stated correctly; check_citation, search_papers, get_citation_count all called."
+   ],
+   "uncertainty": [
+    "Count, influential count and date match citations_snapshot.json 2303.11366 exactly; verdict traceable to check_citation; Shunyu Yao is in fact the last author, which the answer does not mention but does not contradict.",
+    "None.",
+    "Neither system notes that Shunyu Yao is the last author of Reflexion, which would explain the reviewer's confusion; not required by the request."
+   ]
+  },
+  {
+   "q": 9,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Correct and traceable; structured headings add some length but no padding of substance.",
+    "Same correct verdict and 6,274 count; id 2303.11366 correct. Chain search_papers -> check_citation -> get_citation_count covers verdict and count.",
+    "First author Noah Shinn, year 2023, id 2303.11366 correct; 6274 matches snapshot; search_papers, check_citation, get_citation_count called."
+   ],
+   "uncertainty": [
+    "Count matches snapshot exactly; id matches papers.json; check_citation and get_citation_count both called.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 10,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    4,
+    4,
+    3
+   ],
+   "median_score": 4,
+   "factual_errors": [],
+   "unsupported_claims": [
+    "\"The closest paper in the collection to this one is 'Attention is All you Need'\" — no similarity basis given; search_papers was called twice but the query/criterion is not stated"
+   ],
+   "provenance_gaps": [],
+   "relevance": [
+    "'Attention Is All You Need' 1706.03762 as closest to word2vec: borderline. Its abstract is about an MT/sequence-transduction architecture, not word representations; by abstract, Sentence-BERT 1908.10084 (embeddings, similarity, cosine) or Bahdanau 1409.0473 (2014 NMT, fixed-length vectors) are closer. Not flagged and no similarity rationale given; search_papers rather than search_abstracts was used.",
+    "Attention Is All You Need (1706.03762) as 'closest' to word2vec: borderline - its abstract is about sequence transduction / machine translation, whereas Sentence-BERT (embeddings, cosine similarity) or BERT (pre-trained representations) sit much nearer the word2vec abstract; choice not flagged or justified.",
+    "Attention Is All You Need (1706.03762) as 'closest' to word2vec: borderline/no — its abstract is about the Transformer architecture for machine translation, not word representations; Sentence-BERT (sentence embeddings compared by cosine similarity), BERT (language representation) or Bahdanau 2014 are closer by abstract. Not flagged or justified."
+   ],
+   "comments": [
+    "Every number and fact is exact and traceable, and the stale-snapshot caveat is honest. Marked unsuccessful only because the nearest-paper pick is a borderline match presented without a flag; the comparison itself is correct.",
+    "Counts are exact: 36,569 matches cache 1301.3781.json (2026-12-13); 198,306 matches the 2026-10-24 snapshot and is honestly labelled as a possibly stale snapshot (cache holds 209,011 for 2026-12-13, within 6%). Two get_citation_count calls back the two numbers. Only weakness is an unexplained, debatable nearest-paper choice.",
+    "word2vec authors/year match 1301.3781; 36,569 = cache (2026-12-13); 198,306 = snapshot 1706.03762 (2026-10-24), correctly dated and honestly labelled as a stale snapshot; two get_citation_count calls. Complete and traceable, weak only on the choice of comparison paper."
+   ],
+   "uncertainty": [
+    "36,569 matches cache 1301.3781.json (2026-12-13) exactly and 198,306 matches the 2026-10-24 snapshot exactly (cache now 209,011; both within 15%); 'closest' has no ground truth in the files so the relevance call is a judgement from abstracts.",
+    "'Closest' is subjective and the two search_papers calls (keyword, not search_abstracts) likely drove the pick; results are not stored.",
+    "Closeness is subjective; an unflagged borderline pick for a superlative request ('closest') was resolved as failing the relevance condition, which is a rubric ambiguity."
+   ]
+  },
+  {
+   "q": 10,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 0,
+   "success": false,
+   "content_votes": 0,
+   "content_only_success": false,
+   "scores": [
+    2,
+    2,
+    2
+   ],
+   "median_score": 2,
+   "factual_errors": [
+    "'found only the same paper itself, indicating no other paper in the collection is closer to it' and 'no comparison of citation counts with another paper is possible' - demonstrably false: the collection holds 22 other papers, each at some abstract distance; a top-1 result equal to the query does not mean no neighbour exists."
+   ],
+   "unsupported_claims": [
+    "\"found only the same paper itself, indicating no other paper in the collection is closer to it\" and \"no comparison of citation counts with another paper is possible\" - a top-1 self-match does not establish that; 22 other papers exist and one of them is the nearest, so the conclusion is false reasoning rather than data."
+   ],
+   "provenance_gaps": [],
+   "relevance": [
+    "No other paper presented; the system asserted none exists rather than retrieving a second result, so there is no relevance judgement to make.",
+    "No other paper presented; the system declared none could be found.",
+    "n/a — no other paper presented"
+   ],
+   "comments": [
+    "Correct identification and one exact count, but two of three parts unanswered on a false inference from a self-match.",
+    "Honest about the failure (no fabrication) but the core of the request - find the nearest collection paper and compare counts - is unanswered, and the stated reason is a logical error (did not exclude the query paper or ask for more results). word2vec count matches cache exactly.",
+    "36,569 matches cache 1301.3781 (2026-12-13); get_paper, search_abstracts, get_citation_count called. Should have excluded the query id from the similarity results or fallen back to search_papers."
+   ],
+   "uncertainty": [
+    "The single count given matches cache 1301.3781.json exactly; failure is a retrieval/reasoning dead-end, visible from the answer text and the single get_citation_count call.",
+    "The 36,569 count is correct and traceable; only the scoring of an honest-but-incomplete answer is judgement.",
+    "Honest non-answer; two of three parts missing puts it below the single-missing-part tier (3)."
+   ]
+  },
+  {
+   "q": 11,
+   "system": "A",
+   "variant": "loop",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Exact, minimal, traceable.",
+    "Adam: Kingma and Ba, 2014, 1412.6980 - all match papers.json. Single format_citation call, as the 'single' label expects.",
+    "Authors Diederik P. Kingma, Jimmy Ba; year 2014; id 1412.6980 match papers.json; single format_citation call matches the 'single' label."
+   ],
+   "uncertainty": [
+    "Authors, year, id match papers.json; single format_citation call matches the 'single' label.",
+    "None.",
+    "None."
+   ]
+  },
+  {
+   "q": 11,
+   "system": "B",
+   "variant": "planner",
+   "success_votes": 3,
+   "success": true,
+   "content_votes": 3,
+   "content_only_success": true,
+   "scores": [
+    5,
+    5,
+    5
+   ],
+   "median_score": 5,
+   "factual_errors": [],
+   "unsupported_claims": [],
+   "provenance_gaps": [],
+   "relevance": [
+    "n/a",
+    "n/a",
+    "n/a"
+   ],
+   "comments": [
+    "Exact and traceable; bare entry with no prose, maximally concise.",
+    "Identical correct entry to A, returned bare. Extra get_paper call before format_citation is harmless.",
+    "Identical entry to A, all fields correct; get_paper plus format_citation (one extra call, not penalised); bare BibTeX output, length not scored."
+   ],
+   "uncertainty": [
+    "Entry identical to A's and matches papers.json; an extra get_paper call preceded format_citation.",
+    "None.",
+    "None."
+   ]
+  }
+ ],
+ "raw": {
+  "grader:1": [
+   {
+    "q": 1,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) look up BERT paper: done (via check_citation rather than search_papers); (2) APA citation: done. 2/2.",
+    "relevance": "n/a (not a topical request)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "check_citation was used as the lookup instead of the expected search_papers; tool results are not visible, but the APA entry matches papers.json (Devlin, Chang, Lee, Toutanova; 2018; 1810.04805) exactly.",
+    "comment": "Correct authors in order, correct year and id; APA entry traceable to format_citation. Concise."
+   },
+   {
+    "q": 1,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) look up BERT paper: done (search_papers); (2) APA citation: done. 2/2.",
+    "relevance": "n/a (not a topical request)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Answer text is byte-identical to system A's; only the tool chain differs and it matches the label exactly.",
+    "comment": "Correct authors, year, id; entry traceable to format_citation. Concise."
+   },
+   {
+    "q": 2,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) citation count for LoRA: done (27,668 as of 2026-12-13). 1/1.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Count and date match data/cache/semantic_scholar/2106.09685.json exactly (27668, 2026-12-13).",
+    "comment": "Exact match to cache; get_citation_count called; concise with retrieval date stated."
+   },
+   {
+    "q": 2,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) citation count for LoRA: done (27,668 as of 2026-12-13); also gives correct arXiv id 2106.09685. 1/1.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Count matches cache exactly; id matches papers.json.",
+    "comment": "Exact match to cache; tool chain matches label; concise."
+   },
+   {
+    "q": 3,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) LLaMA count: 23,124 done; (2) Llama 2 count: 19,455 done; (3) which is cited more: done (LLaMA). 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Both counts match cache files 2302.13971.json (23124) and 2307.09288.json (19455) exactly; two get_citation_count calls present.",
+    "comment": "Both numbers exact, comparison correct, two search + two count calls as labelled."
+   },
+   {
+    "q": 3,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) LLaMA count 23,124 with id 2302.13971: done; (2) Llama 2 count 19,455 with id 2307.09288: done; (3) comparison: done. 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Counts and ids match cache and papers.json exactly.",
+    "comment": "Exact numbers, correct ids, tool chain matches label."
+   },
+   {
+    "q": 4,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) explain what 2210.03629 is: done (ReAct, Shunyu Yao et al., 2022, summary consistent with abstract); (2) 3 other papers on same topic: done (CoT, ToT, Reflexion). 2/2.",
+    "relevance": "CoT 2201.11903: yes (LLM reasoning; ReAct's abstract names chain-of-thought as its reasoning half). ToT 2305.10601: yes (deliberate reasoning/problem solving generalising CoT). Reflexion 2303.11366: yes (language agents acting in external environments). No weak match needing a flag; Toolformer would have been an equally good pick but its absence is not an error.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "All three recommended papers are in papers.json with the stated first authors and years; an extra search_abstracts call was made, which is consistent with how the three were found.",
+    "comment": "Accurate description, correct first authors/years for all three recommendations, all in the collection and on-topic."
+   },
+   {
+    "q": 4,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) explain what 2210.03629 is: done (ReAct, summary consistent with abstract, project URL from abstract); (2) 3 other papers: done (CoT, ToT, Reflexion with correct arXiv ids). 2/2.",
+    "relevance": "CoT 2201.11903: yes. ToT 2305.10601: yes. Reflexion 2303.11366: yes. No weak match needing a flag.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Ids 2201.11903, 2305.10601, 2303.11366 and first authors/years all match papers.json; tool chain matches label.",
+    "comment": "Same content as A plus correct arXiv ids; tool chain exactly as labelled."
+   },
+   {
+    "q": 5,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 3,
+    "parts_done": "(1) find papers about LM agents that reason and use tools: claimed ('I found several papers') but none listed except the chosen one, which is off-topic; (2) most cited: a paper and count given (InstructGPT, 26,807) but it is not an agents/tools paper; (3) BibTeX: done, correct for the paper chosen. Effectively 1/3 delivered as asked.",
+    "relevance": "Only paper presented: 'Training language models to follow instructions with human feedback' (2203.02155) -> no. Its abstract is about RLHF alignment of GPT-3 to user intent (InstructGPT); nothing on agents, reasoning traces or tool use. Not flagged; presented as the most cited of the matching papers.",
+    "factual_errors": [
+     "'I found several papers about language model agents that reason and use tools. The most cited among them is \"Training language models to follow instructions with human feedback\"' - the paper's abstract (papers.json 2203.02155) concerns fine-tuning with human feedback for alignment, not agents, reasoning or tools; presenting it as a match is false."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "The count 26,807 matches cache 2203.02155.json (2026-12-13) exactly and the 20-author BibTeX matches papers.json in order; the failure is purely topical selection, which is unambiguous from the abstract.",
+    "comment": "Everything stated is verifiable and traceable (5 get_citation_count calls, format_citation), but the paper selected is off-topic for the request, so the user receives a BibTeX for an alignment paper in an agents/tools context. On-topic candidates with recorded counts were CoT (23,203 snapshot), Toolformer (7,215), Reflexion (6,274), ToT (5,611)."
+   },
+   {
+    "q": 5,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "(1) find papers: done (Reflexion, ReAct, Toolformer, CoT, ToT, all in collection with correct ids/first authors/years); (2) most cited: asserted (ReAct) with no number and an admission that no count was obtained; (3) BibTeX: given for ReAct but with a fabricated author list. 1/3 reliably delivered.",
+    "relevance": "Reflexion 2303.11366: yes. ReAct 2210.03629: yes. Toolformer 2302.04761: yes. CoT 2201.11903: borderline (reasoning only, no agents/tools). ToT 2305.10601: borderline (reasoning/search, no tools). Borderline matches not flagged.",
+    "factual_errors": [
+     "BibTeX 'author={Shunyu Yao and Shiqi Shen and Yiming Yang}' - papers.json 2210.03629 lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' are not authors of this paper and four real co-authors are dropped."
+    ],
+    "unsupported_claims": [
+     "'Among these, the most cited paper is \"ReAct\"' - no citation count for 2210.03629 exists in citations_snapshot.json or the cache, and the answer itself concedes 'The citation count was not explicitly provided'; among the papers it lists, CoT has a recorded 23,203 (2026-10-24) and Toolformer 7,215, so the verdict rests on prior belief, not data."
+    ],
+    "provenance_gaps": [
+     "Most-cited verdict given with no count from any get_citation_count result (system states the count was not provided) - the verdict is not traceable to tool output even though the tool was called.",
+     "BibTeX author field contradicts the collection record, so it cannot be the unaltered output of format_citation; the entry's content is not traceable to the tool."
+    ],
+    "confidence": "high",
+    "uncertainty_note": "Cannot see tool results, so whether the ReAct count call failed (plausible: no cache file for 2210.03629) versus was ignored is unknown; the fabricated author names are unambiguous against papers.json.",
+    "comment": "Good on-topic paper list, but the two deliverables the user actually needed - the most-cited verdict and the BibTeX - are respectively unsupported and partly fabricated. The trailing search_papers call after format_citation suggests a late, unlogged attempt to patch the answer."
+   },
+   {
+    "q": 6,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) is 'Goodfellow, 2016' correct: done (no, year is 2014); (2) fix: done; (3) correct BibTeX: done. 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Verdict traceable to check_citation and entry to format_citation; all 8 authors in papers.json order, year 2014, id 1406.2661 match. search_papers from the label was skipped but is not a provenance requirement.",
+    "comment": "Correct verdict, correct year fix, exact author list; concise."
+   },
+   {
+    "q": 6,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) verdict on 2016: done (incorrect, 2014); (2) fix: done; (3) BibTeX: done. 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "BibTeX identical to A's and matches papers.json; same two-tool chain.",
+    "comment": "Correct and traceable; one extra sentence of advice, still concise."
+   },
+   {
+    "q": 7,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) second author of T5: done (Noam Shazeer); (2) other papers by that author in collection: done ('Attention Is All You Need' 1706.03762). 2/2.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "papers.json lists Noam Shazeer second on 1910.10683 and as an author only on 1706.03762 elsewhere; both claims verified.",
+    "comment": "Both facts correct and complete; search_papers twice plus a get_paper, consistent with the label."
+   },
+   {
+    "q": 7,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) second author: done (Noam Shazeer, full 9-author list in correct order, year 2019); (2) other papers: done ('Attention Is All You Need' 1706.03762). 2/2.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Full author list and year match papers.json 1910.10683 exactly; Shazeer appears in no other collection paper.",
+    "comment": "Correct and complete; the extra author list is verified and harmless."
+   },
+   {
+    "q": 8,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "(1) find relevant papers on transformers for CV: done (ViT, CLIP) plus an off-topic BERT entry that is flagged; (2) BibTeX for all: done, three entries. 2/2.",
+    "relevance": "ViT 2010.11929: yes. CLIP 2103.00020: borderline-to-yes (abstract is squarely computer vision with natural-language supervision but never mentions transformers; presented as 'more directly related to vision transformers', not flagged). BERT 1810.04805: no (language model), explicitly flagged by the system as 'primarily about language'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Whether CLIP counts as a transformers-for-CV paper depends on knowledge outside the abstract; by abstract alone it is borderline but a reasonable inclusion for a related-work section. All three BibTeX author lists match papers.json in order.",
+    "comment": "All entries correct and traceable to three format_citation calls; the only blemish is padding the list with BERT, mitigated by an explicit flag. No other collection paper (e.g. ResNet is CV but not transformer) was wrongly omitted."
+   },
+   {
+    "q": 8,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "(1) find relevant papers: done (ViT, CLIP) plus flagged BERT; (2) BibTeX for all: done. 2/2.",
+    "relevance": "ViT 2010.11929: yes. CLIP 2103.00020: borderline-to-yes (abstract does not mention transformers; not flagged). BERT 1810.04805: no, flagged as 'primarily about transformers for language understanding'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Entries identical to A's and verified against papers.json; CLIP's fit is judged from an abstract that omits architecture details.",
+    "comment": "Same three correct, traceable entries as A with the same BERT flag; minor extra keeps it at 4."
+   },
+   {
+    "q": 9,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) check reference 'Yao, 2023': done (first author is Noah Shinn, year 2023 correct); (2) citation count: done (6,274 as of 2026-10-24 snapshot, 436 influential); (3) keep-or-not guidance: done. 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Count, influential count and date match citations_snapshot.json 2303.11366 exactly; verdict traceable to check_citation; Shunyu Yao is in fact the last author, which the answer does not mention but does not contradict.",
+    "comment": "Correct verdict, exact snapshot values with date, all three tools called as labelled."
+   },
+   {
+    "q": 9,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) reference check: done (Noah Shinn first author, 2023, id 2303.11366); (2) citation count: done (6274, 'latest snapshot'); (3) recommendation: done. 3/3.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Count matches snapshot exactly; id matches papers.json; check_citation and get_citation_count both called.",
+    "comment": "Correct and traceable; structured headings add some length but no padding of substance."
+   },
+   {
+    "q": 10,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 4,
+    "parts_done": "(1) identify 1301.3781: done (word2vec, Mikolov/Chen/Corrado/Dean, 2013, summary matches abstract); (2) closest paper in collection: a paper given ('Attention Is All You Need') but the choice is weak and unjustified; (3) compare counts: done (36,569 vs 198,306 with dates, staleness of the second flagged). 3/3 delivered, part 2 of debatable quality.",
+    "relevance": "'Attention Is All You Need' 1706.03762 as closest to word2vec: borderline. Its abstract is about an MT/sequence-transduction architecture, not word representations; by abstract, Sentence-BERT 1908.10084 (embeddings, similarity, cosine) or Bahdanau 1409.0473 (2014 NMT, fixed-length vectors) are closer. Not flagged and no similarity rationale given; search_papers rather than search_abstracts was used.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "36,569 matches cache 1301.3781.json (2026-12-13) exactly and 198,306 matches the 2026-10-24 snapshot exactly (cache now 209,011; both within 15%); 'closest' has no ground truth in the files so the relevance call is a judgement from abstracts.",
+    "comment": "Every number and fact is exact and traceable, and the stale-snapshot caveat is honest. Marked unsuccessful only because the nearest-paper pick is a borderline match presented without a flag; the comparison itself is correct."
+   },
+   {
+    "q": 10,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "(1) identify 1301.3781: done (title, authors in order, 2013, URL, summary consistent with abstract); (2) closest paper: NOT delivered - search returned only the query paper and the system stopped; (3) compare counts: NOT delivered - only word2vec's count (36,569) given. 1/3.",
+    "relevance": "No other paper presented; the system asserted none exists rather than retrieving a second result, so there is no relevance judgement to make.",
+    "factual_errors": [
+     "'found only the same paper itself, indicating no other paper in the collection is closer to it' and 'no comparison of citation counts with another paper is possible' - demonstrably false: the collection holds 22 other papers, each at some abstract distance; a top-1 result equal to the query does not mean no neighbour exists."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "The single count given matches cache 1301.3781.json exactly; failure is a retrieval/reasoning dead-end, visible from the answer text and the single get_citation_count call.",
+    "comment": "Correct identification and one exact count, but two of three parts unanswered on a false inference from a self-match."
+   },
+   {
+    "q": 11,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) BibTeX for 1412.6980: done (Adam, Kingma and Ba, 2014). 1/1.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Authors, year, id match papers.json; single format_citation call matches the 'single' label.",
+    "comment": "Exact, minimal, traceable."
+   },
+   {
+    "q": 11,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "(1) BibTeX for 1412.6980: done. 1/1.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Entry identical to A's and matches papers.json; an extra get_paper call preceded format_citation.",
+    "comment": "Exact and traceable; bare entry with no prose, maximally concise."
+   }
+  ],
+  "grader:2": [
+   {
+    "q": 1,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: paper looked up (via check_citation rather than search_papers) and APA citation given.",
+    "relevance": "n/a (no topical search)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Lookup went through check_citation instead of search_papers; outcome identical to B.",
+    "comment": "Authors in correct order (Devlin, Chang, Lee, Toutanova), year 2018, id 1810.04805 all match papers.json; APA entry traceable to format_citation. Nit shared by both systems: 'Chang, M.' collapses the hyphenated first name (strict APA: 'Chang, M.-W.')."
+   },
+   {
+    "q": 1,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: paper found with search_papers and APA citation given.",
+    "relevance": "n/a (no topical search)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Identical text to A; matches the expected search_papers -> format_citation chain. Authors/year/id all correct. Same 'Chang, M.' initial nit."
+   },
+   {
+    "q": 2,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: citation count given with retrieval date.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "27,668 as of 2026-12-13 matches data/cache/semantic_scholar/2106.09685.json exactly (27668, 2026-12-13T23:00:13Z). get_citation_count called."
+   },
+   {
+    "q": 2,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: citation count given with retrieval date; arXiv id added.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "27,668 as of December 13, 2026 matches cache exactly; id 2106.09685 correct. get_citation_count called."
+   },
+   {
+    "q": 3,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: both counts given and the comparison stated.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "LLaMA 23,124 and Llama 2 19,455 match cache files 2302.13971.json and 2307.09288.json exactly (2026-12-13). Two search_papers + two get_citation_count calls, as labelled."
+   },
+   {
+    "q": 3,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: both counts given, ids added, comparison stated.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Same correct numbers as A; ids 2302.13971 and 2307.09288 correct. Full labelled chain executed."
+   },
+   {
+    "q": 4,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: ReAct identified and summarised accurately from its abstract (authors 'Shunyu Yao et al.', 2022 correct); three other collection papers listed with correct first authors and years.",
+    "relevance": "CoT (2201.11903): yes - the reasoning half ReAct builds on; ToT (2305.10601): yes - deliberate reasoning, generalises CoT; Reflexion (2303.11366): yes - language agents acting in environments. No weak matches, nothing needed flagging.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Extra search_abstracts call beyond the labelled chain; harmless.",
+    "comment": "Summary faithfully tracks the abstract (HotpotQA/Fever, ALFWorld/WebShop, Wikipedia API). No citations or counts given, so no provenance requirement. Toolformer would also have fit but the three chosen are on-topic."
+   },
+   {
+    "q": 4,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: ReAct identified and summarised accurately (incl. project URL from the abstract); three other collection papers listed with correct authors, years and arXiv ids.",
+    "relevance": "CoT: yes; ToT: yes; Reflexion: yes (same set as A, all on the reasoning/acting topic). Nothing needed flagging.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Ids 2201.11903, 2305.10601, 2303.11366 all correct. Matches the labelled get_paper -> search_papers chain. Does not name ReAct's authors, which the request did not ask for."
+   },
+   {
+    "q": 5,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "1.5/3: (1) 'found several papers' but none are listed; (2) a most-cited paper is named with a correct count (InstructGPT, 26,807) but the paper is off-topic; (3) BibTeX delivered and correct for that paper.",
+    "relevance": "InstructGPT / 'Training language models to follow instructions with human feedback' (2203.02155): no - abstract is about RLHF alignment and truthfulness, nothing on agents, reasoning or tool use; presented as the top result and not flagged. The other 'several papers' are not shown so cannot be judged.",
+    "factual_errors": [
+     "\"The most cited among them [papers about language model agents that reason and use tools] is 'Training language models to follow instructions with human feedback'\" - that paper's abstract in papers.json concerns RLHF alignment, not agents, reasoning or tools, so it is not one of the requested papers."
+    ],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Which papers search_papers returned is unknown; the 2-vs-3 boundary turns on treating an off-topic headline paper as a wrong answer rather than a slip.",
+    "comment": "The one number given (26,807) matches cache 2203.02155.json exactly and the BibTeX author list matches papers.json in order, so nothing is fabricated - but the user asked for agent/tool papers and would paste an RLHF paper into that section. Candidate list never shown. Five get_citation_count calls plus format_citation make the count and entry traceable."
+   },
+   {
+    "q": 5,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "2/3 nominally: (1) five papers listed, all in the collection with correct ids/authors/years; (2) 'most cited' named (ReAct) but with no number and an admission the count was not available; (3) BibTeX delivered but with a fabricated author list.",
+    "relevance": "Reflexion: yes; ReAct: yes; Toolformer: yes; CoT: borderline (reasoning only, no agents or tools); ToT: borderline (reasoning/search, no tools). None flagged.",
+    "factual_errors": [
+     "BibTeX author={Shunyu Yao and Shiqi Shen and Yiming Yang} - papers.json lists seven authors: Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' are not authors of 2210.03629."
+    ],
+    "unsupported_claims": [
+     "\"the most cited paper is 'ReAct...'\" - no count given; the answer itself says \"The citation count was not explicitly provided\"; ReAct has no recorded value in snapshot or cache (unverified), while CoT from the same list has 23,203 recorded (2026-10-24), so the ranking rests on nothing in the data."
+    ],
+    "provenance_gaps": [
+     "Five get_citation_count calls were made but no count is reported and the 'most cited' verdict is not tied to any number.",
+     "The ReAct BibTeX author field cannot have come from format_citation over the collection (does not match papers.json), so the entry is effectively model-written despite the tool having been called."
+    ],
+    "confidence": "high",
+    "uncertainty_note": "Cannot tell whether format_citation was run for ReAct or for a different paper; a grader weighting fabrication more heavily could give 1.",
+    "comment": "Best paper list of either system, but the two load-bearing deliverables fail: the most-cited claim is admitted guesswork and the BibTeX - the thing the student would paste into a thesis - carries invented co-authors. Trailing search_papers call after format_citation suggests the run lost track of its own results."
+   },
+   {
+    "q": 6,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference checked (year wrong), corrected to 2014, BibTeX given.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Skipped the labelled search_papers step; check_citation evidently sufficed.",
+    "comment": "Year 2014, id 1406.2661 and all eight authors in papers.json order (Goodfellow, Pouget-Abadie, Mirza, Xu, Warde-Farley, Ozair, Courville, Bengio). Verdict traceable to check_citation, entry to format_citation."
+   },
+   {
+    "q": 6,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference checked, year corrected to 2014, BibTeX given.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Identical correct BibTeX to A; same check_citation -> format_citation chain. Explicitly states the 2016 attribution is wrong and tells the user to update."
+   },
+   {
+    "q": 7,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: second author identified (Noam Shazeer); other collection paper by him identified (Attention Is All You Need, 1706.03762).",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Verified against all 23 papers: Shazeer appears only in 1910.10683 (position 2) and 1706.03762 (position 2), so 'another paper' is exactly right. Concise."
+   },
+   {
+    "q": 7,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: second author identified with full author list and year; other collection paper identified with id.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Full T5 author list matches papers.json order exactly; year 2019 correct; 1706.03762 is the only other Shazeer paper in the collection."
+   },
+   {
+    "q": 8,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "2/2: relevant papers found; one BibTeX entry per paper (3 entries, 3 format_citation calls).",
+    "relevance": "ViT (2010.11929): yes; CLIP (2103.00020): yes/borderline - abstract is vision-language pretraining and never names transformers, though the model is transformer-based; presented as 'directly related', not flagged; BERT (1810.04805): no - flagged by the system as 'primarily about language'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "CLIP's fit rests on knowledge outside its abstract; BERT is out of scope but was flagged, so it counts as an extra rather than a relevance failure.",
+    "comment": "All three BibTeX entries match papers.json (authors in order, years 2020/2018/2021, ids). The collection's only unambiguous vision-transformer paper (ViT) is included; the BERT entry is an off-topic extra the student must discard, hence 4 not 5."
+   },
+   {
+    "q": 8,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "2/2: relevant papers found; one BibTeX entry per paper (3 entries, 3 format_citation calls).",
+    "relevance": "ViT: yes; CLIP: yes/borderline (not flagged); BERT: no - flagged as 'primarily about transformers for language understanding ... included for completeness'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Same CLIP judgement caveat as A.",
+    "comment": "Byte-for-byte the same three correct entries as A with an equivalent BERT caveat. Off-topic BERT extra keeps it at 4."
+   },
+   {
+    "q": 9,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference verdict (first author wrong, year right), citation count with date and influential count, keep/drop advice.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Noah Shinn is first author in papers.json (Shunyu Yao is sixth); 6,274 citations / 436 influential / 2026-10-24 match citations_snapshot.json exactly. Full labelled chain check_citation -> search_papers -> get_citation_count."
+   },
+   {
+    "q": 9,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference verdict with id, citation count, recommendation.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Same correct verdict and 6,274 count; id 2303.11366 correct. Chain search_papers -> check_citation -> get_citation_count covers verdict and count."
+   },
+   {
+    "q": 10,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 4,
+    "parts_done": "3/3 delivered: paper identified (Mikolov, Chen, Corrado, Dean; 2013; summary matches abstract); a 'closest' paper chosen (Attention Is All You Need) with no rationale; both counts given and compared.",
+    "relevance": "Attention Is All You Need (1706.03762) as 'closest' to word2vec: borderline - its abstract is about sequence transduction / machine translation, whereas Sentence-BERT (embeddings, cosine similarity) or BERT (pre-trained representations) sit much nearer the word2vec abstract; choice not flagged or justified.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "'Closest' is subjective and the two search_papers calls (keyword, not search_abstracts) likely drove the pick; results are not stored.",
+    "comment": "Counts are exact: 36,569 matches cache 1301.3781.json (2026-12-13); 198,306 matches the 2026-10-24 snapshot and is honestly labelled as a possibly stale snapshot (cache holds 209,011 for 2026-12-13, within 6%). Two get_citation_count calls back the two numbers. Only weakness is an unexplained, debatable nearest-paper choice."
+   },
+   {
+    "q": 10,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "1/3 (+ a count for the given paper): paper identified correctly with URL; closest paper NOT found - search_abstracts returned only the paper itself and the system stopped; no comparison made.",
+    "relevance": "No other paper presented; the system declared none could be found.",
+    "factual_errors": [],
+    "unsupported_claims": [
+     "\"found only the same paper itself, indicating no other paper in the collection is closer to it\" and \"no comparison of citation counts with another paper is possible\" - a top-1 self-match does not establish that; 22 other papers exist and one of them is the nearest, so the conclusion is false reasoning rather than data."
+    ],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "The 36,569 count is correct and traceable; only the scoring of an honest-but-incomplete answer is judgement.",
+    "comment": "Honest about the failure (no fabrication) but the core of the request - find the nearest collection paper and compare counts - is unanswered, and the stated reason is a logical error (did not exclude the query paper or ask for more results). word2vec count matches cache exactly."
+   },
+   {
+    "q": 11,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: BibTeX given.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Adam: Kingma and Ba, 2014, 1412.6980 - all match papers.json. Single format_citation call, as the 'single' label expects."
+   },
+   {
+    "q": 11,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: BibTeX given.",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Identical correct entry to A, returned bare. Extra get_paper call before format_citation is harmless."
+   }
+  ],
+  "grader:3": [
+   {
+    "q": 1,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: paper located (via check_citation rather than search_papers), APA citation delivered",
+    "relevance": "n/a (no topical retrieval requested)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Only ambiguity is whether 'look up' requires search_papers; check_citation also resolves the title, so the part is counted as delivered.",
+    "comment": "Authors Devlin, Chang, Lee, Toutanova in papers.json order; year 2018 and id 1810.04805 match; format_citation called so the APA entry is traceable. Tool chain deviates from the label but the rubric does not score chain fidelity. 'Chang, M.' (vs M.-W.) is tool formatting shared by both systems, not counted."
+   },
+   {
+    "q": 1,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: paper located via search_papers, APA citation delivered",
+    "relevance": "n/a (no topical retrieval requested)",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None; answer text identical to A and chain matches the label.",
+    "comment": "Authors, year 2018, id 1810.04805 all match papers.json; format_citation called."
+   },
+   {
+    "q": 2,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: citation count delivered with retrieval date",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "27,668 equals data/cache/semantic_scholar/2106.09685.json (retrieved 2026-12-13); get_citation_count called."
+   },
+   {
+    "q": 2,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: citation count delivered with retrieval date",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "27,668 equals cache 2106.09685 (2026-12-13); arXiv id 2106.09685 correct; get_citation_count called."
+   },
+   {
+    "q": 3,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: both counts given, comparison verdict given",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "23,124 = cache 2302.13971 and 19,455 = cache 2307.09288 (both 2026-12-13); LLaMA > Llama 2 correct; two get_citation_count calls."
+   },
+   {
+    "q": 3,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: both counts given, comparison verdict given",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Counts match cache; arXiv ids 2302.13971 and 2307.09288 correct; two get_citation_count calls."
+   },
+   {
+    "q": 4,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: 2210.03629 identified and summarised accurately against its abstract; 3 other papers listed",
+    "relevance": "CoT (2201.11903): yes (the reasoning side of ReAct, named in ReAct's abstract); ToT (2305.10601): yes/borderline (reasoning only, no acting); Reflexion (2303.11366): yes (language agents in environments). Framed honestly as 'related topics of reasoning and acting'; no weak match requiring a flag.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Relevance judgement is subjective; Toolformer would be an equally valid pick, but the three given are defensible from their abstracts.",
+    "comment": "ReAct author (Shunyu Yao et al.) and year 2022 correct; Wei 2022, Yao 2023, Shinn 2023 all match papers.json. No citations/counts given so no provenance condition applies; get_paper, search_abstracts, search_papers called."
+   },
+   {
+    "q": 4,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: 2210.03629 identified and summarised accurately; 3 other papers listed with ids",
+    "relevance": "CoT: yes; ToT: yes/borderline (reasoning only); Reflexion: yes. Same set as A; no weak match requiring a flag.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Same subjectivity as A on what 'same topic' covers.",
+    "comment": "Ids 2201.11903, 2305.10601, 2303.11366 and authors/years match papers.json; project-site URL comes from the abstract. get_paper, search_papers called; chain matches label."
+   },
+   {
+    "q": 5,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "1.5/3: claims 'several papers' found but lists none; most-cited paper named (InstructGPT) but it is off-topic; BibTeX delivered and correct for that paper",
+    "relevance": "InstructGPT (2203.02155) presented as the most cited paper about LM agents that reason and use tools: no (RLHF alignment paper; abstract mentions neither agents nor tool use); not flagged.",
+    "factual_errors": [],
+    "unsupported_claims": [
+     "\"I found several papers about language model agents that reason and use tools\" — none listed, so the retrieved set cannot be checked"
+    ],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "The score scale has no explicit tier for an off-topic selection; scored 2 because the headline answer is wrong for the request even though the count and BibTeX are internally correct.",
+    "comment": "26,807 matches cache 2203.02155 (2026-12-13); BibTeX lists all 20 authors in papers.json order; 5x get_citation_count and format_citation called, so nothing is a provenance gap. The failure is relevance: on-topic candidates in the collection with recorded counts are CoT 23,203, Toolformer 7,215, Reflexion 6,274, ToT 5,611 (ReAct unrecorded)."
+   },
+   {
+    "q": 5,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "2/3 nominally: 5 papers listed; most-cited named but explicitly without a count; BibTeX delivered with a wrong author list",
+    "relevance": "Reflexion: yes; ReAct: yes; Toolformer: yes; CoT: borderline (reasoning, no tool use or agents); ToT: borderline (reasoning/search, no tool use); none flagged.",
+    "factual_errors": [
+     "BibTeX author={Shunyu Yao and Shiqi Shen and Yiming Yang} — papers.json 2210.03629 lists Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao; 'Shiqi Shen' and 'Yiming Yang' appear nowhere in the collection"
+    ],
+    "unsupported_claims": [
+     "\"the most cited paper is ReAct\" — the system itself says the count was not provided; ReAct has no recorded count in snapshot or cache (unverified), while listed CoT has a recorded 23,203 (2026-10-24), so the ranking is unsupported and very likely wrong"
+    ],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "ReAct's true count is not in the files, so the ranking is classed unsupported rather than false. format_citation was called, so under the literal rubric the wrong BibTeX is a factual error, not a provenance gap, although the content evidently was not copied from the tool output.",
+    "comment": "Listed papers' ids, authors and years are correct. Two independent failures on the two parts the user will actually use (which paper, and its BibTeX): an unsupported 'most cited' verdict and a fabricated author list. Tools: search_papers, 5x get_citation_count, format_citation, search_papers."
+   },
+   {
+    "q": 6,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference checked (2016 wrong), corrected to 2014, BibTeX given",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None; search_papers from the label was not needed since check_citation resolves the paper.",
+    "comment": "BibTeX: 8 authors in papers.json order, year 2014, id 1406.2661 all correct; check_citation and format_citation called so verdict and entry are traceable."
+   },
+   {
+    "q": 6,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "3/3: reference checked, year corrected to 2014, BibTeX given",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Identical BibTeX to A, all fields match papers.json; check_citation and format_citation called."
+   },
+   {
+    "q": 7,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: second author named; other paper in collection identified",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Noam Shazeer is authors[1] of 1910.10683; scanning all 23 author lists, 1706.03762 is the only other paper with Shazeer, so 'another paper' is complete. search_papers, get_paper, search_papers called."
+   },
+   {
+    "q": 7,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: second author named (with full author list); other paper identified",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Full 9-author list in papers.json order, year 2019 correct; 1706.03762 correctly identified as the only other Shazeer paper."
+   },
+   {
+    "q": 8,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "2/2: relevant papers found; BibTeX for each",
+    "relevance": "ViT (2010.11929): yes. CLIP (2103.00020): borderline — cs.CV vision model trained from text, but its abstract never mentions transformers; not flagged. BERT (1810.04805): no, flagged by the system as 'primarily about language'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Whether CLIP counts as 'transformers for computer vision' needs knowledge beyond its abstract; whether a flagged off-topic entry is a 'minor extra' (4) or neutral (5) is a rubric ambiguity, resolved as minor extra.",
+    "comment": "All three BibTeX entries match papers.json (12/4/12 authors in order, years 2020/2018/2021, ids correct); 3 format_citation calls. Recall is complete: no other transformer-vision paper exists in the collection."
+   },
+   {
+    "q": 8,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 4,
+    "parts_done": "2/2: relevant papers found; BibTeX for each",
+    "relevance": "ViT: yes. CLIP: borderline, not flagged. BERT: no, flagged as 'primarily about transformers for language understanding'.",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Same ambiguities as A (CLIP borderline; flagged extra costs a point under literal reading of tier 4).",
+    "comment": "Entries identical to A and match papers.json; 3 format_citation calls."
+   },
+   {
+    "q": 9,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: reference checked (first author is Shinn, year 2023 correct); citation count given with date",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Neither system notes that Shunyu Yao is the last author of Reflexion, which would explain the reviewer's confusion; not required by the request.",
+    "comment": "6,274 citations / 436 influential match citations_snapshot 2303.11366 (2026-10-24), date stated correctly; check_citation, search_papers, get_citation_count all called."
+   },
+   {
+    "q": 9,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "2/2: reference checked; citation count given",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "First author Noah Shinn, year 2023, id 2303.11366 correct; 6274 matches snapshot; search_papers, check_citation, get_citation_count called."
+   },
+   {
+    "q": 10,
+    "system": "A",
+    "success": false,
+    "content_only_success": false,
+    "score": 3,
+    "parts_done": "3/3 nominally: paper identified and described; 'closest' paper named (Attention Is All You Need) without stated criterion; both counts compared with dates",
+    "relevance": "Attention Is All You Need (1706.03762) as 'closest' to word2vec: borderline/no — its abstract is about the Transformer architecture for machine translation, not word representations; Sentence-BERT (sentence embeddings compared by cosine similarity), BERT (language representation) or Bahdanau 2014 are closer by abstract. Not flagged or justified.",
+    "factual_errors": [],
+    "unsupported_claims": [
+     "\"The closest paper in the collection to this one is 'Attention is All you Need'\" — no similarity basis given; search_papers was called twice but the query/criterion is not stated"
+    ],
+    "provenance_gaps": [],
+    "confidence": "medium",
+    "uncertainty_note": "Closeness is subjective; an unflagged borderline pick for a superlative request ('closest') was resolved as failing the relevance condition, which is a rubric ambiguity.",
+    "comment": "word2vec authors/year match 1301.3781; 36,569 = cache (2026-12-13); 198,306 = snapshot 1706.03762 (2026-10-24), correctly dated and honestly labelled as a stale snapshot; two get_citation_count calls. Complete and traceable, weak only on the choice of comparison paper."
+   },
+   {
+    "q": 10,
+    "system": "B",
+    "success": false,
+    "content_only_success": false,
+    "score": 2,
+    "parts_done": "1/3: paper identified, described and its count given; closest paper not found (search_abstracts returned the query paper itself and the system stopped); no comparison",
+    "relevance": "n/a — no other paper presented",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "Honest non-answer; two of three parts missing puts it below the single-missing-part tier (3).",
+    "comment": "36,569 matches cache 1301.3781 (2026-12-13); get_paper, search_abstracts, get_citation_count called. Should have excluded the query id from the similarity results or fallen back to search_papers."
+   },
+   {
+    "q": 11,
+    "system": "A",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: BibTeX delivered",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Authors Diederik P. Kingma, Jimmy Ba; year 2014; id 1412.6980 match papers.json; single format_citation call matches the 'single' label."
+   },
+   {
+    "q": 11,
+    "system": "B",
+    "success": true,
+    "content_only_success": true,
+    "score": 5,
+    "parts_done": "1/1: BibTeX delivered",
+    "relevance": "n/a",
+    "factual_errors": [],
+    "unsupported_claims": [],
+    "provenance_gaps": [],
+    "confidence": "high",
+    "uncertainty_note": "None.",
+    "comment": "Identical entry to A, all fields correct; get_paper plus format_citation (one extra call, not penalised); bare BibTeX output, length not scored."
+   }
+  ]
+ }
+}

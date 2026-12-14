@@ -1,4 +1,5 @@
 """ONE state class. Add a field when a stage needs it. Never start a new class."""
+import operator
 from dataclasses import dataclass
 from typing import Annotated
 from typing_extensions import TypedDict
@@ -10,10 +11,12 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]   # Stage 1
     analysis: str      # Stage 2: what the student is really asking, and the facts needed
     draft: str         # Stage 2: first answer before review
-    intent: str        # Stage 3: router label (paper_lookup, literature_search, citation, concept, other)
+    intent: str        # Stage 3: router label (paper_lookup, literature_search, citation, concept, other); Stage 9 adds multi_step
     profile: dict      # Stage 7: what the store knows about this student (loaded at the start of a run)
     user_id: str       # Stage 7: the owner of this thread (from the runtime context), so a thread is not resumed by another user
     retrieved_docs: list[dict]   # Stage 8: passages retrieved for the latest concept question (source, start, score, text); meaningful only between retrieve and grounded_answer, overwritten by the next retrieval
+    plan: list[str]    # Stage 9: the steps still to run; the planner writes it, the replanner replaces it (no reducer: the whole list is the update)
+    past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) appended by every executor run
 
 
 @dataclass

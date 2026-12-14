@@ -1,6 +1,7 @@
 """Measure routing accuracy on the labelled set and print a confusion table.
 
     python scripts/eval_routing.py v1          # writes eval/results/routing_v1.json
+    python scripts/eval_routing.py v3_long eval/stage09_long_requests.jsonl   # another labelled set (Stage 9)
 
 Only the classify node runs (not the answer nodes), so the run is cheap. The tag names the
 version of the category descriptions being measured.
@@ -20,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LABELS = list(Intent.__args__)
 
 tag = sys.argv[1] if len(sys.argv) > 1 else "v1"
-rows = [json.loads(l) for l in (ROOT / "eval/routing.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+source = ROOT / (sys.argv[2] if len(sys.argv) > 2 else "eval/routing.jsonl")
+rows = [json.loads(l) for l in source.read_text(encoding="utf-8").splitlines() if l.strip()]
+rows = [{k: r[k] for k in ("text", "label", "rationale", "id") if k in r} for r in rows]   # only what routing needs
 
 confusion = Counter()
 mistakes = []

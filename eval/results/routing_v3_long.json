@@ -1,0 +1,54 @@
+{
+ "tag": "v3_long",
+ "accuracy": 1.0,
+ "rows": [
+  {
+   "text": "I'm writing the optimisation chapter of my thesis and Kingma's name keeps coming up. Which papers by Kingma do you have in the collection, who co-authored each one, and which of them came out first? Then pull the Semantic Scholar citation counts for both and give me the IEEE reference for whichever one is cited less, so I can decide whether it still belongs in my bibliography.",
+   "label": "multi_step",
+   "id": "r1",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "I keep seeing Tree of Thoughts and Reflexion cited together and I suspect they come from the same group. Can you look both up and tell me which authors appear on both papers, and which of the two has more citations on Semantic Scholar? Then find any other paper in your collection by one of those shared authors (not these two) and give me its BibTeX entry.",
+   "label": "multi_step",
+   "id": "r2",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "I'm writing about how transformers crossed over from NLP into vision. Look up the ViT paper and the original 'Attention Is All You Need' paper and tell me whether any author is on both. ViT measures itself against convolutional networks, so also find the ResNet paper and compare the Semantic Scholar citation counts of all three: which one is the most cited? Give me a BibTeX entry for that most-cited paper.",
+   "label": "multi_step",
+   "id": "r3",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "Look up the LoRA paper for me: who is the first author and how many authors are there? Its abstract measures LoRA against full fine-tuning of a particular large model with a particular optimizer; tell me which model and which optimizer, and find both of those papers in your collection. Then give me the Semantic Scholar citation counts for all three papers, ranked from most to least cited, and the APA reference for the optimizer paper.",
+   "label": "multi_step",
+   "id": "r4",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "My advisor insists that attention predates the Transformer. Find the paper that first introduced an attention mechanism for neural machine translation and the 'Attention Is All You Need' paper, then tell me how many years apart they are and which has more Semantic Scholar citations, roughly by what factor. Also give me the full author list of the earlier paper, check whether its last author has any other paper in your collection, and if so give me that paper's IEEE reference.",
+   "label": "multi_step",
+   "id": "r5",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "For my related-work section on tool-using language models, look up the Toolformer paper: who is the first author, how many authors are there, and how many Semantic Scholar citations does it have? Then check whether its last author appears on any other paper in your collection. If so, tell me which paper it is and whether it came out in the same year, and give me that paper's APA reference.",
+   "label": "multi_step",
+   "id": "r6",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "I have this reference in my draft: 'Learning Transferable Visual Models From Natural Language Supervision', Sutskever et al., 2021. Can you verify it, and if anything is wrong, correct it and give me the IEEE version plus its Semantic Scholar citation count? Also, does the correct first author have any other paper in your collection? If so, tell me which of the two papers is cited more and give me the APA reference for that one.",
+   "label": "multi_step",
+   "id": "r7",
+   "predicted": "multi_step"
+  },
+  {
+   "text": "I'm writing the RLHF background section of my thesis. Find the InstructGPT paper, tell me its first author and how many authors it has, get its Semantic Scholar citation count and give me the APA reference. I also want to cite the paper that introduced learning from human preferences, 'Deep Reinforcement Learning from Human Preferences' by Christiano et al., 2017, so give me its BibTeX and citation count as well, and tell me which of the two is cited more.",
+   "label": "multi_step",
+   "id": "r8",
+   "predicted": "multi_step"
+  }
+ ]
+}

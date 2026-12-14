@@ -12,6 +12,7 @@ from app.nodes import (
     load_profile, remember,
     retrieve, grounded_answer,
 )
+from app.planning import build_planner_graph, make_plan_execute   # Stage 9
 from app.state import Context, State
 from app.tools import TOOLS
 
@@ -52,6 +53,7 @@ ROUTES = {
     "literature_search": "agent",
     "citation": "agent",
     "concept": "retrieve",
+    "multi_step": "plan_execute",   # Stage 9: plan-then-execute for long requests
     "other": "answer_general",
 }
 RAG_MODES = {"workflow": "retrieve", "agentic": "agent", "none": "answer_concept"}   # where concept goes
@@ -79,6 +81,8 @@ def build_graph(checkpointer=None, store=None, rag: str = "workflow"):
     Stage 8: concept questions are grounded in the paper corpus. rag="workflow" (default) routes
     them retrieve -> grounded_answer; "agentic" routes them to the agent, which has the
     search_abstracts tool; "none" answers them directly as before (the baseline).
+    Stage 9: multi_step requests go to plan_execute, which runs the planner graph
+    (planner -> executor -> replanner) on a fresh state and returns the final answer.
 
     checkpointer: None -> a fresh InMemorySaver (memory for this process only);
                   a saver such as SqliteSaver -> memory that survives a restart;
@@ -99,6 +103,7 @@ def build_graph(checkpointer=None, store=None, rag: str = "workflow"):
     builder.add_node("grounded_answer", grounded_answer)
     builder.add_node("answer_concept", answer_concept)
     builder.add_node("answer_general", answer_general)
+    builder.add_node("plan_execute", make_plan_execute(build_planner_graph()))   # Stage 9: a compiled graph inside a node
     builder.add_node("remember", remember)
 
     builder.add_edge(START, "load_profile")             # Stage 7: read the user's profile first
@@ -113,6 +118,7 @@ def build_graph(checkpointer=None, store=None, rag: str = "workflow"):
     builder.add_edge("tools", "agent")      # Stage 4 had: "tools" -> "final_answer"
     builder.add_edge("answer_concept", "remember")       # Stage 7: every final answer passes
     builder.add_edge("answer_general", "remember")       # through remember before END
+    builder.add_edge("plan_execute", "remember")         # Stage 9
     builder.add_edge("remember", END)
     store = store or InMemoryStore()
     if checkpointer is False:

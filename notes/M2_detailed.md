@@ -433,3 +433,415 @@ designs as built, on the same questions, not a controlled isolation of retrieval
    "nothing relevant" from "something weak"; the stop rule must be enforced by the graph (a
    retry counter or a plan with a budget, Stage 9), not only requested in the prompt; and Stage 15
    should check that the answer's claims are supported by what was retrieved before it is sent.
+
+---
+
+## Stage 9 — Planning
+
+**Limitation addressed.** On long, multi-part requests the Stage 5 loop wanders: it repeats
+searches (Stage 8: seven reformulations of one query), drops parts of the request, or answers a
+part from memory (a BibTeX entry written without `format_citation`). Nothing in the loop knows
+what the whole request requires or which part is still open.
+
+**Built.**
+- `app/planning.py`: **plan-then-execute**. `planner` (structured output `Plan.steps`, at most
+  `MAX_STEPS = 5`) writes ordered steps for the latest request, seeing the recent conversation so
+  "those two papers" can be resolved. `executor` runs ONE step with the Stage 5 loop compiled on
+  its own (`build_react_graph(step_agent)`: agent ⇄ tools, no router, no memory, its own budget
+  `EXECUTOR_LIMIT = 8` = three tool rounds) on a message that carries the step to do now, the
+  completed steps with their results, and — last, marked as background only — the overall request;
+  it appends `(step, result)` to `past_steps`, with the tools whose results were not errors written
+  into the result as a marker line (`[tools used: …]`; a call that failed, returned the tool's own
+  `{"error": …}` or named a tool that does not exist is not provenance). The executor's own system prompt says: do only this step; report only what
+  the tools returned; never write an entry or a count yourself; if the step needs a value the
+  completed steps do not contain, obtain it with a tool, never from memory; `search_papers`
+  returns only the first author and the author count, so author lists need `get_paper`. A step
+  whose own budget runs out is recorded as failed **with** what its tools had returned
+  ("Partial notes") and a `[tools attempted: …]` marker that does not count as provenance.
+  `replanner` (structured
+  output `Decision`: `parts_pending`, `done`, `final_answer`, `remaining_steps`) first lists the
+  parts of the request that no result covers, then either finishes — writing the final answer,
+  organised by the parts, copying ids, counts and citation entries verbatim — or replaces the plan
+  with only the remaining steps, revised when a result changed the situation.
+- Things the model is not trusted to decide alone, enforced in code: a listed pending part
+  overrides `done=true`; the loop always stops after `MAX_STEPS` executions (the replanner is told
+  how many steps are left and must finish at zero, and the final answer then names the parts not
+  completed); a **provenance guard**: when the request clearly asks for a citation entry, a
+  citation count or a reference check (regular expressions over the request) and no completed
+  step's marker names `format_citation`, `get_citation_count` or `check_citation`, that step is
+  added after the model's remaining steps (marked "(provenance check)") rather than letting the
+  replanner write the part itself — unless a step that will actually run names the tool or its
+  action (the request's wording is not reused for this test); a guard step whose executor still did
+  not call the tool is re-added once, saying so, then given up; when no step is left the final
+  answer always ends with a "Not completed" note that names the pending parts and the tools no step
+  used, so a hand-written count or APA/IEEE sentence never goes out unmarked. A failed step is never
+  re-issued word for word (it is prefixed "Retry with a single tool call:", and the prompt asks for
+  smaller steps); a step that failed twice is abandoned and named in the note. BibTeX blocks in the
+  final answer (brace-matched, unclosed ones included) are replaced by the block a step produced
+  with the same key — case-insensitive — or the same title, or by a notice when no produced block
+  fits (APA/IEEE sentences cannot be recognised reliably and are covered by the note only). The
+  guard is by kind, not by target: a `format_citation` call for one paper satisfies it for another.
+- `build_planner_graph()`: `planner → executor → replanner`, conditional edge `should_continue`
+  (`executor` while the plan is non-empty, else `END`), compiled on its own. `make_plan_execute`
+  wraps it as ONE node of the main graph: it invokes the planner graph with a **fresh state**
+  (`plan=[]`, `past_steps=[]`, the recent messages and the profile) and returns only the final
+  answer, so `past_steps` never accumulates across turns of a thread.
+- State: `plan: list[str]` (replaced whole) and
+  `past_steps: Annotated[list[tuple[str, str]], operator.add]` (appended).
+- Routing: a sixth intent `multi_step` ("one message that bundles three or more tasks … where later
+  parts depend on earlier results; one or two parts is NOT multi_step") → `plan_execute → remember`.
+  Routing accuracy on the 20 Stage 3 requests with the new category present: **20/20**, none
+  misrouted to `multi_step` (`eval/results/routing_v3.json`).
+- Budgets: the main graph's `RECURSION_LIMIT = 14` is untouched; the planner graph runs under its
+  own `PLANNER_LIMIT = 12` (`__start__` + planner + 5 × (executor, replanner): exactly the budget)
+  and each executor run under `EXECUTOR_LIMIT = 8` (`__start__` + agent + 3 × (tools, agent)).
+  Measured with stub graphs (`tests/test_stage09.py`): under `recursion_limit = N` a run finishes
+  only if it needs at most N − 1 node executions, because the `__start__` step counts; the N-th
+  node still runs before the error is raised, so a step that fails its budget has made four model
+  calls and four tool rounds, and the planner loop's 11 node executions (planner + 5 × (executor,
+  replanner)) run under 12 and raise under 11. The inner graphs are compiled with
+  `checkpointer=False`: invoked inside a node they would otherwise inherit the thread's saver and
+  write their own checkpoints on every turn. A run of the planner path costs at most 5 steps × 3
+  tool rounds. A `GraphRecursionError` from the planner graph itself is caught in the node and
+  becomes the Stage 5 budget message; a refused or invalid structured output makes the planner
+  fall back to a one-step plan (the request itself) and the replanner finish from the results.
+  Long step results are cut to 1 500 characters in prompts (they are re-sent on every later call),
+  keeping the marker line.
+- `scripts/run_questions.py` and `scripts/inspect_graph.py` stream with `subgraphs=True`, so the
+  planner's nodes and each executor's agent loop appear in the trace, indented by depth;
+  `scripts/plan_experiment.py` runs the comparison and writes the full plan trace required by the
+  stage to `notes/stage09_plan_trace.md`.
+
+```mermaid
+graph TD;
+	classify -. multi_step .-> plan_execute --> remember
+	subgraph plan_execute
+	planner --> executor --> replanner
+	replanner -. plan left .-> executor
+	replanner -. done .-> fin((END))
+	executor -. one step .-> agent2[agent] -. tool_calls .-> tools2[tools] --> agent2
+	end
+```
+
+**Tests.** `tests/test_stage09.py` (78 offline + 2 live): the tutorial's `should_continue` test;
+with stubs for the model and for the Stage 5 loop: the step message carries request, progress and
+step; the executor runs one step with the earlier results and its own budget, records the tools
+used, turns a budget error into a failed step that keeps the tools' partial results, and labels an
+empty answer differently from a budget failure; the replanner finishes and clears the plan, keeps
+only the remaining steps, is told the steps left, finishes when the budget is used up (naming the
+parts not done), caps remaining steps to the budget, lets a pending part override a premature
+`done`, adds the provenance step after the model's steps when the model skipped a tool and not
+when a remaining step that will run names that tool (steps cut by the budget do not count), keeps
+guard parts pending when no step is left and always appends the note (even when the answer says
+"could not" about something else), names each part once, retries a guard step once with an
+explanation and then gives it up, does not repeat a failed step verbatim (a step that failed twice
+is abandoned), handles a `None`, raising or empty output, and replaces an altered, re-keyed or
+invented BibTeX block (unclosed, spaced, escaped and nested entries included) while never
+substituting a produced entry for a different paper; the provenance patterns fire on the eight
+long requests exactly as their `tools_needed` say, on 22 further phrasings as labelled ("most
+cited", "how do I cite", "is my reference correct", "verify it:") and not on "check its citation
+count", "IEEE conference", "IEEE paper", "BibTeX file", "check that it has 8 authors" or "which
+papers cite LoRA"; provenance is read from the marker of completed steps only, and the marker
+from tool results that were not errors; `prepare_grading.py` tolerates rows without tool calls;
+the budgets match LangGraph's step counting (3 tool rounds succeed under `EXECUTOR_LIMIT`, a 4th
+fails); the planner graph is wired as drawn and a loop whose replanner never finishes stops after
+five executions with an answer; inner graphs do not checkpoint; `plan_execute` starts from a fresh
+state every turn, returns only the answer and turns its own budget error into the budget message;
+the main graph routes `multi_step` to `plan_execute`. Two live tests: the planner writes an ordered
+plan for a three-part request; plan-then-execute answers a two-part request with the right id and a
+BibTeX entry. Whole suite: **179 tests (166 offline + 13 live), all passing** (2026-12-14).
+
+**One full plan trace** (`notes/stage09_plan_trace.md`, written by `plan_experiment.py trace` from
+the full graph with `subgraphs=True`): the four-part LoRA request (find the paper, its citation
+count, check a reference with the wrong year, BibTeX). `classify → multi_step`; the planner writes
+four steps naming the tool for each; the executor runs them one at a time (`search_papers` →
+`get_citation_count` → `check_citation` → `format_citation`), the replanner shrinking the plan
+after each; the final answer is organised by the four parts, reports the year mismatch (2022 →
+2021), the count, and the tool-built BibTeX. Two earlier versions of this trace are the reason for
+two of the rules above: without the executor prompt the first step's agent did the whole request in
+one go (four tools in parallel) and wrote the BibTeX itself; without the provenance guard the
+replanner finished after `check_citation`, writing a BibTeX entry no step had produced.
+
+
+**Experiment design.** Two systems on the same requests, one run each, without router or memory
+(`scripts/plan_experiment.py`): the **loop** is the Stage 5 agent ⇄ tools graph with five tool
+rounds (the Stage 5 experiment's budget; the deployed agent branch gets four under
+`RECURSION_LIMIT = 14` because of the memory nodes), the **planner** is plan-then-execute with its
+budgets above. Both have the same six tools. Two request sets: the 11 Stage 5 multi-step requests
+(`eval/stage05_multistep.jsonl`: 10 multi-step + 1 single-call control) and eight **long requests**
+written for this stage (`eval/stage09_long_requests.jsonl`), each with five parts where later parts
+need an id, a count or a verdict from an earlier part (two to four dependent hops), including one
+wrong reference (r7, wrong first author) and one request with a part the collection cannot satisfy
+(r8). Each part's expected fact and its source in `data/` were written and then verified against
+the catalogue, the citation snapshot and offline tool output by two further Claude agents before any
+run; the router sends all eight to `multi_step` (`eval/results/routing_v3_long.json`, 8/8).
+Grading: three blind graders (Claude Code agents, `claude-fable-5-1`) per set, lenses "strict
+provenance", "the graduate student who asked", "methodologist"; anonymised inputs from
+`scripts/prepare_grading.py` (request, answer, tool names called; no plans, tokens or latency);
+majority vote on success and content-only success, median score; per part for the long set.
+Prompts, mapping and aggregation: `eval/grading/stage09_grading_prompt.md`,
+`scripts/aggregate_grades.py`. Two runs were made and both are kept: **run 1**, the development
+run on the code as first built, whose failures led to code changes, and **run 2**, the final run on
+the code at tag `stage-09`.
+
+**Run 1 — the development run** (`eval/results/stage09_short.jsonl`, `stage09_long.jsonl`;
+grades `*_grades.json`).
+
+| 11 Stage 5 requests, run 1 | loop | planner |
+|---|---|---|
+| success (10 multi-step; majority of 3 graders) | 8/10 | 8/10 |
+| single-call control | 1/1 | 1/1 |
+| content-only success | 8/10 | 8/10 |
+| mean of median scores (1–5) | 4.55 | 4.36 |
+| tool calls | 36 | 35 |
+| model calls | 35 | 92 |
+| input / output tokens | 51 527 / 2 852 | 105 204 / 9 559 |
+| latency | 153.6 s | 207.0 s |
+| budget stops | 0 | 0 |
+
+| 8 long requests, run 1 | loop | planner |
+|---|---|---|
+| success | 5/8 | 3/8 |
+| content-only success | 7/8 | 3/8 |
+| parts correct (median of 3 graders, of 40) | 35 | 29 |
+| mean of median scores | 4.25 | 3.25 |
+| tool calls | 62 | 74 |
+| model calls | 37 | 123 |
+| input / output tokens | 75 889 / 3 652 | 173 031 / 14 752 |
+| latency | 94.0 s | 247.4 s |
+| budget stops / failed steps | 1 (r8) | 0 / 5 steps |
+
+On the short set the two systems gave identical or near-identical, fully traceable answers on nine
+requests and both failed the same two open-ended ones (q5 "agents that reason and use tools →
+most cited → BibTeX": the loop crowned the off-topic InstructGPT paper; the planner listed on-topic
+papers but called ReAct the most cited without any count and wrote a BibTeX with invented authors —
+`format_citation` had been called in step 1 for a different paper, so the guard, which checks by
+kind, was satisfied; q10 "closest paper to 1301.3781": the loop's pick was borderline and unflagged,
+the planner's `search_abstracts` returned the paper itself first and the executor concluded that no
+other paper is closer). The planner cost 2.6× the model calls and 2.0× the input tokens for the
+same answers, and added an unnecessary `get_paper` step to the single-call control.
+
+On the long set the planner was clearly worse, and every loss had the same shape — a later,
+dependent hop answered from memory instead of from a tool:
+- **r6 (Toolformer, last author's other paper)**: the first step's search reported "8 authors"
+  without names; the replanner dropped the planned `get_paper` step as done; the third step's
+  executor, asked to search for "the last author from step 1" with no author list in its context,
+  named one from memory — wrong — and the error propagated through two further parts. The loop
+  called `get_paper` and got all five parts right.
+- **r5 (attention before the Transformer)**: the same first step failed three times (the executor
+  tried to do the whole request within one step's three rounds; the replanner re-issued it word
+  for word), leaving one step for the rest; the final answer then cited a 1994 paper that is not
+  in the collection as the last author's other work.
+- **r2 (Tree of Thoughts / Reflexion)**: one failed step, the Reflexion count never fetched yet
+  "Tree of Thoughts has more", and a BibTeX for a 2015 paper outside the collection written by the
+  replanner after the budget ran out (the guard only acted while steps remained).
+- **r1**: co-author names never fetched (no `get_paper` step; `search_papers` returns the first
+  author and a count). **r7**: "any other paper by the correct first author" read as
+  "first-authored" — a reading error, not an architecture one.
+- The planner won on **r8**, the request with an unsatisfiable part: the loop spent its five rounds
+  re-searching for the absent Christiano paper and refused the whole request, while the planner
+  delivered the three satisfiable parts and said plainly that the other two could not be done. It
+  also won on r3, where the loop wrote the ResNet BibTeX by hand (correct, but untraceable).
+
+**Run 1 → run 2: what changed in the code.** The run-1 failures were design flaws, not noise, so
+they were fixed before the recorded run (each with a test): the tool summary and planner prompt say
+what `search_papers` does and does not return and ask for one tool call per step; the executor is
+told never to fill a missing value from memory; a budget-stopped step keeps the tools' partial
+results instead of an empty "failed"; a failed step is not re-issued verbatim; the provenance guard
+applies at budget end too (parts named in the note; guard steps were at first placed before the
+model's remaining steps — reverted after the intermediate run described below);
+BibTeX blocks no step produced are removed from the final answer. An adversarial review of the code
+(three Claude Code reviewers, read-only, stubs only) then found the guard's regular expressions
+firing on "check its citation count" and "IEEE conference" and missing "how many Semantic Scholar
+citations" and "verify it"; provenance being satisfied by a tool name mentioned in prose or by a
+failed step's attempts; the retry prefix compounding; a `None` structured output crashing the
+replanner; and the budget comments mis-stating LangGraph's step counting — all fixed and tested
+(44 offline tests for the stage at that point). A second review pass over the fixes (two
+reviewers, stubs only) then found, and probing confirmed: the guard's duplicate check looked at the
+model's steps *before* the budget cut, so a step that would never run cancelled the guard; the new
+"verify it" pattern also fired on "check that it has 8 authors" and "check this paper"; the
+"Not completed" note was suppressed whenever the answer contained the words "could not" about
+anything; a planned step that merely used the request's wording ("check that the year is 2017 with
+get_paper") counted as covering the reference check; "IEEE paper" and "BibTeX file" forced an
+entry, while "most cited", "how do I cite" and "is my reference correct" forced nothing; a failed
+tool call was recorded as provenance; the BibTeX stripper removed a produced entry whose key the
+writer had re-cased, and missed an unclosed one; an empty final answer went out empty; and a step
+that failed twice could be issued a third time. All fixed and tested (78 offline tests for the
+stage).
+
+One intermediate run (`eval/results/stage09_*_dev2.jsonl`, not graded) was made with the guard step
+placed *before* the model's remaining steps, as one reviewer had suggested. Its traces showed the
+cost: on r3 the provenance step for the BibTeX entry took the slot of the planned citation-count
+step, so the entry was produced but the counts — which the request asked for first — were not. The
+guard step now follows the model's steps again (dependency order), and a guard step cut by the
+budget is named in the final note instead. The same run showed executors doing more than their step
+(a step "read the abstract" that also searched, counted and formatted, and failed its three rounds),
+so the executor's message now puts the step first and the whole request last, marked as background
+only, and the executor is told to stop as soon as the step's result is in hand.
+
+**Run 2 — the recorded result (final code at tag `stage-09`).** Same two request sets, same two
+systems, same blind three-grader panels and rubric as run 1 (`eval/results/stage09_*_v2.jsonl`,
+grades `stage09_*_v2_grades.json`; anonymised with seeds 9 and 17, which happened to keep A = loop,
+B = planner; graders `claude-fable-5-1`, majority vote on success, median score). Both runs on
+2026-12-14; the loop variant is the Stage 5 agent loop with all six tools under a budget of five
+tool rounds, the planner variant is `build_planner_graph()` under `PLANNER_LIMIT`.
+
+*The 11 Stage 5 requests (10 multi-step + 1 single-step control):*
+
+| | loop | planner |
+|---|---|---|
+| success (multi-step, strict rubric) | **8/10** | **8/10** |
+| success incl. the single-step control | 9/11 | 9/11 |
+| content-only success (provenance ignored) | 9/11 | 10/11 |
+| mean median score (1–5, all 11) | 4.36 | 4.55 |
+| tool calls / model calls | 34 / 35 | 34 / 102 |
+| input / output tokens | 51 833 / 2 853 | 131 000 / 10 079 |
+| latency | 67 s | 194 s |
+| budget stops / failed steps / guard steps run | 0 / – / – | 0 / 0 / 1 |
+
+Both fail two multi-step requests, different ones. The loop failed **q7** (it searched for Noam
+Shazeer's other papers, missed "Attention Is All You Need" and stated "does not appear as an author
+on any other papers in this collection" — a confident false negative) and **q10** (two title
+searches instead of `search_abstracts`, so it never found a neighbour of word2vec and gave up on the
+comparison, transparently). The planner failed **q5** (it padded the list of "agents that reason and
+use tools" with InstructGPT and CLIP, unflagged, then declared Reflexion the most cited of five papers
+after two count calls — false for the list it presented: the cache has 26 807 and 62 955 for the two
+padded papers) and **q6** (a correct reference verdict with no `check_citation` call: a provenance
+gap, so content-only success stays). On q9 the guard worked as designed: the replanner declared
+"done" after `check_citation` without the count, the guard added the `get_citation_count` step and
+the count came from the tool. Every citation count either system quoted matched the recorded value
+exactly; neither fabricated a paper, author list, id or year.
+
+*The 8 long five-part requests (graded part by part):*
+
+| | loop | planner |
+|---|---|---|
+| success (all five parts correct and traceable) | **6/8** | **3/8** |
+| content-only success | 7/8 | 3/8 |
+| parts correct (median of graders) | 39/40 | 31/40 |
+| mean median score (1–5) | 4.75 | 3.38 |
+| tool calls / model calls | 63 / 37 | 46 / 127 |
+| input / output tokens | 74 479 / 3 777 | 175 274 / 13 982 |
+| latency | 101 s | 299 s |
+| budget stops / failed steps / guard steps run / "Not completed" notes | 0 / – / – / – | 0 / 0 / 1 / 3 |
+
+Both solve r1, r2 and r8 fully (r8 is the request with a part the collection cannot satisfy: both
+say so and neither substitutes another paper). The loop's two misses are provenance, not facts: on r3
+it wrote the ResNet BibTeX itself after three count calls (all five parts correct; the entry's author
+order and missing `url` show it is not the tool's string), and on r7 its answer to "does Radford have
+any other paper" said "related to the same research group" instead of naming him as an author of the
+GPT-3 paper (one grader passed it, two did not). The planner's five misses all sit on the *later
+dependent hops*: on **r3** and **r4** it ran out of steps (see below); on **r5** the last
+`format_citation` was issued for the Bahdanau paper the student already had instead of the other
+Bengio paper the request pointed to; on **r6** a name search for "Thomas Scialom" returned Tree of
+Thoughts, which was passed to the student as his paper (no author is Scialom); on **r7** "any other
+paper by the correct first author" was read as "any other paper where he is first author", so the
+comparison and the APA entry were dropped and an APA entry was then written from memory.
+
+Per-request raw numbers (loop / planner):
+
+
+*11 Stage 5 requests*
+
+| request | tool calls | model calls | input tok | output tok | latency s | planner steps | planner notes |
+|---|---|---|---|---|---|---|---|
+| q1 | 2 / 2 | 3 / 7 | 4,124 / 7,610 | 136 / 366 | 5.0 / 9.5 | 2 | — |
+| q2 | 2 / 2 | 3 / 7 | 4,130 / 7,519 | 81 / 324 | 3.0 / 7.9 | 2 | — |
+| q3 | 4 / 4 | 3 / 13 | 5,534 / 15,806 | 201 / 903 | 4.0 / 18.8 | 4 | — |
+| q4 | 3 / 3 | 3 / 8 | 5,600 / 12,420 | 483 / 1,208 | 8.5 / 20.3 | 2 | — |
+| q5 | 6 / 4 | 5 / 13 | 8,300 / 17,679 | 436 / 1,511 | 16.2 / 26.6 | 4 | — |
+| q6 | 2 / 2 | 3 / 7 | 3,580 / 7,833 | 208 / 534 | 4.5 / 11.1 | 2 | — |
+| q7 | 3 / 3 | 4 / 10 | 6,580 / 11,826 | 127 / 584 | 4.0 / 15.0 | 3 | — |
+| q8 | 4 / 6 | 3 / 13 | 4,165 / 20,743 | 542 / 2,248 | 8.7 / 37.4 | 4 | — |
+| q9 | 3 / 3 | 3 / 10 | 3,926 / 12,226 | 222 / 982 | 5.3 / 19.5 | 3 | 1 guard step |
+| q10 | 4 / 4 | 3 / 10 | 3,845 / 13,650 | 296 / 1,182 | 5.3 / 22.0 | 3 | — |
+| q11 | 1 / 1 | 2 / 4 | 2,049 / 3,688 | 121 / 237 | 2.8 / 6.0 | 1 | — |
+| **total loop** | 34 | 35 | 51,833 | 2,853 | 67.3 | 0 | stops 0 |
+| **total planner** | 34 | 102 | 131,000 | 10,079 | 194.1 | 30 | stops 0 |
+
+*8 long requests*
+
+| request | tool calls | model calls | input tok | output tok | latency s | planner steps | planner notes |
+|---|---|---|---|---|---|---|---|
+| r1 | 6 / 6 | 4 / 16 | 6,551 / 22,597 | 325 / 1,573 | 7.3 / 34.2 | 5 | — |
+| r2 | 8 / 9 | 6 / 18 | 12,703 / 28,755 | 479 / 1,732 | 9.4 / 36.2 | 5 | — |
+| r3 | 9 / 5 | 3 / 17 | 7,233 / 23,015 | 479 / 2,171 | 23.5 / 42.1 | 5 | not-completed note, BibTeX removed |
+| r4 | 8 / 5 | 4 / 17 | 7,752 / 22,445 | 454 / 1,685 | 13.7 / 40.9 | 5 | not-completed note |
+| r5 | 8 / 7 | 5 / 16 | 10,090 / 22,665 | 476 / 2,014 | 11.7 / 45.3 | 5 | 1 guard step |
+| r6 | 7 / 5 | 6 / 16 | 12,104 / 21,569 | 424 / 1,937 | 9.3 / 38.4 | 5 | — |
+| r7 | 6 / 4 | 3 / 10 | 4,624 / 12,777 | 549 / 1,171 | 13.8 / 22.6 | 3 | — |
+| r8 | 11 / 5 | 6 / 17 | 13,422 / 21,451 | 591 / 1,699 | 12.8 / 39.1 | 5 | not-completed note |
+| **total loop** | 63 | 37 | 74,479 | 3,777 | 101.4 | 0 | stops 0 |
+| **total planner** | 46 | 127 | 175,274 | 13,982 | 298.8 | 38 | stops 0 |
+
+
+**Where planning is worse than the loop, and why (r3).** The request needs nine tool calls (three
+searches, three author lists, three counts) plus one `format_citation`. The loop made them in three
+model calls, issuing the three searches, then the three `get_paper` calls, then the three counts *in
+parallel*, and answered every part (its only fault was writing the BibTeX itself). The planner's
+first plan had five steps whose last two bundled several tools ("`get_paper` for each of the three
+papers…", "`get_citation_count` for each … then `format_citation`"); its executor did one search in
+step 1, and the replanner — told to prefer one tool call per step — unbundled the rest into
+single-call steps, which exceeded the five-step budget: the five executions produced two author lists
+and three search results, no counts and no entry. The writer then filled the count slot with
+"approximate" figures (~70 000 / ~90 000 / ~7 000 against recorded 209 011 / 243 109 / 77 174) and a
+BibTeX entry; the stripper removed the entry, and the appended note says that no step used
+`get_citation_count` or `format_citation` — but the invented counts stay in the text, flagged, not
+removed. Three things make planning worse here: a plan serialises calls the loop runs in parallel;
+the "one tool call per step" rule that fixed run 1's fabrications makes a nine-call request
+un-plannable in five steps; and the replanner, which sees only step results, cannot know what the
+loop knows from one round — that all three ids were obtainable at once. r4 fails the same way (one
+search after the abstract hop, Adam never located, APA written from memory with the wrong year).
+
+**Run 1 → run 2.** The code changes removed the run-1 failure modes — no failed steps (5 → 0),
+no verbatim retries, no invented author (r6's "Hinrich Schütze"), no hand-written BibTeX that
+survives — but did not raise the planner's success: 3/8 → 3/8 on the long set (parts 29 → 31 of
+40; score 3.25 → 3.38) and 8/10 → 8/10 on the short set. The loop went from 5/8 to 6/8 with *no*
+code change between the runs (its run-1 r8 budget stop did not recur), which shows the run-to-run
+variance of these systems at temperature 0 — tool results, cache state and the model's own
+non-determinism — is about one request in eight, the same size as several differences one would
+like to interpret. Grader flags on the planner's own reporting: the r3 note lists "check if any
+author is on both" as not completed although that part *was* answered (the replanner's
+`parts_pending` is the model's judgement); and on r8 the wording "Not completed within the step
+budget" suggests the Christiano paper might be found with more steps, whereas it is not in the
+collection — the note should distinguish "out of budget" from "cannot be satisfied" (Stage 10/12).
+
+**Conclusion.** In this project, with these tools and a five-step budget, plan-then-execute costs
+2.5× the input tokens and 3× the latency of the ReAct loop and does not outperform it: equal on the
+short set with different failure modes, clearly worse on the long set (3/8 vs 6/8). Its wins are
+real but isolated — q7 and q10 here, where the planner's explicit decomposition found what the
+loop's single search missed; r8 in run 1, where it gave an honest partial answer while the loop hit
+its budget — and its losses come from serialising cheap, parallelisable calls and from resolving
+references across steps. The planner's enforced provenance (guard, stripper, note) kept every
+BibTeX entry it delivered tool-produced, which the loop cannot guarantee (r3). This comparison
+measures the two architectures as built — different prompts, budgets and step semantics — not the
+idea of planning in isolation; the Stage 10 complexity router is the practical consequence: send
+each request to the cheapest architecture that solves it, and keep the planner's provenance checks
+for the loop too.
+
+**Reflection.**
+
+*What is the open-loop failure of a fixed plan, and how does the replanner address it?* A plan is
+written before any tool has run, from the request alone. Executed as written, it never learns what
+the steps found: "use the arXiv id found in step 1" runs even when step 1 found nothing or found a
+different paper; a reference check that returns a mismatch does not change the steps that quote the
+wrong year; a step that fails leaves every later step working on a missing premise. That is an open
+loop — no feedback from results into the plan. The replanner closes it: after every step it re-reads
+the request against the results, lists the parts still uncovered, and replaces the remaining steps
+(revised when a result changed the situation, or none, finishing early — r7's four-step plan
+finished after three because `check_citation` had already returned the corrected first author and
+the id). Run 1 also showed what the replanner does not close: it checks that each *part* has a
+result, not that the result is *true*. In r6 a step answered from memory and the replanner trusted
+it, so the error travelled through two more parts. Closing that loop needs provenance (the guard,
+the tool markers, the no-guess rule added after run 1) and, in Stage 11, a critic that reads the
+answer against the sources.
+
+*Why does `past_steps` need a reducer and `plan` does not?* Each executor run returns only its own
+`(step, result)`; `operator.add` appends it to what is already there, so the replanner sees every
+result so far. Without the reducer the default "last write wins" would keep only the most recent
+pair and the plan would be revised with one result in view. `plan` is the opposite: the replanner
+returns the *complete* list of what remains — shrunk, revised, or empty to stop — and the executor
+only reads its head. Replacing the whole value is exactly what is wanted; with an append reducer old
+and new plans would pile up, completed steps would run again, and `plan: []` could never end the
+loop. The rule from Stage 2 still holds: a field that accumulates gets a reducer, a field that is
+re-decided does not.

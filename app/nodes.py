@@ -45,7 +45,7 @@ def review(state: State) -> dict:
 
 
 # ---------------------------------------------------------------- Stage 3
-Intent = Literal["paper_lookup", "literature_search", "citation", "concept", "other"]
+Intent = Literal["paper_lookup", "literature_search", "citation", "concept", "multi_step", "other"]   # multi_step: Stage 9
 
 # v1 (90% on eval/routing.jsonl) described citation as "produce a BibTeX/APA citation, or
 # verify/correct a reference"; both misses were reference checks routed to paper_lookup.
@@ -59,6 +59,9 @@ INTENT_GUIDE = (
     "it claims) and is NOT checking or producing a reference; "
     "literature_search = find or list papers on a topic; "
     "concept = explain a method or idea without asking about a particular paper; "
+    "multi_step = one message that bundles three or more tasks to do in sequence (lookups, "
+    "comparisons, reference checks, citations, finding related work) where later parts depend on "
+    "earlier results; a request with one or two parts is NOT multi_step; "
     "other = anything else."
 )
 
