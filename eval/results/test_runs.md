@@ -75,4 +75,5 @@ the default, the deployed graph with the Stage 10/11 stubs, the summary numbers,
 command; 1 live test = the tutorial's `test_trace_written` with a use-case-B question).
 
 Working tree on 2026-12-14 before the experiment run: `pytest -m "not live"` → 232 passed (18
-deselected); `pytest -m live tests/test_stage12.py` → 1 passed.
+deselected); `pytest -m live tests/test_stage12.py` → 1 passed. After the experiment and the summary
+changes (commit ed67528): `pytest -m "not live"` → 232 passed; `pytest -m live` → 18 passed (89 s).

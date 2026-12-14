@@ -587,7 +587,7 @@ than the ten `retrieval` events of the workflow route fired. The summary (`summa
 | cost mean / total | $0.00147 / $0.0442 (92 592 input, 4 496 output tokens) |
 | routes | direct_answer 9, workflow 10, agent 11 (expected by label 10 / 10 / 10: s07 went to the workflow and p18 to the agent — two of the three upward misroutes of the Stage 10 hybrid run, where s05 was the third) |
 | intents | concept 10, other 8, paper_lookup 6, citation 3, literature_search 2, multi_step 1 |
-| top tools | get_paper 6, search_papers 6, check_citation 3 (then get_citation_count 2, format_citation 2, search_abstracts 1) |
+| top tools | get_paper 6, search_papers 6, check_citation 3 (then get_citation_count 3, format_citation 3, search_abstracts 1) |
 
 By request class (10 each): simple mean 3.71 s and $0.00065 (1 233 input tokens); predictable
 5.05 s and $0.00119 (2 350); complex 6.13 s and $0.00259 (5 676).
@@ -612,11 +612,11 @@ node finished, tokens are the model calls attributed to the node):
 `agent/agent`, 5.67 s in run `7a7ca0a2` (request c29). The record explains it without a re-run: that
 execution was the third loop call of the request, 2 573 input and 182 output tokens, which issued
 three tool calls at once (two `get_citation_count`, one `format_citation`); the next call of the same
-run had more input (2 825 tokens) and took 1.86 s, and the 29 loop calls average 1.55 s, so the
+run had more input (2 825 tokens) and took 1.86 s, and the 29 loop calls average about 1.5 s, so the
 5.67 s is latency on the provider's side for that one call, not the size of the call — a p95 outlier
 on a dashboard, not a node to optimise. The finding that is actionable is two lines down the table:
 `remember` and `classify_complexity` run on every request, take 32.6 s and 26.9 s (together 40 % of
-the wall time) and cost $0.0130 (29 % of the total; the classifier's 736-token guide is 24 % of all
+the wall time) and cost $0.0130 (29 % of the total; the classifier's calls, 736 input tokens each on average, are 24 % of all
 input tokens, the share the Stage 10 note computed). For a simple request the two overhead calls
 (0.90 s + 1.09 s) take longer than the answer itself (1.75 s). The slowest execution of a node that
 makes no model call is `workflow/retrieve` at 3.95 s in run p16 (mean 0.90 s): one embeddings API
@@ -669,11 +669,11 @@ of their own.
 Not the three the log makes easiest. The trace cannot see task success (Stage 13), so the dashboard
 must show the three things that move before success does. (1) **Failure rate, in two lines**: runs
 that ended in `budget` or `error`, and runs whose tools reported an error while the run completed —
-in this experiment 0 and 0 of 30, then 1 and 1 in the two induced failures, and the second kind is
+in this experiment 0 and 0 of 30, then 1 and 0 in the misconfigured-model probe and 0 and 1 in the offline probe, and the second kind is
 invisible if only run status is counted (the agent said "the service is offline" and the run was
 `ok`). (2) **p95 latency by route**, not the mean: the median (4.4 s) hides the loop's long tail
 (12.3 s for c29, a 5.7 s single model call), and users feel the tail; by route because 3.7 s is
-normal for a simple request and a problem for nothing, while 8.6 s is normal for the loop. (3) **Cost
+normal for a simple request and a problem for nothing, while about 6 s is normal for the loop (median 6.2 s; 12.3 s for c29). (3) **Cost
 per request by route, with the share of the overhead nodes**: $0.00065 simple, $0.00119 predictable,
 $0.00259 complex, and the classifier plus the extractor at $0.0004 of every request (29 % of the
 total). That share is the number the Stage 10 design exists to keep down and the first to drift
