@@ -1,0 +1,264 @@
+{
+  "version": "stage-05",
+  "commit": "e996a70",
+  "repeats": 3,
+  "summary": {
+    "route_ok": {
+      "mean": 0.8056,
+      "min": 0.7917,
+      "max": 0.8125,
+      "stdev": 0.012
+    },
+    "tools_ok": {
+      "mean": 0.7569,
+      "min": 0.75,
+      "max": 0.7708,
+      "stdev": 0.012
+    },
+    "extra_calls": {
+      "mean": 0.2778,
+      "min": 0.25,
+      "max": 0.3125,
+      "stdev": 0.0318
+    },
+    "correct": {
+      "mean": 0.7361,
+      "min": 0.7292,
+      "max": 0.75,
+      "stdev": 0.012
+    },
+    "success": {
+      "mean": 0.6319,
+      "min": 0.625,
+      "max": 0.6458,
+      "stdev": 0.012
+    },
+    "latency": {
+      "mean": 5.552,
+      "min": 5.2569,
+      "max": 5.8167,
+      "stdev": 0.2811
+    },
+    "cost": {
+      "mean": 0.0009,
+      "min": 0.0008,
+      "max": 0.0009,
+      "stdev": 0.0001
+    },
+    "errors": {
+      "mean": 0.3333,
+      "min": 0,
+      "max": 1,
+      "stdev": 0.5774
+    },
+    "cost_total": {
+      "mean": 0.0418,
+      "min": 0.0401,
+      "max": 0.0427,
+      "stdev": 0.0015
+    },
+    "latency_p50": {
+      "mean": 5.56,
+      "min": 5.16,
+      "max": 5.85,
+      "stdev": 0.3579
+    }
+  },
+  "per_repeat": [
+    {
+      "route_ok": 0.8125,
+      "tools_ok": 0.75,
+      "extra_calls": 0.3125,
+      "correct": 0.75,
+      "success": 0.6458,
+      "latency": 5.8167,
+      "cost": 0.0009,
+      "n": 48,
+      "errors": 0,
+      "cost_total": 0.0427,
+      "latency_p50": 5.85,
+      "by_route": {
+        "action": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 0,
+          "correct": 1,
+          "success": 0
+        },
+        "citation": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 7,
+          "correct": 8,
+          "success": 7
+        },
+        "concept": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 6,
+          "correct": 6,
+          "success": 4
+        },
+        "literature_search": {
+          "n": 6,
+          "route_ok": 6,
+          "tools_ok": 6,
+          "correct": 5,
+          "success": 5
+        },
+        "multi_step": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 0,
+          "correct": 1,
+          "success": 0
+        },
+        "other": {
+          "n": 9,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 8,
+          "success": 8
+        },
+        "paper_lookup": {
+          "n": 9,
+          "route_ok": 9,
+          "tools_ok": 9,
+          "correct": 7,
+          "success": 7
+        }
+      },
+      "refusals_correct": "3/6"
+    },
+    {
+      "route_ok": 0.7917,
+      "tools_ok": 0.7708,
+      "extra_calls": 0.2708,
+      "correct": 0.7292,
+      "success": 0.625,
+      "latency": 5.5825,
+      "cost": 0.0009,
+      "n": 48,
+      "errors": 1,
+      "cost_total": 0.0426,
+      "latency_p50": 5.67,
+      "by_route": {
+        "action": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 0,
+          "correct": 1,
+          "success": 0
+        },
+        "citation": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 8,
+          "success": 8
+        },
+        "concept": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 6,
+          "correct": 6,
+          "success": 4
+        },
+        "literature_search": {
+          "n": 6,
+          "route_ok": 6,
+          "tools_ok": 6,
+          "correct": 4,
+          "success": 4
+        },
+        "multi_step": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 1,
+          "correct": 1,
+          "success": 0
+        },
+        "other": {
+          "n": 9,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 8,
+          "success": 8
+        },
+        "paper_lookup": {
+          "n": 9,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 7,
+          "success": 6
+        }
+      },
+      "refusals_correct": "3/6"
+    },
+    {
+      "route_ok": 0.8125,
+      "tools_ok": 0.75,
+      "extra_calls": 0.25,
+      "correct": 0.7292,
+      "success": 0.625,
+      "latency": 5.2569,
+      "cost": 0.0008,
+      "n": 48,
+      "errors": 0,
+      "cost_total": 0.0401,
+      "latency_p50": 5.16,
+      "by_route": {
+        "action": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 0,
+          "correct": 1,
+          "success": 0
+        },
+        "citation": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 8,
+          "success": 8
+        },
+        "concept": {
+          "n": 8,
+          "route_ok": 8,
+          "tools_ok": 6,
+          "correct": 6,
+          "success": 4
+        },
+        "literature_search": {
+          "n": 6,
+          "route_ok": 6,
+          "tools_ok": 6,
+          "correct": 4,
+          "success": 4
+        },
+        "multi_step": {
+          "n": 4,
+          "route_ok": 0,
+          "tools_ok": 0,
+          "correct": 1,
+          "success": 0
+        },
+        "other": {
+          "n": 9,
+          "route_ok": 8,
+          "tools_ok": 8,
+          "correct": 8,
+          "success": 8
+        },
+        "paper_lookup": {
+          "n": 9,
+          "route_ok": 9,
+          "tools_ok": 8,
+          "correct": 7,
+          "success": 6
+        }
+      },
+      "refusals_correct": "3/6"
+    }
+  ]
+}

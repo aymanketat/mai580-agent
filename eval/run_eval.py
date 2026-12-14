@@ -8,7 +8,8 @@ subprocess whose cwd and import path are the version's checkout (a git worktree 
 created on demand; "current" is this repository), (2) judges every answer against the case's reference with an
 LLM judge (structured output: correct, reason), (3) computes the tutorial's per-case metrics and writes
 rows_<version>_rep<k>.jsonl and results_<version>.json (per-repeat summaries, mean and spread over the repeats);
-meta_<version>.json records the commit, the environment flags and the prices of every run.
+meta_<version>.json records the commit, the environment flags and the prices of every run. `--rescore` re-scores
+recorded runs against a corrected test set without re-judging (the first scoring is kept under scored_v1/).
 
 Metrics per case (the tutorial's names):
   route_ok     the predicted intent equals the case's route (or one of its route_alt labels)
@@ -217,9 +218,41 @@ def write_results(version: str, summaries: list[dict], out_dir: Path, commit: st
     (out_dir / f"results_{version}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
+def rescore(out_dir: Path, versions: list[str], keep: str = "scored_v1") -> None:
+    """Re-score recorded runs against the test set as it now is: route_ok / tools_ok / extra_calls / success are
+    recomputed from raw_<version>_rep<k>.jsonl, the judge's recorded verdict and reason are kept (no model call),
+    the previous rows and results files are moved to <out_dir>/<keep>/ so the first scoring stays on record."""
+    cases = {c["id"]: c for c in load_cases()}
+    kept = out_dir / keep
+    kept.mkdir(exist_ok=True)
+    for version in versions:
+        summaries = []
+        for raw in sorted(out_dir.glob(f"raw_{version}_rep*.jsonl")):
+            rep = raw.stem.rsplit("rep", 1)[1]
+            rows_path = out_dir / f"rows_{version}_rep{rep}.jsonl"
+            old = {json.loads(l)["id"]: json.loads(l) for l in rows_path.read_text(encoding="utf-8").splitlines() if l.strip()}
+            shutil.copy2(rows_path, kept / rows_path.name)
+            rows = []
+            for line in raw.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                run = json.loads(line)
+                verdict = Verdict(correct=old[run["id"]]["correct"], reason=old[run["id"]]["judge_reason"])
+                rows.append(score_row(cases[run["id"]], run, verdict))
+            rows_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+            summaries.append(summarise_rows(rows))
+        results = out_dir / f"results_{version}.json"
+        if results.exists() and summaries:
+            shutil.copy2(results, kept / results.name)
+            commit = json.loads(results.read_text(encoding="utf-8")).get("commit")
+            write_results(version, summaries, out_dir, commit)
+            print(f"rescored {version}: " + "  ".join(f"{k} {mean_and_spread(summaries)[k]['mean']}" for k in METRICS))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--versions", nargs="+", default=["stage-03", "stage-05", "stage-10", "current"])
+    ap.add_argument("--rescore", action="store_true", help="re-score the recorded runs of --versions against the current test set (no model calls)")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--out", default=str(ROOT / "eval" / "results" / "stage13"))
     ap.add_argument("--worktrees", default=str(ROOT.parent / "mai580-agent-worktrees"))
@@ -227,8 +260,11 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None, help="comma-separated case ids (smoke tests)")
     ap.add_argument("--label", default=None, help="a label for this run in meta.json (e.g. before_fix / after_fix)")
     args = ap.parse_args(argv)
-    out_dir, worktrees = Path(args.out), Path(args.worktrees)
+    out_dir, worktrees = Path(args.out).resolve(), Path(args.worktrees).resolve()   # the driver runs with another cwd
     out_dir.mkdir(parents=True, exist_ok=True)
+    if args.rescore:
+        rescore(out_dir, args.versions)
+        return 0
     snapshot_counts(out_dir)
     for version in args.versions:
         meta_path = out_dir / f"meta_{version}.json"                       # one file per version: versions may run side by side

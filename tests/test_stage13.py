@@ -230,3 +230,45 @@ def test_failure_categories_follow_the_documented_order():
     assert categorise({**base, "answer": "LoRA freezes the weights [2106.09685] but wrongly.", "tool_results": []}, concept) == "hallucination"
     assert categorise({**base, "tool_results": [{"name": "search_papers", "content": '{"results": [{"arxiv_id": "1706.03762"}]}'}]}, lookup) == "retrieval miss"
     assert categorise(base, lookup) == "hallucination"
+
+
+# ---------------------------------------------------------------- the hand-grading sheet and the agreement figure
+def test_hand_grading_picks_twenty_spread_over_routes_and_measures_agreement(tmp_path):
+    from eval import hand_grading as hg
+
+    cases = load_cases(TESTSET)
+    rows = [{"id": c["id"], "route": c["route"], "refuse": bool(c.get("refuse")), "correct": i % 3 != 0, "judge_reason": "r",
+             "answer": f"answer {c['id']}"} for i, c in enumerate(cases)]
+    rows_file = tmp_path / "rows.jsonl"
+    rows_file.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    chosen = hg.sheet(rows_file, tmp_path / "sheet.md")
+    assert len(chosen) == 20 and len({r["id"] for r in chosen}) == 20
+    assert all(sum(1 for r in chosen if r["route"] == route) >= 2 for route in ROUTES)
+    assert sum(1 for r in chosen if r["refuse"]) >= 2
+    text = (tmp_path / "sheet.md").read_text(encoding="utf-8")
+    assert "judge" not in text.split("## ")[1].lower() and chosen[0]["reference"][:40] in text     # blind: no verdicts; reference shown
+    grades = {r["id"]: (i % 2 == 0) for i, r in enumerate(chosen)}
+    (tmp_path / "grades.json").write_text(json.dumps({"grader": "test", "grades": grades}), encoding="utf-8")
+    result = hg.agree(rows_file, tmp_path / "grades.json")
+    agreed = sum(1 for r in chosen if grades[r["id"]] == r["correct"])
+    assert result["n"] == 20 and result["agreed"] == agreed and result["agreement"] == round(agreed / 20, 3)
+    assert result["judge_more_lenient"] + result["judge_stricter"] == 20 - agreed
+
+
+def test_rescore_recomputes_trajectory_metrics_and_keeps_the_judge_verdicts(tmp_path, monkeypatch):
+    import eval.run_eval as re13
+
+    case = {"id": "c1", "input": "q", "route": "citation", "tools": ["format_citation"], "optional_tools": ["check_citation"], "reference": "r"}
+    monkeypatch.setattr(re13, "load_cases", lambda path=None: [case])
+    raw = {"id": "c1", "input": "q", "status": "ok", "route": {"intent": "citation", "complexity": "complex"},
+           "tool_calls": [{"name": "check_citation", "args": {}}, {"name": "format_citation", "args": {}}], "answer": "a",
+           "latency_s": 1.0, "tokens_in": 10, "tokens_out": 1, "cache_read": 0}
+    (tmp_path / "raw_current_rep1.jsonl").write_text(json.dumps(raw) + "\n", encoding="utf-8")
+    old_row = {**score_row({**case, "optional_tools": []}, raw, Verdict(correct=True, reason="judged once"))}
+    assert not old_row["tools_ok"]                                           # scored before the correction: check_citation was an extra
+    (tmp_path / "rows_current_rep1.jsonl").write_text(json.dumps(old_row) + "\n", encoding="utf-8")
+    (tmp_path / "results_current.json").write_text(json.dumps({"commit": "abc"}), encoding="utf-8")
+    re13.rescore(tmp_path, ["current"])
+    new_row = json.loads((tmp_path / "rows_current_rep1.jsonl").read_text(encoding="utf-8"))
+    assert new_row["tools_ok"] and new_row["success"] and new_row["correct"] and new_row["judge_reason"] == "judged once"
+    assert (tmp_path / "scored_v1" / "rows_current_rep1.jsonl").exists() and json.loads((tmp_path / "results_current.json").read_text())["commit"] == "abc"
