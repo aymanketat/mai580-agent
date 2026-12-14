@@ -286,3 +286,15 @@ def test_search_abstracts_returns_the_best_passage_of_each_paper_up_to_six(monke
     assert seen["k"] == rag.TOOL_PAPERS * 3
     assert [o["source"] for o in out] == ["A", "B", "C", "D", "E", "F"]        # first (best) passage per paper, six papers
     assert out[0]["text"] == "p0 of A" and out[1]["text"] == "p2 of B"
+
+
+def test_retrieval_miss_is_not_claimed_when_the_answer_cites_a_reference_id_cut_from_the_record():
+    from eval.failure_analysis import categorise
+
+    case = {"id": "ls", "route": "literature_search", "tools": ["search_abstracts"], "reference": "LoRA 2106.09685 is the paper."}
+    base = {"correct": False, "route_ok": True, "tools_ok": True, "status": "ok", "budget_stop": False,
+            "tool_results": [{"content": "[{\"source\": \"2005.14165\", \"text\": \"...cut at 500 characters"}]}
+    cited = {**base, "answer": "LoRA (arXiv:2106.09685) and also LLaMA, which is not parameter-efficient."}
+    assert categorise(cited, case) == "hallucination"          # the tool returned LoRA: the answer cites it
+    missed = {**base, "answer": "The collection has no such paper."}
+    assert categorise(missed, case) == "retrieval miss"

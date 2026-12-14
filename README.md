@@ -3,11 +3,11 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–12 are complete** (tags `stage-01`
-to `stage-12`). Stages 13–16 are not started: `app/guards.py` and `app/reflection.py` are empty
+grown stage by stage following the course tutorial; **Stages 1–13 are complete** (tags `stage-01`
+to `stage-13`). Stages 14–16 are not started: `app/guards.py` and `app/reflection.py` are empty
 placeholders for them.
 
-## What is implemented (Stages 1–12)
+## What is implemented (Stages 1–13)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -23,6 +23,7 @@ placeholders for them.
 | 10 | `load_profile → classify_complexity → {direct_answer \| workflow \| agent} → remember` | a complexity router replaces the intent router: one structured-output call returns the intent (kept for the record) and a level — `simple` (one model call), `predictable` (Stage 8 retrieve → grounded answer), `complex` (the Stage 5 loop, six tools, five rounds; or the Stage 9 planner with `build_graph(complex_route="planner")`). Each architecture is a compiled subgraph over the one `State`; the loop runs inside a wrapper node with its own budget (`AGENT_LIMIT = 12`) so a budget stop never aborts the run. `build_version(name)` builds the experiment's systems (direct, workflow, agent, planner, hybrid) without memory nodes |
 | 11 | loop: `agent → approval → tools` | human oversight: three write tools (`save_to_library`, `remove_from_library`, `export_bibliography`; `list_library` reads) listed in `WRITE_TOOLS`; `route_after_agent` sends any batch with a write call to the `approval` node, which pauses the graph with `interrupt()` and resumes on `Command(resume={"action": approve \| reject \| edit})`; the loop inherits the main graph's checkpointer so a pending approval survives a restart; `run.py` shows the actions and takes approve / reject / edit / later |
 | 12 | same graph, every run traced | monitoring (`app/monitor.py`): `run_traced` streams a run (`stream_mode=["updates", "custom", "values"]`, subgraphs included) and appends one JSON line per run to the trace log — nodes in finishing order with their wall time, every model and tool call attributed to its node (a callback handler, so the classifier's and the extractor's structured-output calls count too), custom events (`emit()`: retrieval, approval requested / decided, Semantic Scholar retry, budget exhausted, classifier fallback, memory not updated), tokens, latency, cost (cached input at the cached price), route, status `ok / interrupted / budget / error / aborted`, answer, and for a failed run the node that raised. `run.py` runs every turn, approval decision and cut-off continuation through it; `eval/summary.py` reads the log (runs, error rate, runs with a tool error, runs the loop budget stopped, p50/p95 latency, mean cost, top tools, routes, wall time per node, the slowest node, the most expensive request, the failures with the node that raised); LangSmith tracing by environment variables |
+| 13 | same graph | evaluation (`eval/`): a 48-case test set with expected route, tools and reference (`testset.jsonl`, six refusal cases, every route and tool covered), a harness that runs any tagged version in its own worktree (`run_eval.py`, `version_driver.py`: approvals answered, library cases on a seeded temporary library), an LLM judge (`Verdict(correct, reason)` from the reference and the answer text), deterministic trajectory metrics (`route_ok`, `tools_ok`, `extra_calls`, `success` = correct and `tools_ok`), three repeats with mean and spread, a rule-based failure analysis (`failure_analysis.py`) and a blind hand-grading sheet with judge agreement (`hand_grading.py`). Two fixes from the analysis: the agent prompt sends topic searches to `search_abstracts` and treats lexical hits as candidates; `search_abstracts` returns the best passage of up to six distinct papers |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
 `planning.py`, `monitor.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
@@ -60,6 +61,12 @@ python scripts/approval_restart_demo.py demo.db t1 approve                      
 python eval/summary.py                                                                     # Stage 12: summary of eval/traces.jsonl (run.py's log)
 python scripts/trace_experiment.py --label run1                                            # Stage 12: 30 Stage 10 requests, traced -> eval/results/stage12/
 python eval/summary.py eval/results/stage12/traces.jsonl --label run1                      # Stage 12: slowest node, dearest request, failures of one run
+python eval/run_eval.py --versions stage-03 stage-05 stage-10 current --repeats 3 --out eval/results/stage13 --worktrees ../wt   # Stage 13: full evaluation (tagged versions in worktrees)
+python eval/run_eval.py --versions current --repeats 1 --only pl01 ls02 --out out13 --worktrees ../wt      # Stage 13: a few cases of the working tree
+python eval/run_eval.py --rescore --versions current --out eval/results/stage13 --worktrees ../wt            # Stage 13: re-score recorded runs after a test-set correction (no model calls)
+python eval/failure_analysis.py eval/results/stage13/rows_current_rep1.jsonl                               # Stage 13: failed cases by category
+python eval/hand_grading.py sheet eval/results/stage13/rows_current_rep1.jsonl sheet.md                     # Stage 13: blind 20-case sheet for hand grading
+python eval/hand_grading.py agree eval/results/stage13/rows_current_rep1.jsonl grades.json                  # Stage 13: judge agreement with a grades file
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -122,7 +129,9 @@ pytest                    # both; live tests are skipped automatically when no r
 ```
 
 Offline tests never read or write `data/cache/` or the snapshot (a temporary directory is used)
-and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
+and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`. The Stage 13 evaluation itself
+(`eval/run_eval.py`) is not a test: it calls the model for every case and for the judge, and it
+reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the references quote.
 
 ## Data sources and configuration
 
@@ -160,8 +169,21 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
 - `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
   tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
-- `notes/M3_detailed.md` — Milestone 3 report so far (Stages 11–12: what was built, tests,
+- `notes/M3_detailed.md` — Milestone 3 report so far (Stages 11–13: what was built, tests,
   experiment tables, reflections).
+- Stage 13 evidence: `eval/testset.jsonl` (48 cases) and `eval/fixtures/library_seed.jsonl`;
+  `eval/results/stage13/` — for each of `stage-03`, `stage-05`, `stage-10` and `current` (commit
+  d08d0c8) three repeats: `raw_<version>_rep<k>.jsonl` (the driver's records: route, tool calls and
+  results, answer, latency, tokens, status), `rows_<version>_rep<k>.jsonl` (scored, with the judge's
+  verdict and reason), `results_<version>.json` (per-repeat summaries, mean and spread),
+  `meta_<version>.json` (commit, flags, prices); `counts_at_run.json` (the cached citation counts
+  the references quote); `scored_v1/` (the first scoring, before `check_citation` was accepted as a
+  title resolver); `after_fix/` (commit e90896b, the prompt fix, three repeats), `after_fix2/`
+  (commit 614d6a8, the `search_abstracts` fix, three repeats; repeat 3 ran through a network
+  outage: three case-runs ended in connection errors and its latencies are not representative) and
+  `after_fix2_extra/` (one more repeat after the outage, labelled); `hand_grading_sheet.md` (the
+  blind 20-case sheet for the student's grading) and `hand_grades_claude_A.json` /
+  `hand_grades_claude_B.json` (two Claude graders' marks, stand-ins labelled as such).
 - Stage 12 evidence: `eval/results/stage12/traces.jsonl` (32 records: the 30 Stage 10 requests
   through the deployed graph under label `run1`, plus the two induced failures of
   `eval/stage12_probe.jsonl` under their own labels; `meta.json` records the commit, the environment
@@ -189,7 +211,16 @@ and do not depend on the `ARXIV_LIVE` / `S2_LIVE` values in `.env`.
   trace log holds requests, answers and tool arguments in clear (keys masked), so it is as sensitive
   as `memory.db`. The loop's own budget stop leaves the run with status `ok` (the wrapper returns
   the fallback message); the summary finds it through the `budget_exhausted` event.
-- `search_papers` is lexical and returns off-topic hits for conceptual queries; Stage 8's `search_abstracts` searches by meaning, but the agent prefers the lexical tool unless prompted (Stage 8 experiment).
+- `search_papers` is lexical and returns off-topic hits for conceptual queries; Stage 8's
+  `search_abstracts` searches by meaning. Since Stage 13 the agent prompt sends topic searches to
+  `search_abstracts` and `search_abstracts` returns up to six distinct papers; the agent still
+  chose the lexical tool for the "reinforcement learning from human feedback" search in every run
+  and listed its off-topic hits (Stage 13 evaluation, case ls06).
+- The Stage 13 judge is the same model family as the agent and reads the answer text only; it was
+  found wrong on three of 144 case-runs that were checked (one lenient, two strict). The references
+  and the stand-in hand grading were produced by Claude, not by the student; the blind sheet is
+  there for the student's own grading. A request the tools cannot serve ("download the PDF and
+  summarise section 4") is answered with an invented summary by every version (case ot08).
 - The profile is extracted by the model on every turn from the student's own messages: it can
   still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),
   and the extra call costs about 250 input tokens per turn. The 20-message window still forgets

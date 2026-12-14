@@ -14,7 +14,8 @@ outcome and trajectory, both count. Categories, applied in this order (the first
                   the tool refused)
   wrong tool      the calls made do not cover the required set, or include a tool outside required + optional
   retrieval miss  a concept case answered without citing the reference's paper id (the RAG route did not surface it),
-                  or a search-based case whose tools returned results that do not contain the reference's ids
+                  or a search-based case whose recorded tool results and answer contain none of the reference's ids
+                  (the recorded results are cut at 500 characters; an id the answer cites counts as retrieved)
   hallucination   the answer is wrong while route and tools were right: facts not supported by the tool results
   trajectory only the answer is correct but the route or the tool set was wrong (counted separately: the outcome was
                   fine, the path was not)
@@ -68,7 +69,10 @@ def categorise(row: dict, case: dict) -> str | None:
     if case["route"] == "concept" and ref_ids and not (ref_ids & set(ID.findall(answer))):
         return "retrieval miss"
     if case["route"] in ("literature_search", "paper_lookup", "multi_step") and results and ref_ids:
-        seen = set(ID.findall(" ".join(r.get("content") or "" for r in results)))
+        # The driver keeps the first 500 characters of a tool result, so a reference paper can be in the
+        # result and not in the record; an id the answer cites was returned by a tool (the agent has no
+        # other source of ids), so the answer counts as evidence of what was retrieved.
+        seen = set(ID.findall(" ".join(r.get("content") or "" for r in results))) | set(ID.findall(answer))
         if not (ref_ids & seen):
             return "retrieval miss"
     return "hallucination"

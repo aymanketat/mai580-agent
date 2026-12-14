@@ -1,0 +1,26 @@
+{
+  "runs": [
+    {
+      "version": "current",
+      "commit": "614d6a8",
+      "repeats": 3,
+      "label": "after_fix2",
+      "only": null,
+      "finished": "2026-12-14T21:26:21+00:00",
+      "env": {
+        "S2_LIVE": "0",
+        "ARXIV_LIVE": "0",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      },
+      "prices": {
+        "model": "gpt-4.1-mini",
+        "per_million": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "date": "2026-12-14"
+      }
+    }
+  ]
+}
