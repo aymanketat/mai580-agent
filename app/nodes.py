@@ -131,11 +131,19 @@ from app.tools import TOOLS  # noqa: E402  (tools import no model, so this stays
 model_with_tools = model.bind_tools(TOOLS)
 
 
+# Stage 13: the two sentences on topic searches and author hits were added after the failure analysis (the largest
+# failure category was literature_search answers that listed every lexical hit as a paper on the topic, and one
+# author search misread as "no such papers" because the card shows only the first author).
 AGENT_PROMPT = SystemMessage(
     ASSISTANT + "Use the tools for every paper fact (authors, years, arXiv ids, abstracts) and for "
     "every citation; never answer those from memory. check_citation verifies a reference the student "
     "quotes; get_citation_count gives impact. search_abstracts finds papers by meaning when the student "
-    "describes an idea rather than a title; cite its passages as [arxiv_id]. Find the arxiv_id first, "
+    "describes an idea rather than a title; cite its passages as [arxiv_id]. For papers ON A TOPIC, search "
+    "with search_abstracts and treat search_papers hits as candidates only: a lexical hit merely shares a word "
+    "with the query, so list a paper as being about the topic only when its snippet or abstract shows it is, "
+    "and say so when the collection has none. search_papers matches an author's name anywhere in the author "
+    "list while its card shows only the first author: a hit for an author query is a paper that lists that "
+    "author (confirm with get_paper when it matters). Find the arxiv_id first, "
     "then call the tools that need it. Copy citations verbatim. If a tool returns an error, say what "
     "could not be retrieved instead of guessing. When you have what you need, answer; do not repeat a "
     "call with the same arguments, and if two searches find nothing, say the collection has no such paper. "
