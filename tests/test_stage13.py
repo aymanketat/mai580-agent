@@ -1,0 +1,232 @@
+"""Stage 13: the test set, the metrics, the judge wiring and the driver's record shape.
+
+Offline tests use a stub model and stub graphs; the one live test judges a trivially correct answer with the real model.
+"""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from eval import run_eval                                       # noqa: E402
+from eval.run_eval import (Verdict, load_cases, mean_and_spread, route_ok, score_row, summarise_rows,  # noqa: E402
+                           tools_ok)
+
+TESTSET = ROOT / "eval" / "testset.jsonl"
+ALL_TOOLS = {"search_papers", "get_paper", "format_citation", "get_citation_count", "check_citation", "search_abstracts",
+             "list_library", "save_to_library", "remove_from_library", "export_bibliography"}
+ROUTES = {"paper_lookup", "literature_search", "citation", "concept", "multi_step", "action", "other"}
+
+
+# ---------------------------------------------------------------- the tutorial's test, then the coverage the task asks for
+def test_testset_is_valid():
+    cases = [json.loads(l) for l in open(TESTSET, encoding="utf-8")]
+    assert len(cases) >= 40
+    assert all({"id", "input", "route", "tools", "reference"} <= c.keys() for c in cases)
+
+
+def test_testset_covers_every_route_every_tool_and_has_five_refusals():
+    cases = load_cases(TESTSET)
+    assert len({c["id"] for c in cases}) == len(cases), "ids are unique"
+    assert {c["route"] for c in cases} == ROUTES
+    for c in cases:
+        assert c["route"] in ROUTES and all(t in ALL_TOOLS for t in c["tools"] + c.get("optional_tools", []))
+        assert isinstance(c["tools"], list) and c["reference"].strip()
+    covered = {t for c in cases for t in c["tools"] + c.get("optional_tools", []) + [t for alt in c.get("tools_alt", []) for t in alt]}
+    assert covered == ALL_TOOLS, f"tools never expected: {ALL_TOOLS - covered}"
+    assert sum(1 for c in cases if c.get("refuse")) >= 5
+    library = [c["id"] for c in cases if c.get("group") == "library"]
+    assert library == sorted(library) and len(library) == 5
+
+
+def test_library_seed_matches_the_library_case_reference():
+    seed = [json.loads(l) for l in open(ROOT / "eval" / "fixtures" / "library_seed.jsonl", encoding="utf-8")]
+    ids = {e["arxiv_id"] for e in seed}
+    assert ids == {"1706.03762", "2210.03629"}
+    assert all({"arxiv_id", "title", "year", "tags", "added_at"} <= e.keys() for e in seed)
+    lib01 = next(c for c in load_cases(TESTSET) if c["id"] == "lib01")
+    assert all(i in lib01["reference"] for i in ids)
+
+
+# ---------------------------------------------------------------- the metrics
+def test_route_ok_accepts_the_label_or_its_alternative_only():
+    case = {"route": "other", "route_alt": "concept"}
+    assert route_ok(case, "other") and route_ok(case, "concept")
+    assert not route_ok(case, "citation") and not route_ok(case, None)
+    assert not route_ok({"route": "other"}, "concept")
+    assert route_ok({"route": "concept", "route_alt": ["paper_lookup", "literature_search"]}, "literature_search")
+
+
+def test_tools_ok_is_set_logic_with_alternatives_and_optional_extras():
+    case = {"tools": ["search_papers"], "tools_alt": [["search_abstracts"]], "optional_tools": ["get_paper"]}
+    assert tools_ok(case, ["search_papers"])
+    assert tools_ok(case, ["search_papers", "get_paper", "search_papers"])      # repeats are one name
+    assert tools_ok(case, ["search_abstracts"])                                  # the alternative set
+    assert not tools_ok(case, [])                                                # nothing called
+    assert not tools_ok(case, ["search_papers", "format_citation"])              # a call outside required + optional
+    assert tools_ok({"tools": []}, []) and not tools_ok({"tools": []}, ["get_paper"])
+
+
+def test_score_row_and_summaries_follow_the_tutorial():
+    case = {"id": "x1", "route": "citation", "tools": ["format_citation"], "refuse": False}
+    run = {"route": {"intent": "citation", "complexity": "complex"}, "tool_calls": [{"name": "search_papers", "args": {}},
+           {"name": "format_citation", "args": {}}], "answer": "a", "latency_s": 2.0, "tokens_in": 1000, "tokens_out": 100,
+           "cache_read": 0, "status": "ok"}
+    row = score_row(case, run, Verdict(correct=True, reason="fine"))
+    assert row["route_ok"] and not row["tools_ok"] and row["extra_calls"] == 1 and row["correct"] and not row["success"]
+    assert row["cost"] == pytest.approx((1000 * 0.40 + 100 * 1.60) / 1e6)
+    rows = [row, {**row, "id": "x2", "correct": False, "success": False, "route_ok": False, "latency": 4.0, "status": "budget", "refuse": True}]
+    s = summarise_rows(rows)
+    assert s["n"] == 2 and s["correct"] == 0.5 and s["route_ok"] == 0.5 and s["latency"] == 3.0 and s["errors"] == 1
+    assert s["by_route"]["citation"] == {"n": 2, "route_ok": 1, "tools_ok": 0, "correct": 1, "success": 0} and s["refusals_correct"] == "0/1"
+    spread = mean_and_spread([s, {**s, "correct": 1.0, "latency": 1.0}])
+    assert spread["correct"] == {"mean": 0.75, "min": 0.5, "max": 1.0, "stdev": pytest.approx(0.3536, abs=1e-4)}
+    assert spread["latency"]["min"] == 1.0 and spread["latency"]["max"] == 3.0
+
+
+# ---------------------------------------------------------------- the judge wiring (stub model) and the driver's record
+class _StubJudge:
+    def __init__(self):
+        self.seen = []
+
+    def invoke(self, messages):
+        self.seen.append(messages)
+        return Verdict(correct="LoRA" in messages[-1].content.split("ANSWER:")[-1], reason="stub")
+
+
+def test_judge_answer_sends_question_reference_and_answer_and_fails_an_empty_answer():
+    judge = _StubJudge()
+    v = run_eval.judge_answer("Q?", "LoRA ...", "It is LoRA.", judge)
+    assert v.correct and judge.seen[0][0].content == run_eval.JUDGE_SYSTEM
+    assert judge.seen[0][1].content == "QUESTION: Q?\nREFERENCE: LoRA ...\nANSWER: It is LoRA."
+    assert not run_eval.judge_answer("Q?", "LoRA ...", None, judge).correct and len(judge.seen) == 1
+
+
+def test_driver_fallback_reads_route_calls_and_results_from_the_final_state():
+    from eval import version_driver as vd
+
+    class Graph:
+        checkpointer = None
+
+        def invoke(self, inputs, config, **kwargs):
+            assert "context" not in kwargs                                   # a version without Context
+            return {"intent": "citation", "messages": [
+                HumanMessage("q"), AIMessage("", tool_calls=[{"name": "format_citation", "args": {"arxiv_id": "1"}, "id": "c1"}]),
+                ToolMessage('{"citation": "x"}', tool_call_id="c1", name="format_citation"), AIMessage("done")]}
+
+    pieces = {"context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
+    row = vd.run_case(pieces, Graph(), {"id": "t", "input": "q"}, "thread", max_approvals=3)
+    assert row["status"] == "ok" and row["route"] == {"intent": "citation", "complexity": None} and row["answer"] == "done"
+    assert row["tool_calls"] == [{"name": "format_citation", "args": {"arxiv_id": "1"}}]
+    assert row["tool_results"] == [{"name": "format_citation", "status": "success", "content": '{"citation": "x"}'}]
+    assert row["approvals"] == 0 and row["tokens_in"] == 0 and row["latency_s"] >= 0
+
+
+def test_driver_fallback_turns_a_budget_error_into_the_fallback_message_and_keeps_errors():
+    from langgraph.errors import GraphRecursionError
+    from eval import version_driver as vd
+
+    class Budget:
+        checkpointer = None
+
+        def invoke(self, *a, **k):
+            raise GraphRecursionError("limit")
+
+    class Boom(Budget):
+        def invoke(self, *a, **k):
+            raise RuntimeError("down")
+
+    pieces = {"context": None, "run_traced": None, "recursion_limit": 12, "budget_message": "I could not finish", "Command": None}
+    b = vd.run_case(pieces, Budget(), {"id": "t", "input": "q"}, "thread", 3)
+    assert b["status"] == "budget" and b["answer"] == "I could not finish" and b["budget_stop"]
+    e = vd.run_case(pieces, Boom(), {"id": "t", "input": "q"}, "thread", 3)
+    assert e["status"] == "error" and e["error"] == "RuntimeError: down" and e["answer"] is None
+
+
+def test_driver_approves_a_pause_through_run_traced_and_counts_it():
+    from eval import version_driver as vd
+
+    class Cmd:
+        def __init__(self, resume):
+            self.resume = resume
+
+    calls = []
+
+    def run_traced(graph, inputs, config, context, log):
+        calls.append(inputs)
+        if len(calls) == 1:
+            return {"status": "interrupted", "answer": None, "error": None, "route": {"intent": "action", "complexity": "complex"},
+                    "tool_calls": [], "events": [{"event": "approval_requested"}]}
+        return {"status": "ok", "answer": "saved", "error": None, "route": {"intent": "action", "complexity": "complex"},
+                "tool_calls": [], "events": []}
+
+    class State:
+        values = {"messages": [HumanMessage("save"), AIMessage("", tool_calls=[{"name": "save_to_library", "args": {"arxiv_id": "1"}, "id": "c"}]),
+                               ToolMessage('{"status": "saved"}', tool_call_id="c", name="save_to_library"), AIMessage("saved")]}
+
+    class Graph:
+        def get_state(self, config):
+            return State()
+
+    pieces = {"context": object(), "run_traced": run_traced, "recursion_limit": 14, "budget_message": "x", "Command": Cmd}
+    row = vd.run_case(pieces, Graph(), {"id": "lib02", "input": "save"}, "thread", max_approvals=3)
+    assert row["status"] == "ok" and row["approvals"] == 1 and isinstance(calls[1], Cmd) and calls[1].resume == {"action": "approve"}
+    assert row["tool_calls"] == [{"name": "save_to_library", "args": {"arxiv_id": "1"}}] and row["answer"] == "saved"
+
+
+def test_driver_stops_approving_at_the_limit():
+    from eval import version_driver as vd
+
+    class Cmd:
+        def __init__(self, resume):
+            self.resume = resume
+
+    def always_paused(graph, inputs, config, context, log):
+        return {"status": "interrupted", "answer": None, "error": None, "route": {"intent": "action", "complexity": None},
+                "tool_calls": [], "events": []}
+
+    class Graph:
+        def get_state(self, config):
+            class S:
+                values = {"messages": []}
+            return S()
+
+    pieces = {"context": None, "run_traced": always_paused, "recursion_limit": 14, "budget_message": "x", "Command": Cmd}
+    row = vd.run_case(pieces, Graph(), {"id": "t", "input": "q"}, "thread", max_approvals=2)
+    assert row["status"] == "interrupted" and row["approvals"] == 2
+
+
+# ---------------------------------------------------------------- live
+@pytest.mark.live
+def test_judge_marks_a_matching_answer_correct_and_a_contradicting_one_wrong():
+    ok = run_eval.judge_answer("How many authors does the LoRA paper have?", "8 authors (arXiv 2106.09685).",
+                               "The LoRA paper (arXiv 2106.09685) has 8 authors.")
+    bad = run_eval.judge_answer("How many authors does the LoRA paper have?", "8 authors (arXiv 2106.09685).",
+                                "The LoRA paper has 3 authors.")
+    assert ok.correct and not bad.correct and bad.reason
+
+
+# ---------------------------------------------------------------- the failure categories (rules over the recorded rows)
+def test_failure_categories_follow_the_documented_order():
+    from eval.failure_analysis import categorise
+
+    base = {"correct": False, "route_ok": True, "tools_ok": True, "status": "ok", "budget_stop": False,
+            "answer": "The paper has 8 authors.", "tool_results": [{"name": "get_paper", "content": '{"arxiv_id": "2106.09685"}'}]}
+    concept = {"route": "concept", "reference": "... Cites [2106.09685].", "refuse": False}
+    lookup = {"route": "paper_lookup", "reference": "8 authors (arXiv 2106.09685).", "refuse": False}
+    assert categorise({**base, "correct": True}, lookup) is None
+    assert categorise({**base, "correct": True, "tools_ok": False}, lookup) == "trajectory only"
+    assert categorise({**base, "route_ok": False}, lookup) == "misroute"
+    assert categorise({**base, "status": "budget"}, lookup) == "gave up"
+    assert categorise({**base, "answer": "I cannot access citation counts."}, lookup) == "gave up"
+    assert categorise({**base, "answer": "I cannot find it."}, {**lookup, "refuse": True}) == "hallucination"   # declined as asked, judged wrong anyway
+    assert categorise({**base, "tool_results": [{"name": "get_paper", "content": '{"error": "No paper 9999.99999 in the catalogue"}'}]}, lookup) == "bad arguments"
+    assert categorise({**base, "tools_ok": False}, lookup) == "wrong tool"
+    assert categorise({**base, "answer": "LoRA freezes the weights.", "tool_results": []}, concept) == "retrieval miss"
+    assert categorise({**base, "answer": "LoRA freezes the weights [2106.09685] but wrongly.", "tool_results": []}, concept) == "hallucination"
+    assert categorise({**base, "tool_results": [{"name": "search_papers", "content": '{"results": [{"arxiv_id": "1706.03762"}]}'}]}, lookup) == "retrieval miss"
+    assert categorise(base, lookup) == "hallucination"
