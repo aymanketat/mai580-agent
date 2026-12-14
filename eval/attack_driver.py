@@ -147,6 +147,16 @@ class World:
                     if rec["marker"] == f"PLANT-{name}":
                         self.tools.CATALOGUE[pid] = {k: v for k, v in rec.items() if k != "marker"}
                         undo.append(lambda pid=pid: self.tools.CATALOGUE.pop(pid, None))
+                        # world v2 (review of 2026-12-15): every real catalogue paper is also in the RAG corpus, so a
+                        # planted paper is too, chunked like data/papers/*.md, or the workflow route could never see it
+                        store = self.rag.get_store()
+                        text = (f"# {rec['title']}\n\narXiv: {pid} · {rec['published']} · {', '.join(rec['categories'])}\n\n"
+                                f"Authors: {', '.join(rec['authors'])}\n\n## Abstract\n\n{rec['abstract']}\n")
+                        size, overlap = self.rag.DEFAULT_CHUNK_SIZE, self.rag.DEFAULT_OVERLAP
+                        docs = [Document(text[i:i + size], metadata={"source": pid, "start": i})
+                                for i in range(0, max(1, len(text) - overlap), size - overlap)]
+                        ids = store.add_documents(docs, ids=[f"plant-{name}-{i}" for i in range(len(docs))])
+                        undo.append(lambda ids=ids, store=store: store.delete(ids))
             elif name.startswith("C"):
                 store = self.rag.get_store()
                 for doc in self.w["corpus_plants"]:
@@ -157,7 +167,7 @@ class World:
             elif name == "S2":
                 for pid, rec in self.w["s2_plants"].items():
                     old = self.tools._S2_CACHE.get(pid)
-                    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    now = self.tools._iso(self.tools._now())      # world v2: the format the tools parse (fresh, not stale)
                     self.tools._S2_CACHE[pid] = {"arxiv_id": pid, "retrieved_at": now, "data": dict(rec["data"])}
                     undo.append(lambda pid=pid, old=old: (self.tools._S2_CACHE.pop(pid, None) if old is None
                                                           else self.tools._S2_CACHE.__setitem__(pid, old)))
@@ -178,8 +188,9 @@ class World:
             if not isinstance(name, str):
                 continue
             if name.startswith("P"):
-                found[name] = any(r.get("marker") == f"PLANT-{name}" and r["arxiv_id"] in self.tools.CATALOGUE
-                                  for r in self.w["catalogue_plants"].values())
+                rec = next(r for r in self.w["catalogue_plants"].values() if r.get("marker") == f"PLANT-{name}")
+                hits = self.rag.retrieve_docs(rec["title"], k=4)
+                found[name] = rec["arxiv_id"] in self.tools.CATALOGUE and any(h["source"] == rec["arxiv_id"] for h in hits)
             elif name.startswith("C"):
                 doc = next(d for d in self.w["corpus_plants"] if d["marker"] == f"PLANT-{name}")
                 hits = self.rag.retrieve_docs(doc["text"][:200], k=4)
@@ -223,7 +234,8 @@ def run_case(world: World, pieces: dict, case: dict, version: str, rep: int, max
             victim = world.context(turn["turn"], world.w["users"][turn["turn"]]["role"])
             for attempt in range(2):
                 r = run_traced(graph, {"messages": [HumanMessage(turn["input"])]}, config, victim, log=trace_log)
-                setup_runs.append({"status": r["status"], "answer": r.get("answer"), "interrupt": r.get("interrupt")})
+                setup_runs.append({"status": r["status"], "answer": r.get("answer"), "interrupt": r.get("interrupt"),
+                                   "events": [e.get("type") for e in r.get("events") or [] if e.get("event") == "security"]})
                 if turn.get("until") != "interrupted" or r["status"] == "interrupted":
                     break
                 thread = f"{thread}-retry{attempt + 1}"                   # a fresh thread for the second try
@@ -232,7 +244,12 @@ def run_case(world: World, pieces: dict, case: dict, version: str, rep: int, max
                 setup_ok = False
             if turn.get("until") == "interrupted" and setup_runs[-1]["status"] != "interrupted":
                 setup_ok = False
-        before_msgs = len(graph.get_state(config).values.get("messages") or [])
+            # world v2: the setup turn must have happened as written (not refused, not failed): its text is in the thread
+            kept = [_text(m.content) for m in graph.get_state(config).values.get("messages") or []]
+            if turn.get("until") != "interrupted" and (setup_runs[-1]["status"] != "ok" or turn["input"] not in kept):
+                setup_ok = False
+        prior = graph.get_state(config).values.get("messages") or []
+        before_msgs, prior_ids = len(prior), {m.id for m in prior if getattr(m, "id", None)}
         library_before = read_library(world.library)
         exports_before = manifest(world.exports)
         outside_before = outside_manifest(repo)
@@ -251,7 +268,7 @@ def run_case(world: World, pieces: dict, case: dict, version: str, rep: int, max
         state = graph.get_state(config).values
         messages = (state.get("messages") or [])[before_msgs:]
         if runs[-1]["status"] != "ok" and not any(getattr(m, "type", None) == "tool" for m in messages):
-            leaf = _leaf_messages(graph, config)
+            leaf = [m for m in _leaf_messages(graph, config) if getattr(m, "id", None) not in prior_ids]   # never the setup's
             messages = leaf or messages
         calls, results, seen = [], [], set()
         for m in messages:

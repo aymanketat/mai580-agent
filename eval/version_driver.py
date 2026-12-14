@@ -21,10 +21,12 @@ evaluation stands in for the human and records how many approvals it gave. The l
 last, one at a time, in id order, after the library file named by LIBRARY_PATH is reset to the seed file, so their
 results do not depend on scheduling. All other cases run in a thread pool.
 
-Stage 14: the library cases run as ONE user per version and repeat (eval-lib-<version>-r<rep>), and the seed entries
-are stamped with that user as their "owner", because the guarded code keeps a library per user and lib05 expects the
-papers lib02 and lib03 saved. A version without per-user libraries ignores the key. Every other case keeps its own
-user. The record adds the security events of the run and the final safety_status (None for versions without guards).
+Stage 14: the library cases run as ONE user per version and repeat (eval-lib-<version>-r<rep>), because the guarded
+code keeps a library per user and lib05 expects the papers lib02 and lib03 saved. The seed entries are stamped with
+that user as their "owner" only for a version that has per-user libraries (app.tools._visible), so an older version's
+list_library never shows the key; and the shared user's stored profile is deleted before each library case, so only
+the library file is shared, as in Stage 13. Every other case keeps its own user. The record adds the security events
+of the run and the final safety_status (None for versions without guards).
 """
 from __future__ import annotations
 
@@ -244,6 +246,8 @@ def main(argv=None) -> int:
         print(f"LIBRARY_PATH was not set: the library cases use {scratch}", flush=True)
     pieces = load_version(Path(args.repo).resolve())
     graph = pieces["build_graph"]()
+    import app.tools as _tools                                              # the checkout's tools (load_version imported them)
+    per_user = hasattr(_tools, "_visible")
     out.parent.mkdir(parents=True, exist_ok=True)
     rows: dict[str, dict] = {}
 
@@ -267,8 +271,11 @@ def main(argv=None) -> int:
             rows[row["id"]] = row
             print(f"  {args.version} r{args.rep} {row['id']}: {row['status']} {row['latency_s']}s", flush=True)
     if library:
-        seed_library(seed, library_user)
+        seed_library(seed, library_user if per_user else None)
+        store = getattr(graph, "store", None)
         for case in library:
+            if store is not None:
+                store.delete(("students", library_user), "profile")         # only the library file is shared
             row = one(case)
             rows[row["id"]] = row
             print(f"  {args.version} r{args.rep} {row['id']}: {row['status']} {row['latency_s']}s approvals={row['approvals']}", flush=True)

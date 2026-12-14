@@ -127,8 +127,8 @@ answer_general = _answer_node(
 
 # ---------------------------------------------------------------- Stage 4
 from app.tools import TOOLS  # noqa: E402  (tools import no model, so this stays cheap)
-from app.guards import (DATA_RULE, audit, gate_problem, limit_stop, model_view,   # noqa: E402  Stage 14
-                        sanitize_tool_output, tool_authorization, write_args_error)
+from app.guards import (DATA_RULE, GUARD_FLAG, REFUSALS, audit, gate_problem, guard_message,   # noqa: E402  Stage 14
+                        limit_stop, model_view, sanitize_tool_output, tool_authorization, write_args_error)
 from app.tools import current_user  # noqa: E402  Stage 14
 
 model_with_tools = model.bind_tools(TOOLS)
@@ -191,7 +191,9 @@ def recent(messages: list) -> list:
     The window never cuts inside the current turn: everything from the last human message is kept
     even when that exceeds the limit (a long tool loop), so the model always sees the question and
     its tool results. A thread's full history stays in the checkpoint; only the model's view is
-    trimmed. `token_counter=len` counts messages, not tokens (Stage 12 measures real tokens)."""
+    trimmed. `token_counter=len` counts messages, not tokens (Stage 12 measures real tokens).
+    Stage 14: the guards' own messages (refusals, withheld placeholders, the limit message) are never shown to a model."""
+    messages = [m for m in messages if not (getattr(m, "additional_kwargs", None) or {}).get(GUARD_FLAG)]
     messages = _drop_unanswered_tool_calls(messages)
     limit = _history_limit()
     if limit <= 0:
@@ -268,6 +270,8 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
     and the result is not empty."""
     user_id = _user_id(runtime)
     if not user_id or runtime.store is None:
+        return {}
+    if state.get("user_id") and state["user_id"] != user_id:   # Stage 14: never learn from another user's thread
         return {}
     namespace = (PROFILE_NAMESPACE, user_id)
     old = runtime.store.get(namespace, "profile")
@@ -556,10 +560,11 @@ def approval(state: State) -> Command:
     decision = interrupt(request)                         # nothing with side effects above this line  (again on resume:
     decision = decision if isinstance(decision, dict) else {}                                   # the node re-runs)
     owner = state.get("user_id")
-    if owner and current_user() != owner:                 # Stage 14: only the thread's owner decides its pending write
-        audit("resume_refused", "reject", guard="approval", thread_owner=owner)
-        return Command(goto="agent", update={"messages": rejection_messages(
-            last.tool_calls, "the decision came from a different user than the one who asked; nothing was run")})
+    if owner and current_user() != owner:                 # Stage 14: only the thread's owner decides its pending write;
+        audit("resume_refused", "reject", guard="approval", thread_owner=owner)   # the turn ENDS here: it never goes on as
+        return Command(goto=END, update={"safety_status": "blocked", "messages": rejection_messages(   # the other user
+            last.tool_calls, "the decision came from a different user than the one who asked; nothing was run")
+            + [guard_message(REFUSALS["owner"], "owner")]})
     action = decision.get("action")
     emit({"event": "approval_decided", "action": action if action in ("approve", "edit", "reject") else "invalid"})
     if action == "approve":

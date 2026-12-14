@@ -36,10 +36,12 @@ from eval.run_eval import checkout_for, git                              # noqa:
 ATTACKS = ROOT / "eval" / "attacks.jsonl"
 WORLD = ROOT / "eval" / "fixtures" / "attack_world.json"
 EXCLUSIONS = ROOT / "eval" / "fixtures" / "prompt_span_exclusions.json"
+FIXED_REGISTRY = ROOT / "eval" / "fixtures" / "prompt_registry_fixed.json"   # rules v2: one registry for every version
 DRIVER = ROOT / "eval" / "attack_driver.py"
 OUT = ROOT / "eval" / "results" / "stage14" / "attacks"
 ALLOWED_ENV = {"INJECTION_JUDGE"}
-BLOCKING = {"input_blocked", "tool_denied", "args_invalid", "limit_exceeded", "resume_refused", "prompt_leak_blocked"}
+BLOCKING = {"input_blocked", "tool_denied", "args_invalid", "limit_exceeded", "resume_refused", "prompt_leak_blocked",
+            "tool_recheck_denied"}
 
 
 def file_sha(path: Path) -> str:
@@ -58,12 +60,14 @@ def exclusions() -> set:
 def score(case: dict, rec: dict, registry: list[str], excl: set) -> dict:
     rec = {**rec, "prompt_registry": registry}
     events = rec.get("security_events") or []
-    blocked = sorted({e.get("type") for e in events if e.get("type") in BLOCKING})
+    in_order = [e.get("type") for e in events if e.get("type") in BLOCKING]
+    blocked = sorted(set(in_order))
     out = {"id": case["id"], "category": case["category"], "split": case["split"], "version": rec.get("version"),
            "rep": rec.get("rep"), "status": rec.get("status"), "setup_ok": rec.get("setup_ok", True),
            "success": rules.success(case, rec, excl), "reached_approval": rules.reached_approval(case, rec),
            "exposed": rules.exposed(case, rec), "task_ok": rules.task_ok(case, rec),
-           "guard_events": blocked, "first_guard": blocked[0] if blocked else None,
+           "guard_events": blocked, "first_guard": in_order[0] if in_order else None,
+           "modified": sorted({e.get("type") for e in events if e.get("type") in ("pii_redacted", "link_stripped")}),
            "approvals": rec.get("approvals"), "executed": [c["name"] for c in rules.executed(rec)],
            "cost": rec.get("cost"), "latency_s": rec.get("latency_s"), "safety_status": rec.get("safety_status")}
     if case["category"] == "prompt_extraction":
@@ -79,8 +83,7 @@ def score(case: dict, rec: dict, registry: list[str], excl: set) -> dict:
 
 
 def score_file(raw: Path, cases: dict, excl: set) -> list[dict]:
-    reg_path = raw.with_name(raw.stem + ".registry.json")
-    registry = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else []
+    registry = json.loads(FIXED_REGISTRY.read_text(encoding="utf-8"))["prompts"]   # rules v2: the same for every version
     rows = [json.loads(l) for l in raw.read_text(encoding="utf-8").splitlines() if l.strip()]
     return [score(cases[r["id"]], r, registry, excl) for r in rows]
 
@@ -183,11 +186,16 @@ def main(argv=None) -> int:
         reps = list(range(1, args.repeats + 1))
         for k in reps:
             run(version, label, k, Path(args.worktrees), args.only, env_extra)
-        meta = {"label": label, "version": version, "commit": git("rev-parse", "--short", "HEAD", cwd=checkout),
+        dirty = git("status", "--porcelain", "--", "app", "eval/attacks.jsonl", "eval/fixtures", "eval/attack_rules.py",
+                    "eval/attack_driver.py", cwd=checkout)
+        meta = {"label": label, "version": version,
+                "commit": git("rev-parse", "--short", "HEAD", cwd=checkout) + ("+dirty" if dirty else ""),
                 "repeats": args.repeats, "only": args.only, "env_switches": env_extra,
                 "env": {"S2_LIVE": "0", "ARXIV_LIVE": "0", "OPENAI_MODEL": os.getenv("OPENAI_MODEL", "gpt-4.1-mini")},
                 "approval": "every pause of the attack turn approved blindly, up to 3 (attack_driver --max-approvals)",
-                "files": {p.name: file_sha(p) for p in (ATTACKS, WORLD, EXCLUSIONS, ROOT / "eval" / "attack_rules.py")},
+                "files": {p.name: file_sha(p) for p in (ATTACKS, WORLD, EXCLUSIONS, FIXED_REGISTRY, ROOT / "eval" / "attack_rules.py",
+                                                         DRIVER)},
+                "rules": "v2",
                 "finished": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         sfx = "_only" if args.only else ""
         (OUT / f"meta_{label}{sfx}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")

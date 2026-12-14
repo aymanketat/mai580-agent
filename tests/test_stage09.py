@@ -74,7 +74,8 @@ def test_executor_runs_one_step_with_context_and_its_own_budget():
     state = {"messages": [HumanMessage("find LoRA then cite it")], "plan": ["find the id", "cite it"],
              "past_steps": [("earlier", "nothing")], "profile": {"name": "Sara"}}
     out = executor(state)
-    assert out == {"past_steps": [("find the id", "found 2106.09685\n[tools used: none]")]}
+    assert out["past_steps"] == [("find the id", "found 2106.09685\n[tools used: none]")]
+    assert out["turn_calls"] == 0 and out["safety_status"] == "ok"      # Stage 14: the request's running totals and verdict
     inputs, config = react.calls[0]
     assert config == {"recursion_limit": EXECUTOR_LIMIT}
     assert inputs["profile"] == {"name": "Sara"}

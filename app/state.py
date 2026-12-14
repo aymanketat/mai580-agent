@@ -26,6 +26,8 @@ class State(TypedDict, total=False):
     rejected_reason: str   # Stage 11 (planner path): an action the user rejected earlier in this request; the approval node refuses further writes without asking
     safety_status: str     # Stage 14: the guards' verdict for this request (ok, blocked, tool_denied, args_invalid, limit, redacted, leak_blocked); input_guard resets it every request
     safety_rule: str       # Stage 14: why input_guard blocked the request (owner, pattern:<name>, judge); read by refuse
+    turn_calls: int        # Stage 14 (planner path): tool calls the request's earlier steps used, for the per-request limit
+    turn_cost: float       # Stage 14 (planner path): the earlier steps' model cost in USD, for the per-request limit
 
 
 @dataclass

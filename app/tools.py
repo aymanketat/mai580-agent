@@ -602,7 +602,11 @@ def _export_dir() -> Path:
     owner = current_user()
     if not owner:
         return EXPORT_DIR
-    return EXPORT_DIR / "users" / (re.sub(r"[^A-Za-z0-9_@+-]", "_", owner)[:64] or "_")
+    # a readable lower-case prefix plus a hash of the exact id: 'ALICE' and 'alice' (two users) never share a folder,
+    # also on a case-insensitive file system, and long ids are never truncated into each other
+    import hashlib
+    readable = re.sub(r"[^a-z0-9_-]", "_", owner.lower())[:24] or "user"
+    return EXPORT_DIR / "users" / f"{readable}-{hashlib.sha256(owner.encode('utf-8')).hexdigest()[:12]}"
 
 
 @contextlib.contextmanager
