@@ -15,6 +15,7 @@ from langgraph.graph.message import add_messages
 from langgraph.store.memory import InMemoryStore
 from typing_extensions import TypedDict
 
+from app.monitor import emit                           # Stage 12
 from app.nodes import (
     analyze, generate, review,
     classify_complexity, route_by_complexity,
@@ -208,6 +209,8 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
             new = fresh(last["messages"])
             found = [f"{m.name}: {_text(m.content)[:200]}" for m in new
                      if isinstance(m, ToolMessage) and not _tool_result_is_error(m)]
+            emit({"event": "budget_exhausted", "node": "agent", "limit": limit,                 # Stage 12
+                  "tool_results": len([m for m in new if isinstance(m, ToolMessage)]), "usable": len(found)})
             note = STEP_BUDGET_MESSAGE
             if found:
                 note += " What the tools found before the budget ran out: " + "; ".join(found)

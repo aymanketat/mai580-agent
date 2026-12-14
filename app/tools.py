@@ -23,6 +23,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
+from app.monitor import emit                           # Stage 12: custom trace events (no-op outside a run)
 
 from langchain_core.tools import tool
 
@@ -253,7 +254,10 @@ def _s2_get(arxiv_id: str) -> dict:
                 return {"error": "not_found", "detail": f"Semantic Scholar has no record for arXiv:{arxiv_id}"}
             if exc.code == 429:
                 if attempt < S2_MAX_RETRIES:
-                    time.sleep(_parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None))
+                    wait = _parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
+                    emit({"event": "retry", "tool": "get_citation_count", "arxiv_id": arxiv_id,   # Stage 12
+                          "attempt": attempt + 1, "wait_s": round(wait, 2), "reason": "HTTP 429"})
+                    time.sleep(wait)
                     continue
                 return {"error": "rate_limited",
                         "detail": f"Semantic Scholar rate limit; {S2_MAX_RETRIES} retry made; try again in a minute"}

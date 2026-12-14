@@ -6,3 +6,4 @@ data/cache/
 data/library.jsonl
 data/library.jsonl.lock
 data/exports/
+eval/traces.jsonl

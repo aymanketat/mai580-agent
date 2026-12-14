@@ -8,6 +8,7 @@ from langgraph.runtime import Runtime
 from pydantic import BaseModel, Field
 
 from app.llm import model
+from app.monitor import emit                           # Stage 12: custom trace events
 from app.state import Context, State
 
 
@@ -264,6 +265,7 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
         new = extractor.invoke([instructions] + said)
     except Exception as exc:                              # API error, refusal, validation: skip this turn
         print(f"[remember] profile not updated: {type(exc).__name__}: {exc}", file=sys.stderr)
+        emit({"event": "memory_not_updated", "error": f"{type(exc).__name__}: {exc}"[:200]})   # Stage 12
         return {}
     if new is None:
         return {}
@@ -297,7 +299,9 @@ def retrieve(state: State) -> dict:
     """Workflow RAG, step 1: always retrieve for the student's latest message. The passages stay
     in the state only for grounded_answer; later turns overwrite them."""
     question = next((_text(m.content) for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
-    return {"retrieved_docs": retrieve_docs(question) if question.strip() else []}
+    docs = retrieve_docs(question) if question.strip() else []
+    emit({"event": "retrieval", "n_docs": len(docs), "sources": [d["source"] for d in docs]})   # Stage 12
+    return {"retrieved_docs": docs}
 
 
 def grounded_answer(state: State) -> dict:
@@ -364,6 +368,7 @@ def classify_complexity(state: State, config=None) -> dict:
                                            config=config)
     except Exception as exc:                              # API error, refusal, validation
         print(f"[classify_complexity] fell back to complex: {type(exc).__name__}: {exc}", file=sys.stderr)
+        emit({"event": "classifier_fallback", "error": f"{type(exc).__name__}: {exc}"[:200]})   # Stage 12
         result = None
     if result is None:
         return {"intent": UNCLASSIFIED, "complexity": "complex"}
@@ -514,9 +519,11 @@ def approval(state: State) -> Command:
     request = approval_request(last)
     writes = sum(1 for c in request["tool_calls"] if c["name"] in WRITE_TOOLS)
     print(f"approval: {writes} action(s) awaiting a decision", file=sys.stderr)
-    decision = interrupt(request)                         # nothing with side effects above this line
-    decision = decision if isinstance(decision, dict) else {}
+    emit({"event": "approval_requested", "writes": writes, "actions": request.get("actions")})   # Stage 12: emitted
+    decision = interrupt(request)                         # nothing with side effects above this line  (again on resume:
+    decision = decision if isinstance(decision, dict) else {}                                   # the node re-runs)
     action = decision.get("action")
+    emit({"event": "approval_decided", "action": action if action in ("approve", "edit", "reject") else "invalid"})
     if action == "approve":
         return Command(goto="tools")
     if action == "edit":                                  # the user corrected the arguments

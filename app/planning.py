@@ -27,6 +27,7 @@ from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel, Field
 
 from app.llm import model
+from app.monitor import emit                           # Stage 12
 from app.nodes import AGENT_PROMPT, ASSISTANT, _text, agent, approval, model_with_tools, profile_note, recent, route_after_agent
 from app.nodes import REJECTED_PREFIX  # noqa: E402  (Stage 11: a rejected step is final)
 from app.state import State
@@ -191,6 +192,7 @@ def make_executor(react_graph):
                 result += f"\n{REJECTED_MARKER} {'; '.join(reasons)}; final, do not plan it again]"
             marker = "tools used"
         except GraphRecursionError:                       # the step's own tool budget ran out
+            emit({"event": "budget_exhausted", "node": "executor", "step": step[:120]})   # Stage 12
             notes = [f"{m.name}: {_text(m.content)[:200]}" if isinstance(m, ToolMessage) else _text(m.content)[:200]
                      for m in last["messages"][1:] if isinstance(m, (AIMessage, ToolMessage)) and _text(m.content).strip()]
             result = STEP_FAILED + " Partial notes: " + ("; ".join(notes) or "none")
@@ -461,5 +463,6 @@ def make_plan_execute(planner_graph):
                 {**(config or {}), "recursion_limit": PLANNER_LIMIT})   # Stage 11: config passed down for approvals
             return {"messages": [out["messages"][-1]]}
         except GraphRecursionError:                       # the planner graph's own budget, not the main graph's
+            emit({"event": "budget_exhausted", "node": "plan_execute", "limit": PLANNER_LIMIT})   # Stage 12
             return {"messages": [AIMessage(STEP_BUDGET_MESSAGE)]}
     return plan_execute

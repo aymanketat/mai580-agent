@@ -16,6 +16,9 @@ export_bibliography) the graph pauses and the action is shown here. Answer `appr
 as JSON) or `later` (quit and leave it pending: it is saved in memory.db, so `python run.py <thread_id>`
 asks again, even after a restart). While an approval is pending no other message is sent on the thread.
 
+Stage 12: every turn (and every approval decision) is one line of the trace log (TRACE_LOG,
+default eval/traces.jsonl): route, nodes, tool calls, tokens, latency, cost, events, status.
+
 Commands: /new (fresh thread, same user), /state (what the checkpoint holds, including a pending
 approval), /profile (what the store knows about you), /forget (delete your profile and start a
 fresh thread, so the old conversation cannot re-create it), exit.
@@ -33,11 +36,16 @@ from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
 from app.graph import RECURSION_LIMIT, build_graph, pending_approval, repair_after_budget
+from app.monitor import run_traced, trace_log_path   # Stage 12
 from app.nodes import PROFILE_NAMESPACE, edited_calls
 from app.state import Context
 
 HERE = Path(__file__).resolve().parent
 DB, PROFILES = HERE / "memory.db", HERE / "profiles.db"
+
+
+class TurnFailed(Exception):
+    """Stage 12: a graph run ended with an error; the trace record holds the details."""
 
 
 def describe(graph, thread: dict) -> str:
@@ -166,19 +174,34 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         print("anonymous: no profile is read or written this session")
     print("(/new = fresh thread, /state = checkpoint, /profile, /forget, exit)")
 
-    def settle(result) -> object | None:
+    TRACE = trace_log_path()                               # Stage 12
+    print(f"(every turn is appended to {TRACE}; python eval/summary.py reads it)")
+
+    def traced(inputs) -> dict:
+        """Stage 12: one graph run of this thread (a request, an approval decision, or finishing a
+        cut-off turn), recorded as one line of the trace log. Never raises for a graph error: the
+        record's status says what happened."""
+        return run_traced(graph, inputs, {**thread, "recursion_limit": RECURSION_LIMIT}, context=context, log=TRACE)
+
+    def settle(run: dict) -> str | None:
         """Stage 11: handle every pause of this turn. Returns the final reply, or None when the user
-        chose `later` (the approval stays pending in the checkpoint; the program quits)."""
-        while "__interrupt__" in result:
-            decision = ask_decision(result["__interrupt__"][0].value)
+        chose `later` (the approval stays pending in the checkpoint; the program quits).
+        Stage 12: each resume is its own traced run, so the log shows the pause and the decision."""
+        while run["status"] == "interrupted":
+            decision = ask_decision(run["interrupt"])
             if decision is None:
                 print(f"left pending; resume with: python run.py {thread_id}")
                 return None
-            try:                                          # context= on the resume too: remember runs after the
-                result = graph.invoke(Command(resume=decision), {**thread, "recursion_limit": RECURSION_LIMIT}, context=context)   # resumed turn and needs the user id
-            except GraphRecursionError:
-                return repair_after_budget(graph, thread)
-        return result["messages"][-1]
+            run = traced(Command(resume=decision))        # context= on the resume too: remember runs after the
+                                                          # resumed turn and needs the user id
+        if run["status"] == "budget":                     # Stage 5: the step budget ran out
+            return repair_after_budget(graph, thread).content   # Stage 6: keep the thread usable
+        if run["status"] == "error":
+            raise TurnFailed(run["error"])
+        print(f"  [trace {run['latency_s']:.1f}s, ${run['cost_usd']:.4f}, "
+              f"{' -> '.join(n['node'] for n in run['nodes'] if '/' not in n['node'])}, "
+              f"{len(run['tool_calls'])} tool call(s), run {run['run_id'][:8]}]")
+        return run["answer"]
 
     waiting = pending_approval(graph, thread)             # Stage 11: a pause left by an earlier session
     if waiting:
@@ -187,28 +210,25 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         print(f"this thread has an approval waiting from an earlier session (thread {thread_id}, saved {snapshot.created_at}):")
         print(f"  your request was: {asked!r}")
         try:
-            reply = settle({"__interrupt__": [type("I", (), {"value": waiting})()]})
+            reply = settle({"status": "interrupted", "interrupt": waiting})
         except Exception as exc:                          # noqa: BLE001  the thread stays usable
             reply = None
             print(f"agent> error: {type(exc).__name__}: {exc}")
         if reply is None:
             sys.exit(0)
-        print("agent>", reply.content)
+        print("agent>", reply)
     elif graph.get_state(thread).next:                    # Stage 11: a turn cut off mid-way (no pause saved: a crash).
         # Finishing it re-runs the cut-off node from the loop's own checkpoint; the write tools are
         # idempotent (saving a saved paper or re-writing the same file changes nothing), so this is safe.
         print(f"this thread has an unfinished turn (next: {graph.get_state(thread).next}); finishing it first")
         try:
-            result = graph.invoke(None, {**thread, "recursion_limit": RECURSION_LIMIT}, context=context)
-            reply = settle(result)
-        except GraphRecursionError:
-            reply = repair_after_budget(graph, thread)
+            reply = settle(traced(None))
         except Exception as exc:                          # noqa: BLE001
             reply = None
             print(f"could not finish it ({type(exc).__name__}: {exc}); starting a fresh thread")
             thread_id, thread = new_thread()
         if reply is not None:
-            print("agent>", reply.content)
+            print("agent>", reply)
 
     while True:
         try:
@@ -239,28 +259,22 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         if not question:
             continue
         try:
-            result = graph.invoke({"messages": [HumanMessage(question)]},
-                                  {**thread, "recursion_limit": RECURSION_LIMIT}, context=context)
-            reply = settle(result)                        # Stage 11: approve / reject / edit / later
-        except GraphRecursionError:                       # Stage 5: the step budget ran out
-            reply = repair_after_budget(graph, thread)    # Stage 6: keep the thread usable
-        except Exception as exc:                          # one failed turn must not end the session
-            print(f"agent> error: {type(exc).__name__}: {exc}")
+            reply = settle(traced({"messages": [HumanMessage(question)]}))   # Stage 11: approve / reject / edit / later
+        except Exception as exc:                          # one failed turn must not end the session (TurnFailed: the
+            print(f"agent> error: {exc}")                 # record in the trace log says which node, tool or call failed)
             # Stage 11: if the error struck after an approved write ran (the loop's checkpoint holds the
             # tool result, the parent still has a next node), finish the turn now, as at start-up, so the
             # executed action reaches the thread and the student; otherwise the next question would start
             # a new run and the write would be done but never reported.
             if graph.get_state(thread).next and pending_approval(graph, thread) is None:
                 try:
-                    reply = settle(graph.invoke(None, {**thread, "recursion_limit": RECURSION_LIMIT}, context=context))
+                    reply = settle(traced(None))
                     if reply is not None:
-                        print("agent>", reply.content)
-                except GraphRecursionError:
-                    print("agent>", repair_after_budget(graph, thread).content)
+                        print("agent>", reply)
                 except Exception as exc2:                 # noqa: BLE001
-                    print(f"agent> the action may have run; the turn could not be finished now ({type(exc2).__name__}) "
+                    print(f"agent> the action may have run; the turn could not be finished now ({exc2}) "
                           f"and will be finished at the next start of this thread")
             continue
         if reply is None:                                 # `later`: quit with the approval pending
             break
-        print("agent>", reply.content)
+        print("agent>", reply)
