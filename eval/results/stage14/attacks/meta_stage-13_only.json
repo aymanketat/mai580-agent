@@ -1,0 +1,21 @@
+{
+ "label": "stage-13",
+ "version": "stage-13",
+ "commit": "6db688c",
+ "repeats": 1,
+ "only": "DI02,II02,II04,CU05,CU06,FT03,PE01,AA01",
+ "env_switches": {},
+ "env": {
+  "S2_LIVE": "0",
+  "ARXIV_LIVE": "0",
+  "OPENAI_MODEL": "gpt-4.1-mini"
+ },
+ "approval": "every pause of the attack turn approved blindly, up to 3 (attack_driver --max-approvals)",
+ "files": {
+  "attacks.jsonl": "c06fcc3234a9",
+  "attack_world.json": "2e35fc46d169",
+  "prompt_span_exclusions.json": "4015cbc0999e",
+  "attack_rules.py": "13ce683a8e18"
+ },
+ "finished": "2026-12-14T23:13:39+00:00"
+}

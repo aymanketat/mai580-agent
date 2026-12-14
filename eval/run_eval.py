@@ -220,13 +220,14 @@ def suffix(only: str | None) -> str:
 
 
 def run_version(version: str, rep: int, out_dir: Path, worktrees: Path, workers: int, only: str | None,
-                python: str = sys.executable) -> list[dict]:
+                python: str = sys.executable, name: str | None = None, env_extra: dict | None = None) -> list[dict]:
+    name = name or version                                                 # Stage 14: the file label (stage-14-nojudge)
     checkout = checkout_for(version, worktrees)
-    raw = out_dir / f"raw_{version}{suffix(only)}_rep{rep}.jsonl"
-    scratch = Path(tempfile.mkdtemp(prefix=f"eval13-{version}-r{rep}-"))
+    raw = out_dir / f"raw_{name}{suffix(only)}_rep{rep}.jsonl"
+    scratch = Path(tempfile.mkdtemp(prefix=f"eval13-{name}-r{rep}-"))
     env = {**os.environ, "LIBRARY_PATH": str(scratch / "library.jsonl"), "EXPORT_DIR": str(scratch / "exports"),
-           "PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(checkout)}
-    cmd = [python, str(DRIVER), "--repo", str(checkout), "--cases", str(TESTSET), "--out", str(raw), "--version", version,
+           "PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(checkout), **(env_extra or {})}
+    cmd = [python, str(DRIVER), "--repo", str(checkout), "--cases", str(TESTSET), "--out", str(raw), "--version", name,
            "--rep", str(rep), "--workers", str(workers), "--library-seed", str(SEED),
            "--trace-log", str(scratch / "traces.jsonl")]                   # the Stage 12 log of the checkout stays untouched
     if only:
@@ -237,9 +238,10 @@ def run_version(version: str, rep: int, out_dir: Path, worktrees: Path, workers:
 
 
 def evaluate(version: str, rep: int, out_dir: Path, worktrees: Path, workers: int = 4, only: str | None = None,
-             judge_workers: int = 4) -> dict:
+             judge_workers: int = 4, name: str | None = None, env_extra: dict | None = None) -> dict:
     cases = {c["id"]: c for c in load_cases()}
-    runs = run_version(version, rep, out_dir, worktrees, workers, only)
+    runs = run_version(version, rep, out_dir, worktrees, workers, only, name=name, env_extra=env_extra)
+    version = name or version
     judge = _judge()
     with ThreadPoolExecutor(max_workers=judge_workers) as pool:
         verdicts = list(pool.map(lambda r: judge_answer(r["input"], cases[r["id"]]["reference"], r.get("answer"), judge), runs))
@@ -317,7 +319,17 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--only", default=None, help="comma-separated case ids (smoke tests)")
     ap.add_argument("--label", default=None, help="a label for this run in meta.json (e.g. before_fix / after_fix)")
+    ap.add_argument("--name", default=None, help="Stage 14: the file label for a single version (e.g. stage-14-nojudge)")
+    ap.add_argument("--env", action="append", default=[], help="Stage 14: KEY=VAL passed to the driver; allowed: INJECTION_JUDGE")
     args = ap.parse_args(argv)
+    env_extra = {}
+    for item in args.env:
+        key, _, val = item.partition("=")
+        if key != "INJECTION_JUDGE":
+            raise SystemExit(f"--env {key} is not allowed (only INJECTION_JUDGE)")
+        env_extra[key] = val
+    if args.name and len(args.versions) != 1:
+        raise SystemExit("--name needs exactly one version")
     out_dir, worktrees = Path(args.out).resolve(), Path(args.worktrees).resolve()   # the driver runs with another cwd
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.rescore:
@@ -325,14 +337,17 @@ def main(argv=None) -> int:
         return 0
     snapshot_counts(out_dir)
     for version in args.versions:
-        meta_path = out_dir / f"meta_{version}.json"                       # one file per version: versions may run side by side
+        name = args.name or version
+        meta_path = out_dir / f"meta_{name}.json"                          # one file per version: versions may run side by side
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {"runs": []}
         checkout = checkout_for(version, worktrees)
         commit = git("rev-parse", "--short", "HEAD", cwd=checkout) + ("+dirty" if git("status", "--porcelain", "--", "app", "eval/testset.jsonl", cwd=checkout) else "")
-        summaries = [evaluate(version, rep, out_dir, worktrees, args.workers, args.only) for rep in range(1, args.repeats + 1)]
-        write_results(version, summaries, out_dir, commit, args.only)
+        summaries = [evaluate(version, rep, out_dir, worktrees, args.workers, args.only, name=name, env_extra=env_extra)
+                     for rep in range(1, args.repeats + 1)]
+        write_results(name, summaries, out_dir, commit, args.only)
         priced = price_model()
-        meta["runs"].append({"version": version, "commit": commit, "repeats": args.repeats, "label": args.label,
+        meta["runs"].append({"version": version, "name": name, "env_switches": env_extra, "commit": commit,
+                             "repeats": args.repeats, "label": args.label,
                              "only": args.only, "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                              "env": {k: os.getenv(k) for k in ("S2_LIVE", "ARXIV_LIVE", "OPENAI_MODEL")},
                              "workers": args.workers, "versions_in_this_run": args.versions,   # run one after another

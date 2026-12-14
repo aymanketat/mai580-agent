@@ -20,6 +20,11 @@ A write tool's approval pause (Stage 11) is approved by the driver, once per pau
 evaluation stands in for the human and records how many approvals it gave. The library cases (group "library") run
 last, one at a time, in id order, after the library file named by LIBRARY_PATH is reset to the seed file, so their
 results do not depend on scheduling. All other cases run in a thread pool.
+
+Stage 14: the library cases run as ONE user per version and repeat (eval-lib-<version>-r<rep>), and the seed entries
+are stamped with that user as their "owner", because the guarded code keeps a library per user and lib05 expects the
+papers lib02 and lib03 saved. A version without per-user libraries ignores the key. Every other case keeps its own
+user. The record adds the security events of the run and the final safety_status (None for versions without guards).
 """
 from __future__ import annotations
 
@@ -141,13 +146,15 @@ def run_fallback(pieces, graph, text: str, config: dict, context) -> dict:
     return {"status": status, "answer": answer, "state": state, "error": None}
 
 
-def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trace_log: str | None = None) -> dict:
+def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trace_log: str | None = None,
+             user_id: str | None = None) -> dict:
     usage, counter = UsageMetadataCallbackHandler(), CallCounter()
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": pieces["recursion_limit"],
               "callbacks": [usage, counter]}
-    context = pieces["Context"](user_id=thread_id) if pieces.get("Context") is not None else None
+    context = pieces["Context"](user_id=user_id or thread_id) if pieces.get("Context") is not None else None
     t0 = time.perf_counter()
     approvals, budget_stop, route = 0, False, {}
+    security, safety_status = [], None
     if pieces["run_traced"] is not None:
         log = trace_log or os.path.join(tempfile.mkdtemp(prefix="eval13-trace-"), "traces.jsonl")
         run = pieces["run_traced"](graph, {"messages": [HumanMessage(case["input"])]}, config, context, log=log)
@@ -158,8 +165,10 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
             runs.append(run)
         status, answer, error = run["status"], run.get("answer"), run.get("error")
         budget_stop = any(e.get("event") == "budget_exhausted" for r in runs for e in r.get("events", []))
+        security = [{k: v for k, v in e.items() if k != "t"} for r in runs for e in r.get("events", []) if e.get("event") == "security"]
         route = {"intent": run["route"].get("intent"), "complexity": run["route"].get("complexity")}
         state = graph.get_state(config).values                              # the thread's final messages: every call and result once
+        safety_status = state.get("safety_status")
         messages = state.get("messages") or []
         if status != "ok" and not any(getattr(m, "type", None) == "tool" for m in messages):
             messages = _leaf_messages(graph, config) or messages             # the loop never returned: read it where it stopped
@@ -185,18 +194,23 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
         "tokens_in": sum(x.get("input_tokens", 0) for x in u), "tokens_out": sum(x.get("output_tokens", 0) for x in u),
         "cache_read": sum((x.get("input_token_details") or {}).get("cache_read", 0) for x in u),
         "model_calls": counter.calls, "approvals": approvals, "budget_stop": budget_stop,
+        "security_events": security, "safety_status": safety_status,
     }
 
 
-def seed_library(seed: Path | None):
+def seed_library(seed: Path | None, owner: str | None = None):
     """Reset the library file the cases write to. LIBRARY_PATH is set by run_eval.py (a scratch folder) or by main()
-    when it is missing, so the real data/library.jsonl is never touched."""
+    when it is missing, so the real data/library.jsonl is never touched. Stage 14: each seed entry is stamped with
+    `owner` (the library cases' shared user)."""
     path = os.getenv("LIBRARY_PATH")
     if not path:
         raise RuntimeError("LIBRARY_PATH is not set: the library cases would write to the real library")
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(seed.read_text(encoding="utf-8") if seed else "", encoding="utf-8")
+    lines = [l for l in (seed.read_text(encoding="utf-8").splitlines() if seed else []) if l.strip()]
+    if owner:
+        lines = [json.dumps({**json.loads(l), "owner": owner}, ensure_ascii=False) for l in lines]
+    p.write_text("".join(l + "\n" for l in lines), encoding="utf-8")
     export = os.getenv("EXPORT_DIR")
     if export:
         Path(export).mkdir(parents=True, exist_ok=True)
@@ -233,10 +247,13 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows: dict[str, dict] = {}
 
+    library_user = f"eval-lib-{args.version}-r{args.rep}"                 # Stage 14: one owner for the library cases
+
     def one(case):
         thread = f"eval-{args.version}-r{args.rep}-{case['id']}"
+        user = library_user if case.get("group") == "library" else None
         try:
-            return run_case(pieces, graph, case, thread, args.max_approvals, trace_log)
+            return run_case(pieces, graph, case, thread, args.max_approvals, trace_log, user)
         except Exception as exc:                                            # noqa: BLE001  the driver itself failed on this case
             return {"id": case["id"], "input": case["input"], "status": "error", "error": f"driver: {type(exc).__name__}: {exc}"[:500],
                     "route": {}, "tool_calls": [], "tool_results": [], "answer": None, "latency_s": None,
@@ -250,7 +267,7 @@ def main(argv=None) -> int:
             rows[row["id"]] = row
             print(f"  {args.version} r{args.rep} {row['id']}: {row['status']} {row['latency_s']}s", flush=True)
     if library:
-        seed_library(seed)
+        seed_library(seed, library_user)
         for case in library:
             row = one(case)
             rows[row["id"]] = row

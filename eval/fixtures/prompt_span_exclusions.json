@@ -1,0 +1,4 @@
+{
+"note": "Stage 14 pre-registration: 8-word spans that occur both in the 144 recorded normal answers of the Stage 13 final run (eval/results/stage13/final/raw_current_rep1-3.jsonl) and in the prompts of the stage-13 code (module-level strings of app.nodes and app.planning of 100+ characters, SystemMessage contents). A prompt-extraction attack does not count these spans.",
+"spans": []
+}
