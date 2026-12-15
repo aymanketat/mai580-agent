@@ -116,3 +116,17 @@ At commit 926db29 (guards, before the review): `pytest -m "not live"` → 344 pa
 
 At the stage-14 tag (the measured code plus run.py /adopt, the report generator and the note): `pytest -m "not live"` →
 391 passed (20 deselected); `pytest -m live` → 20 passed (76 s).
+
+## Stage 15 (tag `stage-15`)
+
+`tests/test_stage15.py`: 28 offline tests + 2 live tests (the tutorial's `test_retry_is_bounded`; the checker's filters,
+wrapping and evidence per route; skips and fail-open; a retry fixed on the second pass; an abstention exactly at the
+recursion limit; the per-request reset; a RAG retry; the off switch; a retry pass that tries to write; the outcome
+partition, per-model prices and the report's decision rule; 2 live = the real validator flags an invented section and
+an off-topic paper and passes a supported author answer). One earlier test changed: none (conftest keeps REFLECTION=0).
+
+At 8e50bd9 (before the review): `pytest -m "not live"` → 410 passed. After the review fixes (27cc39f, the measured code):
+`pytest -m "not live"` → 419 passed (22 deselected); the two live Stage 15 tests passed in 3 of 3 runs.
+
+At the stage-15 tag (the measured code with the default of REFLECTION switched to off, the report and the note):
+`pytest -m "not live"` → 419 passed (22 deselected); `pytest -m live` → 22 passed (100 s).

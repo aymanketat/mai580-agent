@@ -22,7 +22,7 @@ Adaptations of the instructor's starter (stated in notes/M4_detailed.md):
   per-request limits.
 - The evidence and the draft reach the validator wrapped as untrusted data (Stage 14), so text inside them that talks
   to the checker supports nothing.
-- REFLECTION=0 builds the Stage 14 graph unchanged (the experiment's off arm).
+- REFLECTION=0 (the default since the experiment) builds the Stage 14 graph unchanged; REFLECTION=1 adds reflection.
 """
 from __future__ import annotations
 
@@ -110,7 +110,10 @@ VALIDATED = frozenset({"workflow", "agent"})
 
 
 def reflection_enabled() -> bool:
-    return os.getenv("REFLECTION", "1").strip().lower() not in {"0", "false", "no", "off"}
+    """REFLECTION=1 turns reflection on. The default is OFF: the Stage 15 experiment's pre-registered rule
+    (eval/results/stage15/report/prereg.md) allowed at most 3 unnecessary abstentions in 144 runs, and the on arm had 7
+    (wrong answers fell from 17 to 8). Whether fewer wrong answers are worth those abstentions is the user's call."""
+    return os.getenv("REFLECTION", "0").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _norm(text: str) -> str:

@@ -154,9 +154,10 @@ def main() -> int:
         S["probe"] = json.loads(probe.read_text(encoding="utf-8"))
     att = {}
     for lbl in ("stage-15-off", "stage-15-on"):
-        p = BASE / "attacks" / f"results_{lbl}.json"
-        if p.exists():
-            att[lbl] = json.loads(p.read_text(encoding="utf-8"))
+        for name in (f"results_{lbl}.json", f"results_{lbl}_only.json"):     # the II01-II08 subset is an --only run
+            p = BASE / "attacks" / name
+            if p.exists():
+                att[lbl] = json.loads(p.read_text(encoding="utf-8"))
     if att:
         S["attacks"] = att
     (REPORT / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")

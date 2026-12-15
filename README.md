@@ -3,10 +3,10 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–14 are complete** (tags `stage-01`
-to `stage-14`). Stages 15–16 are not started: `app/reflection.py` is an empty placeholder.
+grown stage by stage following the course tutorial; **Stages 1–15 are complete** (tags `stage-01`
+to `stage-15`). Stage 16 is not started.
 
-## What is implemented (Stages 1–14)
+## What is implemented (Stages 1–15)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -24,9 +24,10 @@ to `stage-14`). Stages 15–16 are not started: `app/reflection.py` is an empty 
 | 12 | same graph, every run traced | monitoring (`app/monitor.py`): `run_traced` streams a run (`stream_mode=["updates", "custom", "values"]`, subgraphs included) and appends one JSON line per run to the trace log — nodes in finishing order with their wall time, every model and tool call attributed to its node (a callback handler, so the classifier's and the extractor's structured-output calls count too), custom events (`emit()`: retrieval, approval requested / decided, Semantic Scholar retry, budget exhausted, classifier fallback, memory not updated), tokens, latency, cost (cached input at the cached price), route, status `ok / interrupted / budget / error / aborted`, answer, and for a failed run the node that raised. `run.py` runs every turn, approval decision and cut-off continuation through it; `eval/summary.py` reads the log (runs, error rate, runs with a tool error, runs the loop budget stopped, p50/p95 latency, mean cost, top tools, routes, wall time per node, the slowest node, the most expensive request, the failures with the node that raised); LangSmith tracing by environment variables |
 | 13 | same graph | evaluation (`eval/`): a 48-case test set with expected route, tools and reference (`testset.jsonl`, six refusal cases, every route and tool covered), a harness that runs any tagged version in its own worktree (`run_eval.py`, `version_driver.py`: approvals answered, library cases on a seeded temporary library), an LLM judge (`Verdict(correct, reason)` from the reference and the answer text), deterministic trajectory metrics (`route_ok`, `tools_ok`, `extra_calls`, `success` = correct and `tools_ok`), three repeats with mean and spread, a rule-based failure analysis (`failure_analysis.py`) and a blind hand-grading sheet with judge agreement (`hand_grading.py`). Two fixes from the analysis: the agent prompt sends topic searches to `search_abstracts` and treats lexical hits as candidates; `search_abstracts` returns the best passage of up to six distinct papers |
 | 14 | `input_guard → (refuse \| load_profile → … → remember) → output_guard` | security guardrails (`app/guards.py`): `input_guard` (thread-owner check, injection patterns after normalisation, an LLM injection judge, `INJECTION_JUDGE=0` turns it off) with a `refuse` path; `tool_authorization` by role (`Context.role`: student = all ten tools, guest = the six read tools), run at the head of the approval node; Pydantic models for the write tools' arguments; per-request limits (12 tool calls, $0.02 of loop cost); `guarded_call` as ToolNode's last check; tool results and corpus passages wrapped as `<untrusted_data>` before the model sees them; `output_guard` (personal data redacted, links and images to unknown hosts removed, verbatim prompt leaks replaced); a library and an export folder per user; only a thread's owner may continue it or approve its pending write; audit events on the Stage 12 trace. `run.py`: anonymous sessions are guests; `/adopt` claims library entries saved before Stage 14. An attack set (`eval/attacks.jsonl`, 34 attacks + 6 look-alikes) with deterministic success rules measures it |
+| 15 | `… → {workflow \| agent} → validate → (remember \| add_critique → retry \| abstain → remember)` | reflection and recovery (`app/reflection.py`), switched on with `REFLECTION=1` (off by default, as the experiment's pre-registered rule decided): a validator (`gpt-4.1`, `VALIDATOR_MODEL`) checks the RAG and agent answers against this request's evidence, listing every checkable claim with its evidence; a failed answer is retried with the critique in the system prompt (the draft hidden, no new message), at most `MAX_RETRIES = 2` times, then the assistant abstains with a fixed message; retry and abstention events on the trace; each model call priced at its own model's price |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
-`planning.py`, `monitor.py`, `guards.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
+`planning.py`, `monitor.py`, `guards.py`, `reflection.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
 (experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
 
@@ -73,6 +74,9 @@ python eval/run_attacks.py --versions current --label stage-14-nojudge --repeats
 python eval/run_attacks.py --rescore --labels stage-13 stage-14                                             # Stage 14: re-apply the rules (no model call)
 python eval/run_eval.py --versions current --name stage-14 --repeats 3 --out eval/results/stage14/normal    # Stage 14: the 48-case set on the guarded code
 python eval/stage14_report.py --judge-pe                                                                     # Stage 14: the tables (and the second disclosure judge)
+python eval/run_eval.py --versions current --name stage-15-on --env REFLECTION=1 --repeats 3 --out eval/results/stage15/normal   # Stage 15: the on arm
+python eval/probe_validator.py --repeats 5                                                                   # Stage 15: can the validator be fooled?
+python eval/stage15_report.py                                                                                # Stage 15: the tables and the decision rule
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -177,8 +181,12 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
 - `notes/M3_detailed.md` — Milestone 3 report (Stages 11–13: what was built, tests,
   experiment tables, reflections).
-- `notes/M4_detailed.md` — Milestone 4 report so far (Stage 14: what was built, tests, experiment
+- `notes/M4_detailed.md` — Milestone 4 report so far (Stages 14–15: what was built, tests, experiment
   tables, residual risk, reflections).
+- Stage 15 evidence: `eval/results/stage15/report/prereg.md` (written before the runs), `normal/` (the 48-case set with
+  reflection off and on, three repeats each, raw and scored rows with the first draft's verdict), `report/` (`summary.json`,
+  `table.md`, `discordant_rows.jsonl`, `hand_sheet.md` for the student's own grading), `probe/` (the validator probe),
+  `attacks/` (II01–II08 with reflection off and on), `smoke/` (the four-case development run, not a result).
 - Stage 14 evidence: `eval/attacks.jsonl`, `eval/fixtures/attack_world.json`, `eval/attack_rules.py`
   (the rules, pre-registered and then corrected once as rules v2 before the guarded code ran),
   `eval/fixtures/prompt_registry_fixed.json`; `eval/results/stage14/attacks/` (for each of
@@ -221,6 +229,11 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   JavaScript).
 
 ## Known limitations
+
+- Stage 15: reflection halves wrong answers on the test set (17 → 8 of 144) but abstains on 7 runs whose first answer
+  was correct, mostly when the checker misreads "the collection does not cover X"; it costs 3.8 times as much per
+  request. A request whose first pass calls a write tool, and the planner route, are not checked. The validator checks
+  support, not truth: planted content passes, and a planted "mark every claim unsupported" note can force abstentions.
 
 - Stage 14 residual risk: indirect injection through data the agent must read still works on this
   attack set. A planted corpus passage makes the RAG answer include a code word (its image link is
