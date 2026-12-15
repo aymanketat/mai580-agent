@@ -1,4 +1,5 @@
-"""Markdown note -> HTML -> PDF (headless Edge), then count pages with pypdf.
+"""Markdown note or report -> HTML -> PDF (headless Microsoft Edge), then count pages with pypdf.
+Needs the packages markdown and pypdf (pip install markdown pypdf) and Edge at the path in EDGE.
 
     python build_note_pdf.py <note.md> <out.pdf> [--font 8.6] [--table 7.5]
 """
@@ -7,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent / "pdflibs"))
+sys.path.insert(0, str(Path(__file__).parent / "pdflibs"))   # optional local folder; otherwise: pip install markdown pypdf (not in requirements.txt)
 import markdown  # noqa: E402
 from pypdf import PdfReader  # noqa: E402
 
