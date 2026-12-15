@@ -34,6 +34,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
+from app.config import load_deployed                    # Stage 16: the version config/deployed.json names
 from app.graph import RECURSION_LIMIT, build_graph, pending_approval, repair_after_budget
 from app.monitor import run_traced, trace_log_path   # Stage 12
 from app.nodes import PROFILE_NAMESPACE, edited_calls
@@ -148,7 +149,11 @@ def new_thread() -> tuple[str, dict]:
 
 with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_string(str(PROFILES)) as store:
     store.setup()
-    graph = build_graph(checkpointer=saver, store=store)
+    # Stage 16: the agent runs the DEPLOYED version (config/deployed.json, its sha checked); AGENT_CONFIG is for the
+    # evaluation harness only and is ignored here, so an untested candidate can never be served by mistake
+    agent_cfg, agent_sha, agent_path = load_deployed()
+    graph = build_graph(checkpointer=saver, store=store, config=agent_cfg, config_sha=agent_sha, config_path=agent_path)
+    print(f"config {agent_cfg.version} ({agent_path}, sha {agent_sha[:12]})")
     user_id = ask_user_id()
     # Stage 14: a named user is a student (their own library); an anonymous session is a guest: read-only tools,
     # no library. The role comes from here, never from what is typed in the chat.

@@ -22,6 +22,7 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv()
 from langchain_core.messages import HumanMessage   # noqa: E402
 from app import nodes                              # noqa: E402
+from app.config import V001                        # noqa: E402  (Stage 16: the guide is set per node, not as a global)
 
 REPEATS = 3
 
@@ -38,11 +39,12 @@ def main(src: Path, out: Path) -> None:
     assert guides["v4 (stage-10)"] != guides["v5 (stage-11)"]
     results = {name: {} for name in guides}
     for name, text in guides.items():
-        nodes.COMPLEXITY_GUIDE = text
+        # Stage 16: classify_complexity is built from a config, so rebinding nodes.COMPLEXITY_GUIDE would not change it
+        node = nodes.make_classify_complexity(V001.model_copy(update={"routing": V001.routing.model_copy(update={"complexity_guide": text})}))
         for r in rows:
             preds = []
             for _ in range(REPEATS):
-                res = nodes.classify_complexity({"messages": [HumanMessage(r["text"])]})
+                res = node({"messages": [HumanMessage(r["text"])]})
                 preds.append({"complexity": res.get("complexity"), "intent": res.get("intent")})
             results[name][r["id"]] = preds
             print(f"{name:14s} {r['id']} {r['group']:6s} -> {[p['complexity'] for p in preds]} {[p['intent'] for p in preds]}")

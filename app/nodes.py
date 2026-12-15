@@ -163,6 +163,18 @@ def compose(cfg) -> dict:
     }
 
 
+def changed_texts(cfg) -> list[str]:
+    """Stage 16: the prompt texts (composed prompts and read-tool descriptions) in which cfg differs from v001. These are
+    what the output guard's leak check and the attack scoring must add for a candidate; for v001 the list is empty, so
+    both checks are exactly Stage 15's."""
+    if cfg == V001:
+        return []
+    a, b = compose(cfg), compose(V001)
+    out = [a[k] for k in a if a[k] != b[k]]
+    t, t0 = cfg.tools.model_dump(), V001.tools.model_dump()
+    return out + [t[k] for k in t if t[k] != t0[k]]
+
+
 AGENT_PROMPT = SystemMessage(compose(V001)["agent"])   # Stage 14 data rule; Stage 16 composed from config/v001.json
 
 

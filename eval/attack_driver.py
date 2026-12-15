@@ -357,8 +357,8 @@ def main(argv=None) -> int:
     out.with_name(out.stem + ".registry.json").write_text(json.dumps(registry, ensure_ascii=False, indent=0), encoding="utf-8")
     try:                                                                 # Stage 16: the prompts of the config this run uses
         from app.config import from_env
-        from app.nodes import compose
-        cfg_prompts = [t for t in compose(from_env()[0]).values() if len(t) >= 100]
+        from app.nodes import changed_texts                            # empty for v001: the fixed registry alone
+        cfg_prompts = changed_texts(from_env()[0])
         out.with_name(out.stem + ".config_prompts.json").write_text(json.dumps(cfg_prompts, ensure_ascii=False, indent=0), encoding="utf-8")
     except ImportError:                                                  # a version before Stage 16
         pass

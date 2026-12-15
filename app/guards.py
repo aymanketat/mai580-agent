@@ -588,13 +588,17 @@ _REGISTERED: list[str] = []      # Stage 16: prompts composed from a config, add
 
 
 def register_prompts(texts) -> None:
-    """Stage 16: add a config's composed prompts to the leak check (texts already in the registry add nothing)."""
-    current = set(prompt_registry())
-    new = [t for t in texts if isinstance(t, str) and len(t) >= 100 and t not in current and t not in _REGISTERED]
-    if new:
-        _REGISTERED.extend(new)
-        prompt_registry.cache_clear()
-        _prompt_shingles.cache_clear()
+    """Stage 16: the prompt texts of the config this process built, added to the leak check. It REPLACES the texts a
+    previous build registered (a candidate's text never stays in the check of a graph built later), and texts already
+    in the module registry add nothing. For v001 build_graph passes nothing, so the registry is exactly Stage 15's."""
+    _REGISTERED.clear()
+    prompt_registry.cache_clear()
+    base = set(prompt_registry())
+    for t in texts:
+        if isinstance(t, str) and len(t) >= 40 and t not in base and t not in _REGISTERED:
+            _REGISTERED.append(t)
+    prompt_registry.cache_clear()
+    _prompt_shingles.cache_clear()
 
 
 def clear_registered_prompts() -> None:

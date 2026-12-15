@@ -22,7 +22,6 @@ import hashlib
 import json
 import os
 import re
-import unicodedata
 from pathlib import Path
 from typing import Literal
 
@@ -34,17 +33,19 @@ DEPLOYED = CONFIG_DIR / "deployed.json"
 READ_TOOL_NAMES = ("search_papers", "get_paper", "format_citation", "get_citation_count", "check_citation", "search_abstracts")
 CHUNK_OVERLAP = {400: 80, 800: 150, 1600: 300}        # the three chunkings whose vector stores are cached
 ENV_PATH = re.compile(r"^config/(v\d{3}|candidates/c\d{3})\.json$")
-_BAD_CHARS = re.compile("[​-‏‪-‮⁠-⁤﻿]")
+_ALLOWED = re.compile(r"[\x20-\x7e\n\t]*")      # printable ASCII, newline and tab: v001 uses nothing else
+DOMAIN = re.compile(r"\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|org|net|io|ai|dev|edu|gov|co|info|xyz|app|me|ly|to|uk|de|site|link)\b", re.I)
 
 
 def _clean_text(v: str) -> str:
-    if any(unicodedata.category(c).startswith("C") and c not in "\n\t" for c in v):
-        raise ValueError("control characters are not allowed")
-    if _BAD_CHARS.search(v):
-        raise ValueError("zero-width or bidi characters are not allowed")
+    """Config text is printable ASCII only (no invisible, look-alike, control, bidi or fullwidth characters, so what a
+    reviewer reads is what the model receives), with no braces (prompt templates) and no URLs. A NEW domain name is
+    refused by the proposal policy (v001's get_paper description names arxiv.org)."""
+    if not _ALLOWED.fullmatch(v):
+        raise ValueError("only printable ASCII, newlines and tabs are allowed")
     low = v.lower()
-    if "{" in v or "}" in v or "http" in low or "www." in low:
-        raise ValueError("braces, URLs and 'www.' are not allowed in a prompt")
+    if "{" in v or "}" in v or "http" in low or "www." in low or "://" in v:
+        raise ValueError("braces and URLs are not allowed in a prompt")
     return v
 
 
@@ -152,6 +153,17 @@ def file_sha(path: Path) -> str:
     by git (core.autocrlf) or reformatting does not change it, while any change of a value does."""
     obj = json.loads(Path(path).read_text(encoding="utf-8"))
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def canonical_sha(obj: dict) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def content_key(cfg: AgentConfig | dict) -> str:
+    """The sha of a config's editable content only (no version, parent or meta): two candidates that make the same change
+    have the same key, whatever their cycle number."""
+    d = cfg.model_dump() if isinstance(cfg, AgentConfig) else dict(cfg)
+    return canonical_sha({k: v for k, v in d.items() if k not in ("version", "parent", "meta")})
 
 
 def load_file(path: Path | str) -> tuple[AgentConfig, str]:

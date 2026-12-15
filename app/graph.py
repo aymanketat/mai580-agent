@@ -24,7 +24,7 @@ from app.nodes import (
     load_profile, remember,
     retrieve, grounded_answer,
     recent, _drop_unanswered_tool_calls, _text,
-    compose, make_agent, make_answer_general, make_classify_complexity, make_grounded_answer, make_retrieve,   # Stage 16
+    changed_texts, make_agent, make_answer_general, make_classify_complexity, make_grounded_answer, make_retrieve,   # Stage 16
 )
 from app import config as agent_config                  # Stage 16: the versioned configuration
 from app.guards import register_prompts                 # Stage 16: a config's prompts join the leak check
@@ -310,7 +310,8 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, store=None, complex_route: str = "agent", reflection: bool | None = None, config=None):
+def build_graph(checkpointer=None, store=None, complex_route: str = "agent", reflection: bool | None = None, config=None,
+                config_sha: str | None = None, config_path: str | None = None):
     """The deployed graph: load_profile -> classify_complexity -> one architecture -> remember.
     Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in the
     invoke config, so a thread remembers earlier turns.
@@ -331,10 +332,11 @@ def build_graph(checkpointer=None, store=None, complex_route: str = "agent", ref
     # Stage 16: the configuration (an AgentConfig passed in, else AGENT_CONFIG, else config/v001.json)
     if config is None:
         config, sha, path = agent_config.from_env()
-    else:
-        sha, path = None, None
+    else:                                                  # run.py passes the deployed version's sha and path
+        sha = config_sha or agent_config.canonical_sha(config.model_dump(exclude_none=True))
+        path = config_path
     agent_config.LAST_BUILT.update(version=config.version, sha=sha, path=path)
-    register_prompts(compose(config).values())           # a candidate's new text is covered by the output guard's leak check
+    register_prompts(changed_texts(config))              # a candidate's changed text joins the output guard's leak check
     return build_hybrid(memory=True, complex_route=complex_route, checkpointer=checkpointer, store=store,
                         reflection=reflection, cfg=config)
 

@@ -7,8 +7,9 @@ rollback.
                        -(invalid)-> END   -(gate: reject or inconclusive)-> END
 
 The graph is compiled with a checkpointer (SqliteSaver in improve/run_cycle.py), so the pause at approve survives the
-process ending, and the human decides later. The test node runs the two harnesses as subprocesses with
-AGENT_CONFIG=<candidate>; tests replace it (and the proposer) with stubs.
+process ending, and the human decides later. The test node refuses to measure on a changed or dirty code tree, runs
+the two harnesses as subprocesses with AGENT_CONFIG=<candidate>, and turns any failure into a logged 'inconclusive'
+end. Tests replace the proposer, harness, scorer and pre-check with stubs.
 """
 from __future__ import annotations
 
@@ -22,21 +23,27 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from typing_extensions import TypedDict
 
-from app.config import AgentConfig, file_sha, load_file
+from app.config import AgentConfig, content_key, file_sha, load_file
 from improve.deploy import deploy
 from improve.log import events, log_event, spent
-from improve.policy import Proposal, collect_failures, live_fields, proposer_input, validate_proposal, PROPOSER_PROMPT
-from improve.scores import gate_check, overfit, scores
+from improve.policy import (PROPOSER_PROMPT, Proposal, collect_failures, history_entry, live_fields, proposer_input,
+                            validate_proposal)
+from improve.scores import code_fingerprint, gate_check, measured_cost, overfit, scores
 
 ROOT = Path(__file__).resolve().parents[1]
-BUDGET = 3.00            # USD for the whole loop; a cycle costs about $0.65 to test
-CYCLE_COST = 0.70
+BUDGET = 3.00            # USD for the whole loop (baseline included); a tested cycle costs about $0.65
+CYCLE_COST = 0.75        # what one measurement is assumed to cost before it runs (with margin)
+FAILED_RUN_ALLOWANCE = 0.30
+SUMMARY_KEYS = ("dev_success_n", "held_success_n", "correct", "declines_dev", "attack_success_n", "attack_runs_scored",
+                "attack_success", "hard_attack_success_n", "success_H", "benign_blocked", "cost_per_case", "run_errors",
+                "attack_unscored", "budget_stops", "attack_budget_stops", "cost_total")
 
 
 class ImproveState(TypedDict, total=False):
     cycle: int
-    base: str                 # the label of the base measurement (e.g. v001-b0)
-    base_config: str         # the base config's path (config/vNNN.json)
+    base: str                 # the label of the base measurement (v001-b0, or the candidate a deployed version came from)
+    base_sha: str            # the config sha that measurement was made with
+    base_config: str         # the deployed version's file (config/vNNN.json): the parent of this cycle's candidate
     failures: list
     proposal: dict
     valid: bool
@@ -52,8 +59,12 @@ class ImproveState(TypedDict, total=False):
     deployed_version: str
 
 
+def summary(s: dict) -> dict:
+    return {k: s.get(k) for k in SUMMARY_KEYS}
+
+
 def _jl(p: Path) -> list[dict]:
-    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").split("\n") if l.strip()]
 
 
 def default_proposer(system: str, user: str) -> tuple[Proposal, float]:
@@ -71,6 +82,7 @@ def default_harness(config_path: str, label: str, root: Path = ROOT) -> None:
     """Measure a config: the 48-case test set and the attack set, three repeats each, reflection off."""
     py = sys.executable
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "S2_LIVE": "0", "ARXIV_LIVE": "0"}
+    env.pop("AGENT_CONFIG", None)
     common = ["--versions", "current", "--repeats", "3", "--env", f"AGENT_CONFIG={config_path}", "--env", "REFLECTION=0"]
     subprocess.run([py, str(root / "eval" / "run_eval.py"), *common, "--name", label,
                     "--out", str(root / "eval" / "results" / "stage16" / "normal"), "--label", f"stage-16 {label}"],
@@ -79,10 +91,39 @@ def default_harness(config_path: str, label: str, root: Path = ROOT) -> None:
                     "--out", str(root / "eval" / "results" / "stage16" / "attacks")], cwd=root, env=env, check=True)
 
 
-def build_improve_graph(checkpointer, proposer=None, harness=None, root: Path = ROOT, scorer=None):
+def _git(root: Path, *args) -> str:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def default_precheck(root: Path, base_scores: dict | None) -> list[str]:
+    """Reasons not to measure now: uncommitted code or data under app/, eval/ or improve/ (results and the log
+    excluded), an untracked .py file there, a HEAD whose code differs from the base measurement's, a changed split."""
+    bad = []
+    dirty = _git(root, "status", "--porcelain", "--untracked-files=no", "--", "app", "eval", "improve", "config/v001.json",
+                 ":(exclude)eval/results", ":(exclude)improve/log.jsonl", ":(exclude)improve/log.head")
+    if dirty.strip():
+        bad.append("uncommitted changes: " + " ".join(l[3:] for l in dirty.splitlines())[:300])
+    untracked = [l[3:] for l in _git(root, "status", "--porcelain", "--", "app", "eval", "improve").splitlines()
+                 if l.startswith("??") and l.endswith(".py")]
+    if untracked:
+        bad.append("untracked .py files: " + " ".join(untracked)[:300])
+    if base_scores is not None:
+        head = _git(root, "rev-parse", "--short", "HEAD").strip()
+        if code_fingerprint(head, str(root)) != base_scores.get("code_fp"):
+            bad.append(f"the code at HEAD {head} differs from the base measurement's ({base_scores.get('commit')})")
+    split_logged = next((e.get("split_sha") for e in events(root) if e["event"] == "baseline_deployed"), None)
+    split_now = file_sha(root / "eval" / "fixtures" / "stage16_split.json")
+    if split_logged and split_logged != split_now:
+        bad.append("the held-out split changed since the baseline")
+    return bad
+
+
+def build_improve_graph(checkpointer, proposer=None, harness=None, root: Path = ROOT, scorer=None, precheck=None):
     proposer = proposer or default_proposer
     harness = harness or default_harness
-    scorer = scorer or (lambda label: scores(label))
+    scorer = scorer or (lambda label, expected_sha: scores(label, expected_sha))
+    precheck = precheck or default_precheck
+    root = Path(root)
     split = json.loads((root / "eval" / "fixtures" / "stage16_split.json").read_text(encoding="utf-8"))
     cases = {c["id"]: c for c in _jl(root / "eval" / "testset.jsonl")}
 
@@ -90,55 +131,87 @@ def build_improve_graph(checkpointer, proposer=None, harness=None, root: Path = 
         normal = root / "eval" / "results" / "stage16" / "normal"
         reps = [_jl(normal / f"rows_{state['base']}_rep{k}.jsonl") for k in (1, 2, 3)]
         failures = collect_failures(reps, set(split["dev"]), cases)
-        log_event("cycle_start", state["cycle"], root, base=state["base"], base_config=state["base_config"],
-                  base_sha=file_sha(root / state["base_config"]), spent=spent(root))
+        log_event("cycle_start", state["cycle"], root, base=state["base"], base_sha=state["base_sha"],
+                  base_config=state["base_config"], parent_sha=file_sha(root / state["base_config"]), spent=spent(root))
         log_event("failures_collected", state["cycle"], root, ids=[f["id"] for f in failures],
                   categories={c: sum(1 for f in failures if f["category"] == c) for c in {f["category"] for f in failures}})
-        return {"failures": failures, "base_scores": scorer(state["base"])}
+        return {"failures": failures, "base_scores": scorer(state["base"], state["base_sha"])}
+
+    def history() -> list[dict]:
+        by_cycle: dict = {}
+        for e in events(root):
+            c = e.get("cycle")
+            if c is None:
+                continue
+            if e["event"] == "proposed":
+                by_cycle.setdefault(c, {})["field"] = e.get("field")
+            elif e["event"] in ("proposal_invalid", "gate_rejected", "inconclusive", "rejected", "deployed"):
+                by_cycle.setdefault(c, {}).update(event=e["event"], failed=e.get("failed"))
+        return [history_entry({"cycle": c, **v}) for c, v in sorted(by_cycle.items()) if "event" in v]
 
     def propose(state: ImproveState) -> dict:
         parent, _ = load_file(root / state["base_config"])
-        history = [{"field": e.get("field"), "outcome": e["event"], "reason": e.get("reason")}
-                   for e in events(root) if e["event"] in ("proposal_invalid", "gate_rejected", "inconclusive", "rejected", "deployed")]
         live = live_fields(reflection_on=False)
-        p, cost = proposer(PROPOSER_PROMPT, proposer_input(state["failures"], parent, history, live))
-        prior = {e.get("candidate_sha") for e in events(root) if e["event"] == "candidate_written"}
+        try:
+            p, cost = proposer(PROPOSER_PROMPT, proposer_input(state["failures"], parent, history(), live))
+        except Exception as exc:                                        # noqa: BLE001  a schema violation or API error
+            log_event("proposal_invalid", state["cycle"], root, field=None, reason=f"proposer error: {type(exc).__name__}",
+                      failed=["proposer error"])
+            return {"valid": False, "reason": f"proposer error: {type(exc).__name__}"}
+        prior = {e.get("content_key") for e in events(root) if e["event"] == "candidate_written"}
         ok, reason, new = validate_proposal(parent, p, {f["id"] for f in state["failures"]}, prior, live)
-        log_event("proposed", state["cycle"], root, field=p.field, new_value=p.new_value, rationale=p.rationale,
+        from app.config import EDITABLE
+        shown_field = p.field if p.field in EDITABLE else "<non-editable>"
+        log_event("proposed", state["cycle"], root, field=shown_field, new_value=p.new_value, rationale=p.rationale,
                   addresses=p.addresses, cost=cost)
         if not ok:
-            log_event("proposal_invalid", state["cycle"], root, field=p.field, reason=reason)
-            return {"proposal": p.model_dump(), "valid": False, "reason": reason}
+            log_event("proposal_invalid", state["cycle"], root, field=shown_field, reason=reason,
+                      failed=[reason.split(":", 1)[0]])
+            return {"proposal": {**p.model_dump(), "field": shown_field}, "valid": False, "reason": reason}
         cid = f"c{state['cycle']:03d}"
         new.update(version=cid, parent=parent.version, meta=None)
+        AgentConfig.model_validate(new)
         path = root / "config" / "candidates" / f"{cid}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf-8", newline="\n") as fh:      # exclusive: a candidate is written once
             fh.write(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
         os.chmod(path, 0o444)                                           # and is read-only from now on
-        AgentConfig.model_validate(new)
         sha = file_sha(path)
-        log_event("candidate_written", state["cycle"], root, candidate=cid, candidate_sha=sha)
+        log_event("candidate_written", state["cycle"], root, candidate=cid, candidate_sha=sha, content_key=content_key(new),
+                  field=p.field)
         return {"proposal": p.model_dump(), "valid": True, "reason": "ok",
                 "candidate_path": f"config/candidates/{cid}.json", "candidate_sha": sha}
 
     def test(state: ImproveState) -> dict:
-        if spent(root) + CYCLE_COST > BUDGET:
-            raise RuntimeError(f"the loop's budget (${BUDGET}) would be exceeded; stopping before the test")
         label = Path(state["candidate_path"]).stem
-        harness(state["candidate_path"], label)
-        new = scorer(label)
+        cycle = state["cycle"]
+        bad = precheck(root, state["base_scores"])
+        if spent(root) + CYCLE_COST > BUDGET:
+            bad.append(f"the loop's budget (${BUDGET:.2f}) would be exceeded (spent ${spent(root):.2f})")
+        if bad:
+            log_event("inconclusive", cycle, root, candidate=label, field=state["proposal"]["field"],
+                      failed=["pre-check"], reason="; ".join(bad))
+            return {"verdict": "inconclusive", "gate": [{"check": "pre-check", "value": bad, "ok": False}]}
+        try:
+            harness(state["candidate_path"], label)
+            new = scorer(label, state["candidate_sha"])
+        except Exception as exc:                                        # noqa: BLE001  a failed or partial measurement
+            cost = measured_cost(label, root / "eval" / "results" / "stage16" / "normal",
+                                 root / "eval" / "results" / "stage16" / "attacks") + FAILED_RUN_ALLOWANCE
+            log_event("inconclusive", cycle, root, candidate=label, field=state["proposal"]["field"],
+                      failed=["measurement failed"], reason=f"{type(exc).__name__}: {str(exc)[:200]}", cost=round(cost, 4))
+            return {"verdict": "inconclusive", "gate": [{"check": "measurement", "value": type(exc).__name__, "ok": False}]}
         verdict, checks = gate_check(state["base_scores"], new)
         held = overfit(state["base_scores"], new)
-        log_event("tested", state["cycle"], root, candidate=label, scores={k: v for k, v in new.items() if not k.startswith("per_")},
-                  base={k: v for k, v in state["base_scores"].items() if not k.startswith("per_")}, held_out=held,
-                  cost=new.get("cost_total"))
-        log_event("gate", state["cycle"], root, verdict=verdict, checks=checks)
-        if verdict != "approve":
-            log_event("gate_rejected" if verdict == "reject" else "inconclusive", state["cycle"], root,
-                      failed=[c["check"] for c in checks if not c["ok"]])
+        log_event("tested", cycle, root, candidate=label, scores=summary(new), base=summary(state["base_scores"]),
+                  held_out=held, cost=new.get("cost_total"))
+        log_event("gate", cycle, root, verdict=verdict, checks=checks)
+        failed = [c["check"] for c in checks if not c["ok"]]
+        if verdict == "approve":
+            log_event("approval_requested", cycle, root, candidate=label)
         else:
-            log_event("approval_requested", state["cycle"], root, candidate=label)
+            log_event("gate_rejected" if verdict == "reject" else "inconclusive", cycle, root, candidate=label,
+                      field=state["proposal"]["field"], failed=failed)
         return {"new_scores": new, "verdict": verdict, "gate": checks, "held_out": held}
 
     def route_after_propose(state: ImproveState) -> str:
@@ -149,12 +222,11 @@ def build_improve_graph(checkpointer, proposer=None, harness=None, root: Path = 
 
     def approve(state: ImproveState) -> dict:
         decision = interrupt({"proposal": state["proposal"], "candidate": state["candidate_path"],
-                              "before": {k: v for k, v in state["base_scores"].items() if not k.startswith("per_")},
-                              "after": {k: v for k, v in state["new_scores"].items() if not k.startswith("per_")},
+                              "before": summary(state["base_scores"]), "after": summary(state["new_scores"]),
                               "gate": state["gate"], "held_out": state["held_out"]})
         decision = decision if isinstance(decision, dict) else {}
         if decision.get("choice") not in ("approve", "reject"):
-            decision = {**decision, "choice": "reject", "reason": f"malformed decision {decision!r}"}
+            decision = {**decision, "choice": "reject", "reason": f"malformed decision {str(decision)[:200]}"}
         log_event("decision", state["cycle"], root, choice=decision["choice"], reason=decision.get("reason"),
                   by=decision.get("by"), relayed_by=decision.get("relayed_by"), quote=decision.get("quote"))
         return {"decision": decision}

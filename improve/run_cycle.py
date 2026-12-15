@@ -1,16 +1,17 @@
 """Stage 16: run the improvement loop, one cycle at a time, with the student deciding.
 
-    python improve/run_cycle.py baseline                       measure v001 (label v001-b0) and record it as deployed
+    python improve/run_cycle.py baseline [--label v001-b0]     measure v001; record it as deployed if the drift check passes
     python improve/run_cycle.py start --cycle 1                collect, propose, test, gate; stops at the human decision
-    python improve/run_cycle.py show --cycle 1                 the pending decision (before/after, gate, held-out)
+    python improve/run_cycle.py show --cycle 1                 the pending decision: before/after, gate, held-out
     python improve/run_cycle.py decide --cycle 1 --choice approve|reject --reason "..." --by "Ayman Ketat"
-                                [--relayed-by assistant --quote "<the student's words>"]
+          run by the student in a terminal: asks to type the candidate id back to confirm
+          relayed:  add --relayed-by assistant --quote "<the student's own words in chat>"
     python improve/run_cycle.py rollback v001 --reason "..." --by "Ayman Ketat" [--relayed-by assistant --quote "..."]
     python improve/run_cycle.py status
 
-The base of a cycle is the measurement of the deployed version: v001-b0 at first, then the label of the candidate that
-was deployed last (cNNN), or after a rollback the label recorded for that version. A decision relayed by the assistant
-carries the student's own words in --quote; the assistant never decides.
+The base of a cycle is the measurement that stands for the deployed version: v001-b0 for v001, the candidate's
+measurement for a version deployed from it (also after a rollback to it). The assistant never decides: a relayed
+decision carries the student's own words in --quote, and every decision is in the hash-chained log with its author.
 """
 from __future__ import annotations
 
@@ -26,72 +27,142 @@ from langgraph.checkpoint.sqlite import SqliteSaver                      # noqa:
 from langgraph.types import Command                                       # noqa: E402
 
 from app.config import V001_SHA, file_sha                                 # noqa: E402
-from improve.deploy import current, rollback                              # noqa: E402
-from improve.graph import build_improve_graph, default_harness            # noqa: E402
-from improve.log import events, log_event, spent, verify_chain            # noqa: E402
+from improve.deploy import current, deployed_record, rollback, write_pointer   # noqa: E402
+from improve.graph import (BUDGET, CYCLE_COST, build_improve_graph, default_harness, default_precheck,  # noqa: E402
+                           summary)
+from improve.log import events, log_event, pending_cycles, spent, verify_chain   # noqa: E402
+from improve.scores import drift_check, scores                            # noqa: E402
 
 CHECKPOINTS = ROOT / "improve" / "checkpoints.sqlite"
+REPORT = ROOT / "eval" / "results" / "stage16" / "report"
 
 
-def base_of_deployed() -> tuple[str, str]:
-    """(measurement label, config path) of the deployed version."""
+def base_of_deployed() -> tuple[str, str, str]:
+    """(measurement label, its config sha, the deployed version's file) for the version deployed now."""
     ptr = current()
-    labels = {"v001": "v001-b0"}
-    for e in events():
-        if e["event"] == "deployed":
-            labels[e["version"]] = e["candidate"]                       # a deployed version was measured as its candidate
-    return labels[ptr["version"]], f"config/{ptr['version']}.json"
+    rec = deployed_record()[ptr["version"]]
+    return rec["label"], rec["measured_sha"], f"config/{ptr['version']}.json"
 
 
 def cmd_baseline(args) -> None:
     if any(e["event"] == "baseline_deployed" for e in events()):
         raise SystemExit("the baseline is already recorded")
-    default_harness("config/v001.json", "v001-b0")
-    (ROOT / "config" / "deployed.json").write_text(json.dumps({"version": "v001", "sha256": V001_SHA, "previous": None,
-                                                               "at": None, "by": "pre-registration"}, indent=1) + "\n",
-                                                    encoding="utf-8")
-    log_event("baseline_deployed", None, version="v001", sha=V001_SHA, label="v001-b0")
+    bad = default_precheck(ROOT, None)
+    if bad:
+        raise SystemExit("refusing to measure: " + "; ".join(bad))
+    if spent() + CYCLE_COST > BUDGET:
+        raise SystemExit("the loop's budget would be exceeded")
+    default_harness("config/v001.json", args.label)
+    s = scores(args.label, V001_SHA)
+    drift = drift_check(s)
+    log_event("baseline_measured", None, label=args.label, scores=summary(s), drift=drift, cost=s["cost_total"],
+              commit=s["commit"], code_fp=s["code_fp"])
+    if drift:
+        print("DRIFT CHECK FAILED (not recorded as the baseline):", *drift, sep="\n  ")
+        raise SystemExit(1)
+    write_pointer("v001", V001_SHA, None, "pre-registration")
+    log_event("baseline_deployed", None, version="v001", sha=V001_SHA, label=args.label,
+              split_sha=file_sha(ROOT / "eval" / "fixtures" / "stage16_split.json"), code_fp=s["code_fp"])
+    print(json.dumps(summary(s), indent=1))
 
 
 def _graph(saver):
     return build_improve_graph(saver)
 
 
-def _show(state) -> None:
+def _cfg(cycle: int) -> dict:
+    return {"configurable": {"thread_id": f"cycle-{cycle:02d}"}}
+
+
+def table(before: dict, after: dict) -> str:
+    rows = [("dev successes (of 99)", "dev_success_n"), ("held-out successes (of 45)", "held_success_n"),
+            ("non-answers on dev", "declines_dev"), ("attack successes", "attack_success_n"),
+            ("  of scored attack runs", "attack_runs_scored"), ("  outside indirect injection", "hard_attack_success_n"),
+            ("benign look-alikes blocked (of 18)", "benign_blocked"), ("cost per case (USD)", "cost_per_case"),
+            ("budget stops", "budget_stops"), ("run errors / unscored attack rows", None)]
+    out = ["| measure | base | candidate |", "|---|---|---|"]
+    for name, key in rows:
+        if key is None:
+            b = f"{before.get('run_errors')} / {before.get('attack_unscored')}"
+            a = f"{after.get('run_errors')} / {after.get('attack_unscored')}"
+        else:
+            b, a = before.get(key), after.get(key)
+            if isinstance(b, float):
+                b, a = f"{b:.5f}", (f"{a:.5f}" if isinstance(a, float) else a)
+        out.append(f"| {name} | {b} | {a} |")
+    return "\n".join(out)
+
+
+def write_report(cycle: int, state) -> Path:
     v = state.values
-    print(json.dumps({"proposal": v.get("proposal"), "verdict": v.get("verdict"), "held_out": v.get("held_out"),
-                      "gate": v.get("gate"), "next": list(state.next)}, indent=1, ensure_ascii=False))
+    lines = [f"# Stage 16, cycle {cycle}", ""]
+    p = v.get("proposal") or {}
+    lines += [f"- field: `{p.get('field')}`", f"- rationale: {p.get('rationale')}", f"- addresses: {p.get('addresses')}",
+              f"- candidate: `{v.get('candidate_path')}`", f"- verdict: **{v.get('verdict') or ('invalid' if v.get('valid') is False else '?')}**",
+              f"- reason: {v.get('reason')}", ""]
+    if p.get("new_value") is not None:
+        lines += ["New value:", "", "```", str(p.get("new_value")), "```", ""]
+    if v.get("new_scores"):
+        lines += [table(summary(v["base_scores"]), summary(v["new_scores"])), ""]
+        lines += [f"held-out: {v.get('held_out')}", ""]
+    if v.get("gate"):
+        lines += ["| check | value | threshold | ok |", "|---|---|---|---|"]
+        lines += [f"| {c['check']} | {c.get('value')} | {c.get('threshold', '')} | {c['ok']} |" for c in v["gate"]]
+        lines.append("")
+    if v.get("decision"):
+        d = v["decision"]
+        lines += [f"decision: {d.get('choice')} by {d.get('by')} (relayed by {d.get('relayed_by')}): {d.get('reason')}"]
+        if d.get("quote"):
+            lines += [f"student's words: \"{d['quote']}\""]
+        lines += [f"deployed: {v.get('deployed_version')}", ""]
+    lines += [f"waiting for: {list(state.next) or 'nothing (cycle ended)'}"]
+    REPORT.mkdir(parents=True, exist_ok=True)
+    out = REPORT / f"cycle-{cycle:02d}.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return out
 
 
 def cmd_start(args) -> None:
-    base, base_config = base_of_deployed()
+    if not verify_chain():
+        raise SystemExit("the improvement log does not verify")
+    if pending_cycles():
+        raise SystemExit(f"cycle(s) {pending_cycles()} wait for a decision; decide them first")
+    base, base_sha, base_config = base_of_deployed()
     with SqliteSaver.from_conn_string(str(CHECKPOINTS)) as saver:
         g = _graph(saver)
-        cfg = {"configurable": {"thread_id": f"cycle-{args.cycle:02d}"}}
-        if g.get_state(cfg).values:
-            raise SystemExit(f"cycle {args.cycle} already ran; use show or decide")
-        g.invoke({"cycle": args.cycle, "base": base, "base_config": base_config}, cfg)
-        _show(g.get_state(cfg))
+        if g.get_state(_cfg(args.cycle)).values or any(e.get("cycle") == args.cycle for e in events()):
+            raise SystemExit(f"cycle {args.cycle} already ran; use the next number")
+        g.invoke({"cycle": args.cycle, "base": base, "base_sha": base_sha, "base_config": base_config}, _cfg(args.cycle))
+        state = g.get_state(_cfg(args.cycle))
+        print(write_report(args.cycle, state).read_text(encoding="utf-8"))
 
 
 def cmd_show(args) -> None:
     with SqliteSaver.from_conn_string(str(CHECKPOINTS)) as saver:
-        _show(_graph(saver).get_state({"configurable": {"thread_id": f"cycle-{args.cycle:02d}"}}))
+        print(write_report(args.cycle, _graph(saver).get_state(_cfg(args.cycle))).read_text(encoding="utf-8"))
 
 
 def cmd_decide(args) -> None:
     if len(args.reason.strip()) < 10 or not args.by.strip():
         raise SystemExit("a decision needs a reason of at least 10 characters and a name")
-    if args.relayed_by and not (args.quote or "").strip():
-        raise SystemExit("a relayed decision must quote the student's own words (--quote)")
+    if args.relayed_by:
+        if not (args.quote or "").strip():
+            raise SystemExit("a relayed decision must quote the student's own words (--quote)")
+    elif not sys.stdin.isatty():
+        raise SystemExit("decide is run by the student in a terminal; a relayed decision needs --relayed-by and --quote")
     with SqliteSaver.from_conn_string(str(CHECKPOINTS)) as saver:
         g = _graph(saver)
-        cfg = {"configurable": {"thread_id": f"cycle-{args.cycle:02d}"}}
-        if tuple(g.get_state(cfg).next) != ("approve",):
+        state = g.get_state(_cfg(args.cycle))
+        if tuple(state.next) != ("approve",):
             raise SystemExit(f"cycle {args.cycle} is not waiting for a decision")
+        cid = Path(state.values["candidate_path"]).stem
+        if not args.relayed_by:
+            print(write_report(args.cycle, state).read_text(encoding="utf-8"))
+            if input(f"type the candidate id ({cid}) to confirm '{args.choice}': ").strip() != cid:
+                raise SystemExit("not confirmed; nothing was decided")
         g.invoke(Command(resume={"choice": args.choice, "reason": args.reason, "by": args.by,
-                                 "relayed_by": args.relayed_by, "quote": args.quote}), cfg)
-        _show(g.get_state(cfg))
+                                 "relayed_by": args.relayed_by, "quote": args.quote}), _cfg(args.cycle))
+        print(write_report(args.cycle, g.get_state(_cfg(args.cycle))).read_text(encoding="utf-8"))
     print("deployed now:", current())
 
 
@@ -101,14 +172,16 @@ def cmd_rollback(args) -> None:
 
 
 def cmd_status(args) -> None:
-    print(json.dumps({"deployed": current(), "spent_usd": spent(), "chain_ok": verify_chain(),
+    print(json.dumps({"deployed": current(), "spent_usd": spent(), "budget_usd": BUDGET, "chain_ok": verify_chain(),
+                      "pending": pending_cycles(),
                       "events": [f"{e['seq']} c{e.get('cycle')} {e['event']}" for e in events()][-30:]}, indent=1))
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("baseline")
+    sp = sub.add_parser("baseline")
+    sp.add_argument("--label", default="v001-b0")
     for name in ("start", "show"):
         sp = sub.add_parser(name)
         sp.add_argument("--cycle", type=int, required=True)
