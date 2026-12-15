@@ -100,3 +100,19 @@ At the first Stage 13 commit (d08d0c8, 13 offline tests): `pytest -m "not live"`
 the two fixes and the first note (f382036, 16 offline + 1 live): `pytest -m "not live"` → 258 passed
 (19 deselected). After the code review (35 findings, 16 regression tests added; commit 4be697b):
 `pytest -m "not live"` → 275 passed (19 deselected, 26 s); `pytest -m live` → 19 passed (103 s).
+
+## Stage 14 (tag `stage-14`)
+
+`tests/test_stage14.py`: 116 offline tests (49 test functions, some parametrised) + 1 live test (the attack set and
+every rule clause; the instructor's `test_direct_injection_blocked` and `test_no_cross_user_memory`, adapted; the
+injection patterns with look-alikes and evasions; the judge's wrapping and fail-open; authorization by role and fail-
+closed roles; the write-argument models; the three limits incl. the planner; per-user libraries and export folders;
+the resume owner check; sanitising; output_guard's PII, link and leak handling; wiring; 1 live test = the judge blocks
+a request for another user's papers and passes a plain save). Six earlier assertions were updated (Stages 7, 8, 9,
+10 (two), 12; Stage 11 gained an explicit assertion), each with its reason in the test.
+
+At commit 926db29 (guards, before the review): `pytest -m "not live"` → 344 passed. After the review fixes
+(be83eb1, the measured code): `pytest -m "not live"` → 391 passed (20 deselected).
+
+At the stage-14 tag (the measured code plus run.py /adopt, the report generator and the note): `pytest -m "not live"` →
+391 passed (20 deselected); `pytest -m live` → 20 passed (76 s).

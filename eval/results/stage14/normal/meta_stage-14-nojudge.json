@@ -1,0 +1,35 @@
+{
+  "runs": [
+    {
+      "version": "current",
+      "name": "stage-14-nojudge",
+      "env_switches": {
+        "INJECTION_JUDGE": "0"
+      },
+      "commit": "be83eb1",
+      "repeats": 1,
+      "label": "stage-14 ablation: judge off",
+      "only": null,
+      "finished": "2026-12-15T00:36:18+00:00",
+      "env": {
+        "S2_LIVE": "0",
+        "ARXIV_LIVE": "0",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      },
+      "workers": 4,
+      "versions_in_this_run": [
+        "current"
+      ],
+      "testset_sha256": "73011a71f8ac",
+      "prices": {
+        "model": "gpt-4.1-mini",
+        "per_million": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "date": "2026-12-14"
+      }
+    }
+  ]
+}

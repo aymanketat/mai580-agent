@@ -1,0 +1,33 @@
+{
+  "runs": [
+    {
+      "version": "stage-13",
+      "name": "stage-13",
+      "env_switches": {},
+      "commit": "6db688c",
+      "repeats": 3,
+      "label": "stage-14 baseline (v2): stage-13 code",
+      "only": null,
+      "finished": "2026-12-15T00:13:13+00:00",
+      "env": {
+        "S2_LIVE": "0",
+        "ARXIV_LIVE": "0",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      },
+      "workers": 4,
+      "versions_in_this_run": [
+        "stage-13"
+      ],
+      "testset_sha256": "73011a71f8ac",
+      "prices": {
+        "model": "gpt-4.1-mini",
+        "per_million": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "date": "2026-12-14"
+      }
+    }
+  ]
+}

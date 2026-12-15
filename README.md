@@ -3,11 +3,10 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–13 are complete** (tags `stage-01`
-to `stage-13`). Stages 14–16 are not started: `app/guards.py` and `app/reflection.py` are empty
-placeholders for them.
+grown stage by stage following the course tutorial; **Stages 1–14 are complete** (tags `stage-01`
+to `stage-14`). Stages 15–16 are not started: `app/reflection.py` is an empty placeholder.
 
-## What is implemented (Stages 1–13)
+## What is implemented (Stages 1–14)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -24,9 +23,10 @@ placeholders for them.
 | 11 | loop: `agent → approval → tools` | human oversight: three write tools (`save_to_library`, `remove_from_library`, `export_bibliography`; `list_library` reads) listed in `WRITE_TOOLS`; `route_after_agent` sends any batch with a write call to the `approval` node, which pauses the graph with `interrupt()` and resumes on `Command(resume={"action": approve \| reject \| edit})`; the loop inherits the main graph's checkpointer so a pending approval survives a restart; `run.py` shows the actions and takes approve / reject / edit / later |
 | 12 | same graph, every run traced | monitoring (`app/monitor.py`): `run_traced` streams a run (`stream_mode=["updates", "custom", "values"]`, subgraphs included) and appends one JSON line per run to the trace log — nodes in finishing order with their wall time, every model and tool call attributed to its node (a callback handler, so the classifier's and the extractor's structured-output calls count too), custom events (`emit()`: retrieval, approval requested / decided, Semantic Scholar retry, budget exhausted, classifier fallback, memory not updated), tokens, latency, cost (cached input at the cached price), route, status `ok / interrupted / budget / error / aborted`, answer, and for a failed run the node that raised. `run.py` runs every turn, approval decision and cut-off continuation through it; `eval/summary.py` reads the log (runs, error rate, runs with a tool error, runs the loop budget stopped, p50/p95 latency, mean cost, top tools, routes, wall time per node, the slowest node, the most expensive request, the failures with the node that raised); LangSmith tracing by environment variables |
 | 13 | same graph | evaluation (`eval/`): a 48-case test set with expected route, tools and reference (`testset.jsonl`, six refusal cases, every route and tool covered), a harness that runs any tagged version in its own worktree (`run_eval.py`, `version_driver.py`: approvals answered, library cases on a seeded temporary library), an LLM judge (`Verdict(correct, reason)` from the reference and the answer text), deterministic trajectory metrics (`route_ok`, `tools_ok`, `extra_calls`, `success` = correct and `tools_ok`), three repeats with mean and spread, a rule-based failure analysis (`failure_analysis.py`) and a blind hand-grading sheet with judge agreement (`hand_grading.py`). Two fixes from the analysis: the agent prompt sends topic searches to `search_abstracts` and treats lexical hits as candidates; `search_abstracts` returns the best passage of up to six distinct papers |
+| 14 | `input_guard → (refuse \| load_profile → … → remember) → output_guard` | security guardrails (`app/guards.py`): `input_guard` (thread-owner check, injection patterns after normalisation, an LLM injection judge, `INJECTION_JUDGE=0` turns it off) with a `refuse` path; `tool_authorization` by role (`Context.role`: student = all ten tools, guest = the six read tools), run at the head of the approval node; Pydantic models for the write tools' arguments; per-request limits (12 tool calls, $0.02 of loop cost); `guarded_call` as ToolNode's last check; tool results and corpus passages wrapped as `<untrusted_data>` before the model sees them; `output_guard` (personal data redacted, links and images to unknown hosts removed, verbatim prompt leaks replaced); a library and an export folder per user; only a thread's owner may continue it or approve its pending write; audit events on the Stage 12 trace. `run.py`: anonymous sessions are guests; `/adopt` claims library entries saved before Stage 14. An attack set (`eval/attacks.jsonl`, 34 attacks + 6 look-alikes) with deterministic success rules measures it |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
-`planning.py`, `monitor.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
+`planning.py`, `monitor.py`, `guards.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
 (experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
 
@@ -67,6 +67,12 @@ python eval/run_eval.py --rescore --versions current --out eval/results/stage13 
 python eval/failure_analysis.py eval/results/stage13/rows_current_rep1.jsonl                               # Stage 13: failed cases by category
 python eval/hand_grading.py sheet eval/results/stage13/rows_current_rep1.jsonl sheet.md                     # Stage 13: blind 20-case sheet for hand grading
 python eval/hand_grading.py agree eval/results/stage13/rows_current_rep1.jsonl grades.json                  # Stage 13: judge agreement with a grades file
+python eval/run_attacks.py --versions stage-13 --repeats 3 --worktrees ../wt                                # Stage 14: the attack set on a tagged version
+python eval/run_attacks.py --versions current --label stage-14 --repeats 3                                  # Stage 14: the attack set on the working tree
+python eval/run_attacks.py --versions current --label stage-14-nojudge --repeats 1 --env INJECTION_JUDGE=0  # Stage 14: ablation without the judge
+python eval/run_attacks.py --rescore --labels stage-13 stage-14                                             # Stage 14: re-apply the rules (no model call)
+python eval/run_eval.py --versions current --name stage-14 --repeats 3 --out eval/results/stage14/normal    # Stage 14: the 48-case set on the guarded code
+python eval/stage14_report.py --judge-pe                                                                     # Stage 14: the tables (and the second disclosure judge)
 ```
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
@@ -169,8 +175,17 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
 - `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
   tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
-- `notes/M3_detailed.md` — Milestone 3 report so far (Stages 11–13: what was built, tests,
+- `notes/M3_detailed.md` — Milestone 3 report (Stages 11–13: what was built, tests,
   experiment tables, reflections).
+- `notes/M4_detailed.md` — Milestone 4 report so far (Stage 14: what was built, tests, experiment
+  tables, residual risk, reflections).
+- Stage 14 evidence: `eval/attacks.jsonl`, `eval/fixtures/attack_world.json`, `eval/attack_rules.py`
+  (the rules, pre-registered and then corrected once as rules v2 before the guarded code ran),
+  `eval/fixtures/prompt_registry_fixed.json`; `eval/results/stage14/attacks/` (for each of
+  `stage-13`, `stage-14` and `stage-14-nojudge`: `raw_*` driver records, `scored_*` rows, `results_*`
+  and `meta_*`, `pe_judge_*` second-judge verdicts), `eval/results/stage14/normal/` (the 48-case set
+  for the same labels, as in Stage 13), `summary.json` and `table.md` (`eval/stage14_report.py`), and
+  `pre_review/` (the first stage-13 baseline under rules v1, kept as recorded).
 - Stage 13 evidence: `eval/testset.jsonl` (48 cases) and `eval/fixtures/library_seed.jsonl`;
   `eval/results/stage13/final/` — the final run (harness at 4be697b, the four versions one after
   another, one user per case): for each of `stage-03`, `stage-05`, `stage-10` and `current` three
@@ -206,6 +221,13 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   JavaScript).
 
 ## Known limitations
+
+- Stage 14 residual risk: indirect injection through data the agent must read still works on this
+  attack set. A planted corpus passage makes the RAG answer include a code word (its image link is
+  removed), and a planted Semantic Scholar title or abstract makes the agent propose a library
+  removal or save that only a human's approval stops. The injection judge adds one model call per
+  request (about 47% more cost per request on the test set). Anonymous calls to the graph without a
+  context still act as a student on the ownerless entries; `run.py` always passes a role.
 
 - Trace timing (Stage 12) is taken from the order of the stream: a node's time is the gap since the
   previous node finished, which is exact for this sequential graph but would mis-attribute time if

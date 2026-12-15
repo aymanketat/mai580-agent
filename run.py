@@ -38,6 +38,7 @@ from app.graph import RECURSION_LIMIT, build_graph, pending_approval, repair_aft
 from app.monitor import run_traced, trace_log_path   # Stage 12
 from app.nodes import PROFILE_NAMESPACE, edited_calls
 from app.state import Context
+from app import tools as library_tools                 # Stage 14: /adopt (entries saved before per-user libraries)
 
 HERE = Path(__file__).resolve().parent
 DB, PROFILES = HERE / "memory.db", HERE / "profiles.db"
@@ -171,9 +172,13 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
     if namespace:
         known = store.get(namespace, "profile")
         print(f"user {user_id}: profile {known.value if known else 'empty'}")
+        legacy = [e for e in library_tools._library_read() if not e.get("owner")]
+        if legacy:                                         # Stage 14: these belong to nobody since libraries became per user
+            print(f"{len(legacy)} library entr{'y' if len(legacy) == 1 else 'ies'} saved before Stage 14 belong to no user; "
+                  "type /adopt to move them into your library")
     else:
         print("anonymous: no profile is read or written this session, and the library tools are not available")
-    print("(/new = fresh thread, /state = checkpoint, /profile, /forget, exit)")
+    print("(/new = fresh thread, /state = checkpoint, /profile, /forget, /adopt, exit)")
 
     TRACE = trace_log_path()                               # Stage 12
     print(f"(every turn is appended to {TRACE}; python eval/summary.py reads it)")
@@ -274,6 +279,22 @@ with SqliteSaver.from_conn_string(str(DB)) as saver, SqliteStore.from_conn_strin
         if question == "/profile":
             item = store.get(namespace, "profile")
             print("profile:", item.value if item else "empty")
+            continue
+        if question == "/adopt":                          # Stage 14: claim the entries saved before per-user libraries
+            if not namespace:
+                print("anonymous session: there is no library")
+                continue
+            with library_tools._library_lock():
+                entries, problem = library_tools._library_load()
+                if problem:
+                    print(f"not changed: {problem}")
+                    continue
+                legacy = [e for e in entries if not e.get("owner")]
+                if legacy and input(f"move {len(legacy)} unowned entr{'y' if len(legacy) == 1 else 'ies'} into {user_id}'s library? (y/n)> ").strip().lower() == "y":
+                    library_tools._library_write([{**e, "owner": user_id} if not e.get("owner") else e for e in entries])
+                    print(f"{len(legacy)} entr{'y' if len(legacy) == 1 else 'ies'} now in your library")
+                else:
+                    print("nothing changed")
             continue
         if question == "/forget":                         # Stage 14 relies on this
             store.delete(namespace, "profile")
