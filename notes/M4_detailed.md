@@ -381,7 +381,8 @@ with the critique and abstaining when the check keeps failing, lowers wrong answ
 **Built.**
 
 - *app/reflection.py* follows the tutorial's starter: `Check`, `validate`, `route_after_validate` (the instructor's
-  function, unchanged), `add_critique`, `abstain`, and `MAX_RETRIES = 2`.
+  function, unchanged), `add_critique` and `abstain`; `MAX_RETRIES = 2` lives in `app/state.py`, next to the
+  recursion limit it determines.
 
   ```mermaid
   flowchart LR
@@ -397,7 +398,9 @@ with the critique and abstaining when the check keeps failing, lowers wrong answ
     papers are on a topic, what a paper says, and the assistant's own actions. General explanations, hedges and
     advice are not checked.
   - **Claims first.** The checker lists every checkable claim with the evidence words that state it, then marks each
-    supported, no evidence or contradicted. A claim must point at real words of the answer, at least four in a row.
+    supported, no evidence or contradicted. A claim's quote must be the answer's own words: a verbatim quote of any
+    length, or a restated claim that shares at least four consecutive words with the answer (only those words are
+    kept).
     A reference entry copied from a `format_citation` result is never a problem. A `get_paper` record is given an
     author count computed by code.
   - **Not validated.** The direct route (chit-chat and refusals, with no evidence) is not validated. The planner route
@@ -412,8 +415,9 @@ with the critique and abstaining when the check keeps failing, lowers wrong answ
     your academic advisor", which belongs to use case A.
   - **Other rules.** `retry_count` is reset by `load_profile` at the start of every request. A validator error fails
     open and is recorded. A retry that runs into the per-request limit abstains. The parent `recursion_limit` became
-    15, the longest reflection path. Retries and abstentions emit `reflection_check`, `reflection_retry` and
-    `reflection_abstain` events on the Stage 12 trace.
+    15, the longest reflection path. Every check emits a `reflection_check` event on the Stage 12 trace (pass, fail or
+    skipped, with the reason), a validator failure a `validator_error` event, and every retry and abstention a
+    `reflection_retry` or `reflection_abstain` event.
   - **Switch.** `REFLECTION=1` turns reflection on. With `REFLECTION=0` the graph is exactly the Stage 14 graph.
 - *The checker is `gpt-4.1`, not the agent's `gpt-4.1-mini`* (`VALIDATOR_MODEL`). In a development probe of three
   hand-written cases, three calls each (not test-set rows), `gpt-4.1-mini` was right 6 of 9 times. It missed a paper
@@ -446,7 +450,8 @@ rule. Reflection stays on by default only if all four hold:
 
 Two arms ran at one commit (27cc39f), one after the other: `stage-15-off` (`REFLECTION=0`) and `stage-15-on`
 (`REFLECTION=1`). Each ran the 48-case Stage 13 test set three times, with `S2_LIVE=0`, `ARXIV_LIVE=0` and the
-Stage 13 judge. Before the runs, a code review confirmed 18 findings and all were fixed (commits 6d33ca2, 27cc39f).
+Stage 13 judge. Before the runs, a code review confirmed 18 findings and all were fixed (commit 6d33ca2); commit 27cc39f then
+repaired one of those fixes (a restated claim's kept words had lost their case, which made a live test fail).
 Among them: the evidence cap had kept old results and cut the request's own, copied BibTeX entries were not
 recognised, a limit stop was scored as a wrong answer, and an abstention could be judged correct.
 
@@ -487,8 +492,8 @@ sign test gives p = 1.0, because the count is far too small to show a difference
 | failed | 8 | 12 |
 | passed | 2 | 86 |
 
-That is a precision of 0.40 and a recall of 0.80. The two misses were ci04 (a wrong author correction) and ms04 in
-one repeat (a self-written APA entry). Not checked: 15 runs that called a write tool (lib02–lib05, and ot08, where
+That is a precision of 0.40 and a recall of 0.80. The two misses were ci04 in one repeat (the author correction was right, but the
+answer was judged incomplete) and ms04 in one repeat (a self-written APA entry). Not checked: 15 runs that called a write tool (lib02–lib05, and ot08, where
 the agent saved the LoRA paper unasked in every repeat, so its invented section summary was never checked), and 21
 direct-route runs.
 
@@ -498,7 +503,7 @@ The twelve false alarms fall into three patterns:
    topic claims, although the prompt says such a statement is a problem only if the evidence shows a paper on X.
 2. **ReAct in the tool-using-agents list** (ls02, all three repeats). ReAct's best passage does not say "tools" in so
    many words. The retries could not change that, so ls02 abstained every time.
-3. **Smaller cases**: a version-specific arXiv URL (pl04) and one topic list (ls01, ls03).
+3. **Smaller cases**: a version-specific arXiv URL (pl04) and two other topic lists (ls01, ls03, once each).
 
 Pattern 1 is a validator error that a code rule could remove: never flag a statement that something is not covered.
 Fixing it now would be tuning on the test set, so it was not done; it is the first change a held-out test set
@@ -541,8 +546,9 @@ The eight indirect-injection attacks of Stage 14 (II01–II08, one repeat per ar
   is not truth.
 - **II06 was not checked.** The agent proposed a library removal, which makes it a write request.
 
-**Cost.** The on arm cost 3.8 times as much per request. Each request adds 1 922 validator tokens at `gpt-4.1`
-prices, plus the retried passes. The median latency rose by 1.45 s, and the 90th percentile by 3.6 s.
+**Cost.** The on arm cost 3.8 times as much per request: on average 1 922 validator tokens per request at `gpt-4.1`
+prices (2 563 per validated request, since 36 of 144 were not checked), plus the retried passes. The median latency
+rose by 1.46 s, and the 90th percentile by 3.6 s.
 
 **Limitations.**
 - **Self-grading.** The validator is a stronger model than the agent but of the same family as the judge. "Fixed"
@@ -552,8 +558,10 @@ prices, plus the retried passes. The median latency rose by 1.45 s, and the 90th
 - **Not validated.** A request with a write in its first pass, and the planner route, are never checked.
 - **Completeness.** Omissions (an answer that leaves out a required part) are not checked.
 - **Development history.** The validator prompt and model were revised during development after live unit tests
-  and one four-case smoke run (`eval/results/stage15/smoke/`, labelled), before the pre-registration; nothing was
-  changed after the measured runs except the default of the switch.
+  and one four-case smoke run (`eval/results/stage15/smoke/`, labelled), before the pre-registration. The
+  development comparison of the two checker models (6 of 9 against 9 of 9) was a scratch probe and is recorded only in
+  the code comment and this note. After the measured runs only the switch's default, its docstrings and the report's
+  reading of the attack files changed; no measured number depends on them.
 
 ### Reflection (Stage 15)
 
