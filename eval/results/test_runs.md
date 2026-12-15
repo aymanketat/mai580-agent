@@ -130,3 +130,21 @@ At 8e50bd9 (before the review): `pytest -m "not live"` → 410 passed. After the
 
 At the stage-15 tag (the measured code with the default of REFLECTION switched to off, the report and the note):
 `pytest -m "not live"` → 419 passed (22 deselected); `pytest -m live` → 22 passed (100 s).
+
+## Stage 16 (tags `stage-16-loop` and `stage-16`)
+
+`tests/test_stage16.py`: 96 offline tests (the tutorial's `test_gate_blocks_less_safe_change`, and what it means for
+the instructor-shaped state; every gate check rejecting on its own; an invalid measurement being inconclusive; the
+scores read from harness-shaped files; v001 reproducing the Stage 15 prompts and leak registry byte for byte; the
+schema and proposal policy; the improvement graph with a stub proposer, harness and pre-check: a gate pass waiting for
+the human, approval deploying v002, rejection, a malformed decision, a gate failure, an invalid proposal, a failed,
+refused or interrupted measurement, repeats, a stale approval, a changed candidate, rollback; the hash chain and its
+head). Earlier tests changed: `tests/conftest.py` ignores AGENT_CONFIG; one Stage 15 test accepts the longer env
+allowlist.
+
+At 5b54963 (before the first review): `pytest -m "not live"` → 472 passed. After the first review's fixes (8578059):
+501 passed. After the second round (5afbb67 = tag `stage-16-loop`, the measured code): `pytest -m "not live"` → 516
+passed (22 deselected); `pytest -m live` → 22 passed (108 s).
+
+At the stage-16 tag (the measured code plus the results, the log and the notes; no code change after
+`stage-16-loop`): `pytest -m "not live"` → 516 passed (22 deselected).

@@ -6,8 +6,8 @@ checks references a student quotes, and reports Semantic Scholar citation counts
 grown stage by stage following the course tutorial; **Stages 1–15 are complete** (tags `stage-01`
 to `stage-15`). **Stage 16 (controlled self-improvement) is built and tested**: versioned config `config/v001.json`,
 the improvement graph in `improve/` (propose → test → gate → human approval → deploy, with rollback), frozen as tag
-`stage-16-loop`; the v001 baseline is measured (`improve/prereg.md`, `improve/log.jsonl`) and the improvement cycles
-are in progress.
+`stage-16-loop`. The loop ran the pre-registered maximum of three tested cycles (`improve/prereg.md`, `improve/log.jsonl`); all three
+candidates were rejected by the gate, so v001 remains deployed. Details are in `notes/M4_detailed.md`.
 
 ## What is implemented (Stages 1–15)
 
