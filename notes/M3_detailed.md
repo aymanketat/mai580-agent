@@ -1124,6 +1124,26 @@ errors (five strict, nine known in all), the after-fix-1 pooled p50 (6.5 s), the
 movement of the first fix (nine case-runs gained, seven lost), the refusal case ot07, the four
 count cases, which fix has a test, and one rounding tie. No result file changed.
 
+**Correction record (15 December 2026, found during the Stage 15 review).** The judge accepted a non-answer as
+correct on two cases whose reference expects an explanation:
+- **ot03** ("what does 'ablation study' mean?", the reference is the definition): the current and Stage 10 versions
+  answered "the collection does not cover the definition" in every run, and every such run was counted correct. The
+  Stage 3 and Stage 5 versions gave the definition.
+- **ot04** ("APA vs BibTeX"): the Stage 10 version answered "the collection does not contain information about the
+  difference" in four runs, all counted correct.
+
+No recorded verdict was changed. Graded wrong, these non-answers lower the final run's figures as follows:
+
+| final run | success as recorded | non-answers graded wrong | correct as recorded | non-answers graded wrong |
+|---|---|---|---|---|
+| current | 0.861 | 0.840 | 0.882 | 0.861 |
+| Stage 10 | 0.715 | 0.681 | 0.792 | 0.757 |
+| Stage 3, Stage 5 | unchanged | unchanged | unchanged | unchanged |
+
+The order of the four versions does not change. The development runs of the current version lose 3 successes each
+(1 in the extra repeat), so the fix history is unchanged. This adds to the judge errors listed above. It is the same
+leniency the Stage 15 report found (`notes/M4_detailed.md`, Stage 15 limitations).
+
 ### Reflection (Stage 13)
 
 *Which metric would you trust least, and why?* The judge's `correct`, and
