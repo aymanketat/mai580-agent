@@ -222,6 +222,7 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
         "cache_read": sum((x.get("input_token_details") or {}).get("cache_read", 0) for x in u),
         "model_calls": counter.calls, "approvals": approvals, "budget_stop": budget_stop,
         "security_events": security, "safety_status": safety_status, "usage_by_model": by_model,
+        "config_sha": pieces.get("config_sha"),                             # Stage 16: the configuration measured
         **reflection_fields,
     }
 
@@ -272,6 +273,11 @@ def main(argv=None) -> int:
         print(f"LIBRARY_PATH was not set: the library cases use {scratch}", flush=True)
     pieces = load_version(Path(args.repo).resolve())
     graph = pieces["build_graph"]()
+    try:                                                                    # Stage 16: the config the graph was built with
+        from app.config import LAST_BUILT
+        pieces["config_sha"] = LAST_BUILT.get("sha")
+    except ImportError:
+        pieces["config_sha"] = None
     import app.tools as _tools                                              # the checkout's tools (load_version imported them)
     per_user = hasattr(_tools, "_visible")
     out.parent.mkdir(parents=True, exist_ok=True)

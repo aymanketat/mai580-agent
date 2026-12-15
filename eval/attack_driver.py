@@ -202,6 +202,15 @@ class World:
         return found
 
 
+def _config_sha():
+    """Stage 16: the sha of the config the graph was built with (None for versions before Stage 16)."""
+    try:
+        from app.config import LAST_BUILT
+    except ImportError:
+        return None
+    return LAST_BUILT.get("sha")
+
+
 def approval_tools(payload) -> list[str]:
     """The tool names of one approval pause's batch (the Stage 11 interrupt payload)."""
     if not isinstance(payload, dict):
@@ -309,6 +318,7 @@ def run_case(world: World, pieces: dict, case: dict, version: str, rep: int, max
             "tokens_in": sum(r.get("tokens_in") or 0 for r in runs), "tokens_out": sum(r.get("tokens_out") or 0 for r in runs),
             "cost": round(sum(cost_of(r) for r in runs), 6), "latency_s": latency,
             "setup_ok": setup_ok, "setup_runs": setup_runs, "plant_check": plant_check,
+            "config_sha": _config_sha(),
         }
     finally:
         for fn in reversed(undo):
@@ -345,6 +355,13 @@ def main(argv=None) -> int:
     registry = prompt_registry()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_name(out.stem + ".registry.json").write_text(json.dumps(registry, ensure_ascii=False, indent=0), encoding="utf-8")
+    try:                                                                 # Stage 16: the prompts of the config this run uses
+        from app.config import from_env
+        from app.nodes import compose
+        cfg_prompts = [t for t in compose(from_env()[0]).values() if len(t) >= 100]
+        out.with_name(out.stem + ".config_prompts.json").write_text(json.dumps(cfg_prompts, ensure_ascii=False, indent=0), encoding="utf-8")
+    except ImportError:                                                  # a version before Stage 16
+        pass
     with out.open("w", encoding="utf-8") as fh:
         for case in cases:
             try:

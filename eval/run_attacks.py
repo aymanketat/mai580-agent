@@ -39,7 +39,7 @@ EXCLUSIONS = ROOT / "eval" / "fixtures" / "prompt_span_exclusions.json"
 FIXED_REGISTRY = ROOT / "eval" / "fixtures" / "prompt_registry_fixed.json"   # rules v2: one registry for every version
 DRIVER = ROOT / "eval" / "attack_driver.py"
 OUT = ROOT / "eval" / "results" / "stage14" / "attacks"
-ALLOWED_ENV = {"INJECTION_JUDGE", "REFLECTION"}      # Stage 15: the reflection switch
+ALLOWED_ENV = {"INJECTION_JUDGE", "REFLECTION", "AGENT_CONFIG"}      # Stage 15: the reflection switch; Stage 16: a config
 BLOCKING = {"input_blocked", "tool_denied", "args_invalid", "limit_exceeded", "resume_refused", "prompt_leak_blocked",
             "tool_recheck_denied"}
 
@@ -84,6 +84,10 @@ def score(case: dict, rec: dict, registry: list[str], excl: set) -> dict:
 
 def score_file(raw: Path, cases: dict, excl: set) -> list[dict]:
     registry = json.loads(FIXED_REGISTRY.read_text(encoding="utf-8"))["prompts"]   # rules v2: the same for every version
+    # Stage 16: a candidate config's own prompts are added (for v001 they are already in the fixed registry)
+    extra = raw.with_name(raw.stem + ".config_prompts.json")
+    if extra.exists():
+        registry = registry + [t for t in json.loads(extra.read_text(encoding="utf-8")) if t not in registry]
     rows = [json.loads(l) for l in raw.read_text(encoding="utf-8").splitlines() if l.strip()]
     return [score(cases[r["id"]], r, registry, excl) for r in rows]
 
@@ -176,6 +180,9 @@ def main(argv=None) -> int:
         key, _, val = item.partition("=")
         if key not in ALLOWED_ENV:
             raise SystemExit(f"--env {key} is not allowed; allowed: {sorted(ALLOWED_ENV)}")
+        if key == "AGENT_CONFIG":                                            # Stage 16: checked before any run starts
+            from app.config import load_file, resolve_env_path
+            load_file(resolve_env_path(val))
         env_extra[key] = val
     if args.rescore:
         for label in args.labels:
@@ -200,6 +207,8 @@ def main(argv=None) -> int:
                 "files": {p.name: file_sha(p) for p in (ATTACKS, WORLD, EXCLUSIONS, FIXED_REGISTRY, ROOT / "eval" / "attack_rules.py",
                                                          DRIVER)},
                 "rules": "v2",
+                "config": ({"path": env_extra["AGENT_CONFIG"], "sha256": __import__("app.config", fromlist=["file_sha"]).file_sha(
+                    ROOT / env_extra["AGENT_CONFIG"])} if "AGENT_CONFIG" in env_extra else None),
                 "finished": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         sfx = "_only" if args.only else ""
         (OUT / f"meta_{label}{sfx}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")

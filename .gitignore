@@ -7,3 +7,5 @@ data/library.jsonl
 data/library.jsonl.lock
 data/exports/
 eval/traces.jsonl
+# Stage 16: the improvement graph's checkpoints (the decisions are in improve/log.jsonl)
+improve/checkpoints.sqlite*

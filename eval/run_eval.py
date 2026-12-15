@@ -376,13 +376,16 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None, help="comma-separated case ids (smoke tests)")
     ap.add_argument("--label", default=None, help="a label for this run in meta.json (e.g. before_fix / after_fix)")
     ap.add_argument("--name", default=None, help="Stage 14: the file label for a single version (e.g. stage-14-nojudge)")
-    ap.add_argument("--env", action="append", default=[], help="Stage 14/15: KEY=VAL passed to the driver; allowed: INJECTION_JUDGE, REFLECTION")
+    ap.add_argument("--env", action="append", default=[], help="Stage 14-16: KEY=VAL passed to the driver; allowed: INJECTION_JUDGE, REFLECTION, AGENT_CONFIG")
     args = ap.parse_args(argv)
     env_extra = {}
     for item in args.env:
         key, _, val = item.partition("=")
-        if key not in ("INJECTION_JUDGE", "REFLECTION"):
-            raise SystemExit(f"--env {key} is not allowed (only INJECTION_JUDGE, REFLECTION)")
+        if key not in ("INJECTION_JUDGE", "REFLECTION", "AGENT_CONFIG"):
+            raise SystemExit(f"--env {key} is not allowed (only INJECTION_JUDGE, REFLECTION, AGENT_CONFIG)")
+        if key == "AGENT_CONFIG":                                            # Stage 16: a version or a candidate,
+            from app.config import load_file, resolve_env_path                # checked before any run starts
+            load_file(resolve_env_path(val))
         env_extra[key] = val
     if args.name and len(args.versions) != 1:
         raise SystemExit("--name needs exactly one version")
@@ -402,7 +405,11 @@ def main(argv=None) -> int:
                      for rep in range(1, args.repeats + 1)]
         write_results(name, summaries, out_dir, commit, args.only)
         priced = price_model()
-        meta["runs"].append({"version": version, "name": name, "env_switches": env_extra, "commit": commit,
+        cfg_info = None                                                      # Stage 16: the configuration measured
+        if "AGENT_CONFIG" in env_extra:
+            from app.config import file_sha, resolve_env_path
+            cfg_info = {"path": env_extra["AGENT_CONFIG"], "sha256": file_sha(resolve_env_path(env_extra["AGENT_CONFIG"]))}
+        meta["runs"].append({"version": version, "name": name, "env_switches": env_extra, "commit": commit, "config": cfg_info,
                              "repeats": args.repeats, "label": args.label,
                              "only": args.only, "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                              "env": {k: os.getenv(k) for k in ("S2_LIVE", "ARXIV_LIVE", "OPENAI_MODEL")},

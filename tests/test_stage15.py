@@ -336,7 +336,7 @@ def test_the_switch_is_allowed_through_both_harnesses():
     from eval import run_attacks
     assert "REFLECTION" in run_attacks.ALLOWED_ENV
     src = (Path(__file__).resolve().parents[1] / "eval" / "run_eval.py").read_text(encoding="utf-8")
-    assert '("INJECTION_JUDGE", "REFLECTION")' in src
+    assert '("INJECTION_JUDGE", "REFLECTION"' in src            # Stage 16 appends AGENT_CONFIG to the allowlist
 
 
 def test_sign_test():
