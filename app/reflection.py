@@ -273,7 +273,8 @@ def validate(state: State, config=None) -> dict:
     if reason == "guard_message" and attempt > 1 and state.get("safety_status") == "limit":
         # a retry ran into the per-request limit: there is no supported answer, so abstain (review of Stage 15)
         emit({"event": "reflection_check", "attempt": attempt, "outcome": "limit_on_retry", "score": 0.0})
-        return {"evaluation_score": 0.0, "critique": state.get("critique") or [], "retry_count": MAX_RETRIES}
+        return {"evaluation_score": 0.0, "critique": state.get("critique") or [],
+                "retry_count": state.get("max_retries", MAX_RETRIES)}
     if reason:
         emit({"event": "reflection_check", "attempt": attempt, "outcome": f"skipped:{reason}", "score": 1.0})
         return {"evaluation_score": 1.0, "critique": []}
@@ -298,7 +299,7 @@ def route_after_validate(state) -> str:
     """The instructor's routing function, unchanged."""
     if state["evaluation_score"] == 1.0:
         return "respond"
-    if state.get("retry_count", 0) < MAX_RETRIES:
+    if state.get("retry_count", 0) < state.get("max_retries", MAX_RETRIES):   # Stage 16: the config's budget
         return "add_critique"
     return "abstain"
 
@@ -326,8 +327,10 @@ def abstain(state) -> dict:
     return {"messages": _hide_last_draft(state) + [AIMessage(REFUSALS["abstain"], additional_kwargs={"reflection": "abstain"})]}
 
 
-def reset_per_request(node):
-    """Wrap load_profile (the first node of every answered request) so each request starts with retry_count 0."""
+def reset_per_request(node, max_retries: int = MAX_RETRIES):
+    """Wrap load_profile (the first node of every answered request) so each request starts with retry_count 0.
+    Stage 16: it also sets the request's retry budget from the config (reflection.max_retries)."""
     def load_profile(state: State, runtime: Runtime[Context]) -> dict:
-        return {**node(state, runtime), "retry_count": 0, "critique": [], "evaluation_score": None}
+        return {**node(state, runtime), "retry_count": 0, "critique": [], "evaluation_score": None,
+                "max_retries": max_retries}
     return load_profile

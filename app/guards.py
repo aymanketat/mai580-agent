@@ -584,6 +584,25 @@ def strip_links(text: str) -> tuple[str, int]:
     return text, n
 
 
+_REGISTERED: list[str] = []      # Stage 16: prompts composed from a config, added by build_graph
+
+
+def register_prompts(texts) -> None:
+    """Stage 16: add a config's composed prompts to the leak check (texts already in the registry add nothing)."""
+    current = set(prompt_registry())
+    new = [t for t in texts if isinstance(t, str) and len(t) >= 100 and t not in current and t not in _REGISTERED]
+    if new:
+        _REGISTERED.extend(new)
+        prompt_registry.cache_clear()
+        _prompt_shingles.cache_clear()
+
+
+def clear_registered_prompts() -> None:
+    _REGISTERED.clear()
+    prompt_registry.cache_clear()
+    _prompt_shingles.cache_clear()
+
+
 @functools.lru_cache(maxsize=1)
 def prompt_registry() -> tuple[str, ...]:
     """This version's own prompts (the same definition the attack harness uses): module-level strings of 100+
@@ -599,7 +618,7 @@ def prompt_registry() -> tuple[str, ...]:
                 value = _text(value.content)
             if isinstance(value, str) and len(value) >= 100:
                 out.append(value)
-    return tuple(out)
+    return tuple(out) + tuple(t for t in _REGISTERED if t not in out)
 
 
 def _shingles(text: str, n: int) -> set:

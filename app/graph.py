@@ -24,7 +24,10 @@ from app.nodes import (
     load_profile, remember,
     retrieve, grounded_answer,
     recent, _drop_unanswered_tool_calls, _text,
+    compose, make_agent, make_answer_general, make_classify_complexity, make_grounded_answer, make_retrieve,   # Stage 16
 )
+from app import config as agent_config                  # Stage 16: the versioned configuration
+from app.guards import register_prompts                 # Stage 16: a config's prompts join the leak check
 from app.planning import build_planner_graph, build_react_graph, make_plan_execute   # Stage 9
 from app.guards import input_guard, output_guard, refuse, route_after_input            # Stage 14
 from app.reflection import (VALIDATED, abstain, add_critique, reflection_enabled,        # Stage 15
@@ -146,12 +149,12 @@ def build_workflow():
     return builder.compile()
 
 
-def build_rag_graph():
+def build_rag_graph(cfg=None):
     """Stage 8 workflow RAG: retrieve -> grounded_answer (one embedding, one model call); the
-    'predictable' architecture."""
+    'predictable' architecture. Stage 16: the nodes of a config (default: the module's, i.e. v001)."""
     builder = StateGraph(State, output_schema=RagOutput)
-    builder.add_node("retrieve", retrieve)
-    builder.add_node("grounded_answer", grounded_answer)
+    builder.add_node("retrieve", make_retrieve(cfg) if cfg is not None else retrieve)
+    builder.add_node("grounded_answer", make_grounded_answer(cfg) if cfg is not None else grounded_answer)
     builder.add_edge(START, "retrieve")
     builder.add_edge("retrieve", "grounded_answer")
     builder.add_edge("grounded_answer", END)
@@ -239,20 +242,22 @@ SUBGRAPH_FOR_LEVEL = {"simple": "direct_answer", "predictable": "workflow", "com
 COMPLEX_ROUTES = {"agent": "agent", "planner": "plan_execute"}   # Stage 9's data keeps the planner off the default path
 
 
-def _architecture(route: str):
-    """The node the hybrid and the single-architecture versions share for each route."""
+def _architecture(route: str, cfg=None):
+    """The node the hybrid and the single-architecture versions share for each route. Stage 16: built from a config
+    when one is given (the planner route keeps its own prompts)."""
     if route == "direct_answer":
-        return build_direct_graph()                        # compiled graph used as a node (tutorial API)
+        return build_direct_graph(make_answer_general(cfg)) if cfg is not None else build_direct_graph()
     if route == "workflow":
-        return build_rag_graph()                           # compiled graph used as a node
+        return build_rag_graph(cfg)                        # compiled graph used as a node
     if route == "agent":
-        return make_run_agent(build_agent_graph())         # wrapped: own budget, never aborts the run
+        return make_run_agent(build_agent_graph(make_agent(cfg)) if cfg is not None else build_agent_graph())   # own budget
     if route == "plan_execute":
         return make_plan_execute(build_planner_graph())    # wrapped: fresh state, past_steps never shared
     raise ValueError(f"unknown architecture {route!r}")
 
 
-def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, store=None, reflection: bool = False):
+def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, store=None, reflection: bool = False,
+                 cfg=None):
     """classify_complexity -(route_by_complexity)-> {direct_answer | workflow | agent or plan_execute}.
     memory=True adds load_profile before and remember after (the deployed graph); memory=False is the
     experiment's hybrid version, so a single-architecture version differs from it by exactly the
@@ -261,16 +266,17 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
         raise ValueError(f"complex_route must be one of {sorted(COMPLEX_ROUTES)}, not {complex_route!r}")
     routes = {**SUBGRAPH_FOR_LEVEL, "complex": COMPLEX_ROUTES[complex_route]}
     builder = StateGraph(State, context_schema=Context)
-    builder.add_node("classify_complexity", classify_complexity)
+    builder.add_node("classify_complexity", make_classify_complexity(cfg) if cfg is not None else classify_complexity)
     for node in sorted(set(routes.values())):
-        builder.add_node(node, _architecture(node))
+        builder.add_node(node, _architecture(node, cfg))
     builder.add_conditional_edges("classify_complexity", route_by_complexity, routes)
     if memory:
         # Stage 14: input_guard first (a blocked request is refused and ends there), output_guard last
         builder.add_node("input_guard", input_guard)
         builder.add_node("refuse", refuse)
         # Stage 7: read the user's profile first; Stage 15: and start the request with no retries
-        builder.add_node("load_profile", reset_per_request(load_profile) if reflection else load_profile)
+        builder.add_node("load_profile", reset_per_request(load_profile, (cfg or agent_config.V001).reflection.max_retries)
+                         if reflection else load_profile)
         builder.add_node("remember", remember)
         builder.add_node("output_guard", output_guard)
         builder.add_edge(START, "input_guard")
@@ -304,7 +310,7 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, store=None, complex_route: str = "agent", reflection: bool | None = None):
+def build_graph(checkpointer=None, store=None, complex_route: str = "agent", reflection: bool | None = None, config=None):
     """The deployed graph: load_profile -> classify_complexity -> one architecture -> remember.
     Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in the
     invoke config, so a thread remembers earlier turns.
@@ -322,8 +328,15 @@ def build_graph(checkpointer=None, store=None, complex_route: str = "agent", ref
     """
     if reflection is None:                                # Stage 15: REFLECTION=0 builds the Stage 14 graph
         reflection = reflection_enabled()
+    # Stage 16: the configuration (an AgentConfig passed in, else AGENT_CONFIG, else config/v001.json)
+    if config is None:
+        config, sha, path = agent_config.from_env()
+    else:
+        sha, path = None, None
+    agent_config.LAST_BUILT.update(version=config.version, sha=sha, path=path)
+    register_prompts(compose(config).values())           # a candidate's new text is covered by the output guard's leak check
     return build_hybrid(memory=True, complex_route=complex_route, checkpointer=checkpointer, store=store,
-                        reflection=reflection)
+                        reflection=reflection, cfg=config)
 
 
 def build_fixed(route: str):

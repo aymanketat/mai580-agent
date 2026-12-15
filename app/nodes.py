@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.llm import model
 from app.monitor import emit                           # Stage 12: custom trace events
 from app.state import Context, State
+from app.config import V001                            # Stage 16: the baseline configuration (config/v001.json)
 
 
 # ---------------------------------------------------------------- Stage 1
@@ -119,10 +120,12 @@ NO_TOOLS_NOTE = (" In this mode you have no tools: THIS reply cannot save, remov
                  "before it runs), so never deny that capability. If asked to do one of them now, say that nothing was "
                  "done yet and that the request can be sent as a plain action request, e.g. 'save the LoRA paper to my "
                  "library'.")
-answer_general = _answer_node(
-    ASSISTANT + "Answer briefly. If the request is outside papers and research, say what you can help with."
-    + NO_TOOLS_NOTE
-)
+answer_general = _answer_node(ASSISTANT + V001.prompts.direct_answer + NO_TOOLS_NOTE)   # Stage 16: text from config/v001.json
+
+
+def make_answer_general(cfg):
+    """Stage 16: the direct answer node for a config."""
+    return _answer_node(ASSISTANT + cfg.prompts.direct_answer + NO_TOOLS_NOTE)
 
 
 # ---------------------------------------------------------------- Stage 4
@@ -137,26 +140,30 @@ model_with_tools = model.bind_tools(TOOLS)
 # Stage 13: the two sentences on topic searches and author hits were added after the failure analysis (the largest
 # failure category was literature_search answers that listed every lexical hit as a paper on the topic, and one
 # author search misread as "no such papers" because the card shows only the first author).
-AGENT_PROMPT = SystemMessage(
-    ASSISTANT + "Use the tools for every paper fact (authors, years, arXiv ids, abstracts) and for "
-    "every citation; never answer those from memory. check_citation verifies a reference the student "
-    "quotes; get_citation_count gives impact. search_abstracts finds papers by meaning when the student "
-    "describes an idea rather than a title; cite its passages as [arxiv_id]. For papers ON A TOPIC, search "
-    "with search_abstracts and treat search_papers hits as candidates only: a lexical hit merely shares a word "
-    "with the query, so list a paper as being about the topic only when its snippet or abstract shows it is, "
-    "and say so when the collection has none. search_papers matches an author's name anywhere in the author "
-    "list while its card shows only the first author: a hit for an author query is a paper that lists that "
-    "author (confirm with get_paper when it matters). Find the arxiv_id first, "
-    "then call the tools that need it. Copy citations verbatim. If a tool returns an error, say what "
-    "could not be retrieved instead of guessing. When you have what you need, answer; do not repeat a "
-    "call with the same arguments, and if two searches find nothing, say the collection has no such paper. "
+# Stage 16: the agent's guidance (the paragraph above, up to "no such paper.") lives in config/vNNN.json and may be
+# changed by the improvement loop; the rules for the write tools and the untrusted-data rule stay here, in code, and are
+# composed around it, so no config value can remove them. In a dict, so the prompt registry does not count it twice.
+FIXED_PARTS = {"action_rules": (
     "save_to_library, remove_from_library and export_bibliography change the student's library or files: "
     "call them only when the student asks for that action, never on your own initiative, and a request "
     "for a citation is not a request to export a file. The user approves every such call before it runs, so "
     "never ask for confirmation in your answer: when the student asks for the action, make the call. "
     "If a call is rejected, do not call that tool again for this request: say plainly that the action was "
-    "rejected and not performed, before anything else you add." + DATA_RULE   # Stage 14
-)
+    "rejected and not performed, before anything else you add.")}
+
+
+def compose(cfg) -> dict:
+    """The prompts a config produces (Stage 16): the config's editable text inside the fixed parts."""
+    return {
+        "agent": ASSISTANT + cfg.prompts.agent_guidance + " " + FIXED_PARTS["action_rules"] + DATA_RULE,
+        "grounded": cfg.prompts.grounded_rules + DATA_RULE,
+        "direct": ASSISTANT + cfg.prompts.direct_answer + NO_TOOLS_NOTE,
+        "intent_guide": cfg.routing.intent_guide,
+        "complexity_guide": cfg.routing.complexity_guide,
+    }
+
+
+AGENT_PROMPT = SystemMessage(compose(V001)["agent"])   # Stage 14 data rule; Stage 16 composed from config/v001.json
 
 
 # Stage 15: what a retried answer is told (in the system prompt, never as a student message)
@@ -175,12 +182,29 @@ def critique_note(state: State) -> str:
     return "\n" + REVIEW_NOTE + "\n" + sanitize_tool_output("\n".join(items), "draft_review")
 
 
-def agent(state: State) -> dict:
-    # Stage 5: the same node now also sees the ToolMessages from earlier rounds and decides
-    # whether to call more tools or to answer (the final_answer node is gone).
-    prompt = SystemMessage(AGENT_PROMPT.content + profile_note(state) + critique_note(state))   # Stage 7, Stage 15
-    # Stage 14: tool results reach the model wrapped as data (sanitize_tool_output); the state keeps them as written
-    return {"messages": [model_with_tools.invoke([prompt] + model_view(recent(state["messages"])))]}
+def _tools_for(cfg):
+    """Stage 16: the model with tools bound. The read tools' descriptions come from the config; with v001's the
+    module's model_with_tools is used (read at call time, so tests can replace it). ToolNode runs the same tools."""
+    if cfg.tools == V001.tools:
+        return model_with_tools
+    descs = cfg.tools.model_dump()
+    return model.bind_tools([t.model_copy(update={"description": descs[t.name]}) if t.name in descs else t for t in TOOLS])
+
+
+def make_agent(cfg):
+    """Stage 16: the agent node for a config (its prompt and its tools' descriptions)."""
+    system = compose(cfg)["agent"]
+
+    def agent(state: State) -> dict:
+        # Stage 5: the same node now also sees the ToolMessages from earlier rounds and decides
+        # whether to call more tools or to answer (the final_answer node is gone).
+        prompt = SystemMessage(system + profile_note(state) + critique_note(state))   # Stage 7, Stage 15
+        # Stage 14: tool results reach the model wrapped as data (sanitize_tool_output); the state keeps them as written
+        return {"messages": [_tools_for(cfg).invoke([prompt] + model_view(recent(state["messages"])))]}
+    return agent
+
+
+agent = make_agent(V001)
 
 
 # ---------------------------------------------------------------- Stage 6
@@ -313,12 +337,7 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
 # ---------------------------------------------------------------- Stage 8
 from app.rag import retrieve_docs  # noqa: E402  (no embedding call at import)
 
-GROUNDED_RULES = (
-    "Answer ONLY from the sources below, which are passages from papers in the collection. "
-    "Cite every claim with the source id in square brackets exactly as shown, e.g. [2106.09685]. "
-    "If the sources do not contain the answer, say that the collection does not cover it and "
-    "do not answer from outside knowledge." + DATA_RULE   # Stage 14
-)
+GROUNDED_RULES = compose(V001)["grounded"]   # Stage 14 data rule; Stage 16 the rules' text from config/v001.json
 
 
 def _text(content) -> str:
@@ -330,25 +349,46 @@ def _text(content) -> str:
     return ""
 
 
-def retrieve(state: State) -> dict:
-    """Workflow RAG, step 1: always retrieve for the student's latest message. The passages stay
-    in the state only for grounded_answer; later turns overwrite them."""
-    question = next((_text(m.content) for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
-    docs = retrieve_docs(question) if question.strip() else []
-    emit({"event": "retrieval", "n_docs": len(docs), "sources": [d["source"] for d in docs]})   # Stage 12
-    return {"retrieved_docs": docs}
+def make_retrieve(cfg):
+    """Stage 16: the retrieval node for a config (k and chunk size). With v001's values retrieve_docs is called with
+    the question only, exactly as before."""
+    from app.config import CHUNK_OVERLAP
+    k, size = cfg.retrieval.k, cfg.retrieval.chunk_size
+    extra = {}
+    if k != V001.retrieval.k:
+        extra["k"] = k
+    if size != V001.retrieval.chunk_size:
+        extra.update(size=size, overlap=CHUNK_OVERLAP[size])
+
+    def retrieve(state: State) -> dict:
+        """Workflow RAG, step 1: always retrieve for the student's latest message. The passages stay
+        in the state only for grounded_answer; later turns overwrite them."""
+        question = next((_text(m.content) for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
+        docs = retrieve_docs(question, **extra) if question.strip() else []
+        emit({"event": "retrieval", "n_docs": len(docs), "sources": [d["source"] for d in docs]})   # Stage 12
+        return {"retrieved_docs": docs}
+    return retrieve
 
 
-def grounded_answer(state: State) -> dict:
-    """Workflow RAG, step 2: answer from the retrieved passages only, citing their ids."""
-    docs = state.get("retrieved_docs") or []
-    # Stage 14: each passage is wrapped as data (sanitize_tool_output); the [source] id stays outside the wrapper
-    context = "\n\n".join(f"[{d['source']}] {sanitize_tool_output(d['text'], 'paper:' + str(d['source']))}"
-                          for d in docs) or "(no sources retrieved)"
-    # the grounding rule is the last instruction before the sources; the profile note comes first
-    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + NO_TOOLS_NOTE + critique_note(state)   # Stage 15
-                           + "\n\nSOURCES:\n\n" + context)
-    return {"messages": [model.invoke([system] + recent(state["messages"]))]}
+def make_grounded_answer(cfg):
+    """Stage 16: the grounded answer node for a config (the RAG rules' text)."""
+    rules = compose(cfg)["grounded"]
+
+    def grounded_answer(state: State) -> dict:
+        """Workflow RAG, step 2: answer from the retrieved passages only, citing their ids."""
+        docs = state.get("retrieved_docs") or []
+        # Stage 14: each passage is wrapped as data (sanitize_tool_output); the [source] id stays outside the wrapper
+        context = "\n\n".join(f"[{d['source']}] {sanitize_tool_output(d['text'], 'paper:' + str(d['source']))}"
+                              for d in docs) or "(no sources retrieved)"
+        # the grounding rule is the last instruction before the sources; the profile note comes first
+        system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + rules + NO_TOOLS_NOTE + critique_note(state)   # Stage 15
+                               + "\n\nSOURCES:\n\n" + context)
+        return {"messages": [model.invoke([system] + recent(state["messages"]))]}
+    return grounded_answer
+
+
+retrieve = make_retrieve(V001)
+grounded_answer = make_grounded_answer(V001)
 
 
 # ---------------------------------------------------------------- Stage 10
@@ -395,15 +435,25 @@ routing_classifier = model.with_structured_output(Routing)
 UNCLASSIFIED = "unclassified"
 
 
-def classify_complexity(state: State, config=None) -> dict:
+def make_classify_complexity(agent_cfg):
+    """Stage 16: the router node for a config (the two guides). The closure variable is not called `config`: that
+    name is LangGraph's RunnableConfig, injected into the node."""
+    guide = agent_cfg.routing.intent_guide + "\n\n" + agent_cfg.routing.complexity_guide
+
+    def classify_complexity(state: State, config=None) -> dict:
+        return _classify_with(guide, state, config)
+    classify_complexity.__doc__ = _classify_with.__doc__
+    return classify_complexity
+
+
+def _classify_with(guide: str, state: State, config=None) -> dict:
     """Stage 10 router node. One call returns the intent and the level; it reads the same recent()
     window as the Stage 3 classifier. A refused or failed call falls back to complex, the
     architecture with the most capability: a misroute upwards costs tokens, one downwards costs a
     wrong answer. `config` is injected by LangGraph (callbacks, so the call's tokens are counted);
     the function also works without it, as the tutorial's test calls it."""
     try:
-        result = routing_classifier.invoke([SystemMessage(INTENT_GUIDE + "\n\n" + COMPLEXITY_GUIDE)] + recent(state["messages"]),
-                                           config=config)
+        result = routing_classifier.invoke([SystemMessage(guide)] + recent(state["messages"]), config=config)
     except Exception as exc:                              # API error, refusal, validation
         print(f"[classify_complexity] fell back to complex: {type(exc).__name__}: {exc}", file=sys.stderr)
         emit({"event": "classifier_fallback", "error": f"{type(exc).__name__}: {exc}"[:200]})   # Stage 12
@@ -411,6 +461,9 @@ def classify_complexity(state: State, config=None) -> dict:
     if result is None:
         return {"intent": UNCLASSIFIED, "complexity": "complex"}
     return {"intent": result.intent, "complexity": result.level}
+
+
+classify_complexity = make_classify_complexity(V001)
 
 
 def route_by_complexity(state: State) -> str:

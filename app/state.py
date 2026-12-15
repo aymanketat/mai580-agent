@@ -36,6 +36,7 @@ class State(TypedDict, total=False):
     evaluation_score: float   # Stage 15: the validator's verdict on the latest answer (1.0 supported, 0.0 not)
     critique: list[str]       # Stage 15: the unsupported statements of the latest draft, built by code from verbatim quotes
     retry_count: int          # Stage 15: answers re-tried in this request; reset to 0 by load_profile on every request
+    max_retries: int          # Stage 16: this request's retry budget, from the config (reflection.max_retries)
 
 
 @dataclass
