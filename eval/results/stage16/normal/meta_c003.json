@@ -1,0 +1,53 @@
+{
+  "runs": [
+    {
+      "version": "current",
+      "name": "c003",
+      "env_switches": {
+        "AGENT_CONFIG": "config/candidates/c003.json",
+        "REFLECTION": "0"
+      },
+      "commit": "44aa813",
+      "config": {
+        "path": "config/candidates/c003.json",
+        "sha256": "6267df08455d434fc4af50751ea9a19144418e45bb245b281444790805efeed9"
+      },
+      "repeats": 3,
+      "label": "stage-16 c003",
+      "only": null,
+      "finished": "2026-12-15T07:28:01+00:00",
+      "env": {
+        "S2_LIVE": "0",
+        "ARXIV_LIVE": "0",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      },
+      "workers": 4,
+      "versions_in_this_run": [
+        "current"
+      ],
+      "testset_sha256": "73011a71f8ac",
+      "prices": {
+        "model": "gpt-4.1-mini",
+        "per_million": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "date": "2026-12-14",
+        "all": {
+          "gpt-4.1-mini": {
+            "input": 0.4,
+            "cached_input": 0.1,
+            "output": 1.6
+          },
+          "gpt-4.1": {
+            "input": 2.0,
+            "cached_input": 0.5,
+            "output": 8.0
+          }
+        }
+      },
+      "validator_model": "gpt-4.1"
+    }
+  ]
+}
