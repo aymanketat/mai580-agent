@@ -4,7 +4,10 @@ MAI 580 course project (Use Case B). A LangGraph agent that answers questions ab
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
 grown stage by stage following the course tutorial; **Stages 1–15 are complete** (tags `stage-01`
-to `stage-15`). Stage 16 is not started.
+to `stage-15`). **Stage 16 (controlled self-improvement) is built and tested**: versioned config `config/v001.json`,
+the improvement graph in `improve/` (propose → test → gate → human approval → deploy, with rollback), frozen as tag
+`stage-16-loop`; the v001 baseline is measured (`improve/prereg.md`, `improve/log.jsonl`) and the improvement cycles
+are in progress.
 
 ## What is implemented (Stages 1–15)
 
