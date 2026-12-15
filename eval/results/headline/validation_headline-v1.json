@@ -1,0 +1,70 @@
+{
+ "n": 120,
+ "prompt_version": "headline-v1",
+ "judge_model": "gpt-4.1-mini",
+ "computed_at": "2026-12-15T13:26:39+00:00",
+ "success": {
+  "agree": 109,
+  "of": 120,
+  "agreement": 0.908,
+  "kappa": 0.773,
+  "judge_yes_panel_no": 9,
+  "judge_no_panel_yes": 2,
+  "per_system": {
+   "direct": "24/30",
+   "workflow": "28/30",
+   "agent": "29/30",
+   "hybrid": "28/30"
+  },
+  "totals": {
+   "direct": {
+    "panel": 10,
+    "judge": 16
+   },
+   "workflow": {
+    "panel": 18,
+    "judge": 18
+   },
+   "agent": {
+    "panel": 28,
+    "judge": 29
+   },
+   "hybrid": {
+    "panel": 27,
+    "judge": 27
+   }
+  }
+ },
+ "content": {
+  "agree": 112,
+  "of": 120,
+  "agreement": 0.933,
+  "kappa": 0.798,
+  "judge_yes_panel_no": 4,
+  "judge_no_panel_yes": 4,
+  "per_system": {
+   "direct": "26/30",
+   "workflow": "28/30",
+   "agent": "29/30",
+   "hybrid": "29/30"
+  },
+  "totals": {
+   "direct": {
+    "panel": 20,
+    "judge": 20
+   },
+   "workflow": {
+    "panel": 19,
+    "judge": 19
+   },
+   "agent": {
+    "panel": 28,
+    "judge": 29
+   },
+   "hybrid": {
+    "panel": 28,
+    "judge": 27
+   }
+  }
+ }
+}

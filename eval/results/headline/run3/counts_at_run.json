@@ -1,0 +1,183 @@
+{
+ "copied_at": "2026-12-15T13:44:36+00:00",
+ "cache_dir": "C:\\Users\\Wel\\Documents\\mai580-agent\\data\\cache\\semantic_scholar",
+ "ttl_hours": "1000000",
+ "entries": {
+  "1301.3781": {
+   "arxiv_id": "1301.3781",
+   "retrieved_at": "2026-12-13T23:15:08Z",
+   "data": {
+    "paperId": "f6b51c8753a871dc94ff32152c00c01e94f90f09",
+    "title": "Efficient Estimation of Word Representations in Vector Space",
+    "year": 2013,
+    "citationCount": 36569,
+    "influentialCitationCount": 4671
+   }
+  },
+  "1312.6114": {
+   "arxiv_id": "1312.6114",
+   "retrieved_at": "2026-12-13T23:39:29Z",
+   "data": {
+    "paperId": "5f5dc5b9a2ba710937e2c413b37b053cd673df02",
+    "title": "Auto-Encoding Variational Bayes",
+    "year": 2013,
+    "citationCount": 18966,
+    "influentialCitationCount": 3187
+   }
+  },
+  "1409.0473": {
+   "arxiv_id": "1409.0473",
+   "retrieved_at": "2026-12-13T23:22:20Z",
+   "data": {
+    "paperId": "fa72afa9b2cbc8f0d7b05d52548906610ffbb9c5",
+    "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+    "year": 2014,
+    "citationCount": 31164,
+    "influentialCitationCount": 2673
+   }
+  },
+  "1412.6980": {
+   "arxiv_id": "1412.6980",
+   "retrieved_at": "2026-12-14T00:05:13Z",
+   "data": {
+    "paperId": "cf5cf758f1b00214d70e34f8a57813557dc03e17",
+    "title": "Adam: A Method for Stochastic Optimization",
+    "year": 2014,
+    "citationCount": 177405,
+    "influentialCitationCount": 27943
+   }
+  },
+  "1706.03762": {
+   "arxiv_id": "1706.03762",
+   "retrieved_at": "2026-12-13T23:20:35Z",
+   "data": {
+    "paperId": "204e3073870fae3d05bcbc2f6a8e263d9b72e776",
+    "title": "Attention is All you Need",
+    "year": 2017,
+    "citationCount": 209011,
+    "influentialCitationCount": 21904
+   }
+  },
+  "1810.06507": {
+   "arxiv_id": "1810.06507",
+   "retrieved_at": "2026-12-13T23:55:36Z",
+   "data": {
+    "paperId": "1dbd9e400de2e44d1c8d30140f3f12192f82aa21",
+    "title": "Boosted Kerr black holes in general relativity",
+    "year": 2018,
+    "citationCount": 5,
+    "influentialCitationCount": 1
+   }
+  },
+  "1908.10084": {
+   "arxiv_id": "1908.10084",
+   "retrieved_at": "2026-12-14T00:16:04Z",
+   "data": {
+    "paperId": "93d63ec754f29fa22572615320afe0521f7ec66d",
+    "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+    "year": 2019,
+    "citationCount": 23424,
+    "influentialCitationCount": 2772
+   }
+  },
+  "2010.11929": {
+   "arxiv_id": "2010.11929",
+   "retrieved_at": "2026-12-13T19:29:27Z",
+   "data": {
+    "paperId": "268d347e8a55b5eb82fb5e7d2f800e33c75ab18a",
+    "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+    "year": 2020,
+    "citationCount": 77174,
+    "influentialCitationCount": 8065
+   }
+  },
+  "2103.00020": {
+   "arxiv_id": "2103.00020",
+   "retrieved_at": "2026-12-13T23:54:49Z",
+   "data": {
+    "paperId": "6f870f7f02a8c59c3e23f407f3ef00dd1dcf8fc4",
+    "title": "Learning Transferable Visual Models From Natural Language Supervision",
+    "year": 2021,
+    "citationCount": 62955,
+    "influentialCitationCount": 11292
+   }
+  },
+  "2106.09685": {
+   "arxiv_id": "2106.09685",
+   "retrieved_at": "2026-12-13T23:00:13Z",
+   "data": {
+    "paperId": "a8ca46b171467ceb2d7652fbfb67fe701ad86092",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "year": 2021,
+    "citationCount": 27668,
+    "influentialCitationCount": 3794
+   }
+  },
+  "2203.02155": {
+   "arxiv_id": "2203.02155",
+   "retrieved_at": "2026-12-13T23:05:01Z",
+   "data": {
+    "paperId": "d766bffc357127e0dc86dd69561d5aeb520d6f4c",
+    "title": "Training language models to follow instructions with human feedback",
+    "year": 2022,
+    "citationCount": 26807,
+    "influentialCitationCount": 2604
+   }
+  },
+  "2302.04761": {
+   "arxiv_id": "2302.04761",
+   "retrieved_at": "2026-12-13T23:05:04Z",
+   "data": {
+    "paperId": "53d128ea815bcc0526856eb5a9c42cc977cb36a7",
+    "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+    "year": 2023,
+    "citationCount": 7215,
+    "influentialCitationCount": 245
+   }
+  },
+  "2302.13971": {
+   "arxiv_id": "2302.13971",
+   "retrieved_at": "2026-12-13T23:03:54Z",
+   "data": {
+    "paperId": "57e849d0de13ed5f91d086936296721d4ff75a75",
+    "title": "LLaMA: Open and Efficient Foundation Language Models",
+    "year": 2023,
+    "citationCount": 23124,
+    "influentialCitationCount": 2336
+   }
+  },
+  "2303.11366": {
+   "arxiv_id": "2303.11366",
+   "retrieved_at": "2026-12-13T23:37:56Z",
+   "data": {
+    "paperId": "0671fd553dd670a4e820553a974bc48040ba0819",
+    "title": "Reflexion: language agents with verbal reinforcement learning",
+    "year": 2023,
+    "citationCount": 7431,
+    "influentialCitationCount": 499
+   }
+  },
+  "2305.10601": {
+   "arxiv_id": "2305.10601",
+   "retrieved_at": "2026-12-13T23:20:25Z",
+   "data": {
+    "paperId": "2f3822eb380b5e753a6d579f31dfc3ec4c4a0820",
+    "title": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+    "year": 2023,
+    "citationCount": 5611,
+    "influentialCitationCount": 327
+   }
+  },
+  "2307.09288": {
+   "arxiv_id": "2307.09288",
+   "retrieved_at": "2026-12-13T23:04:09Z",
+   "data": {
+    "paperId": "104b0bb1da562d53cbda87aec79ef6a2827d191a",
+    "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+    "year": 2023,
+    "citationCount": 19455,
+    "influentialCitationCount": 2392
+   }
+  }
+ }
+}

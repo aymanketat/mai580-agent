@@ -588,7 +588,7 @@ def write_chart(summary: dict, dst: Path) -> None:
     """Mean cost per request (log x) against mean verified successes of 30 (y), with min–max bars on both axes.
     Single hue; identity by direct labels. Static SVG for the notes and PDF (no hover layer)."""
     INK, MUTED, GRID, BLUE = "#1f2328", "#59636e", "#d0d7de", "#257de0"
-    W, H, L, R, T, B = 720, 420, 70, 30, 40, 70
+    W, H, L, R, T, B = 720, 440, 70, 30, 66, 70
     pts = {s: d["agg"] for s, d in summary["systems"].items()}
     lo = 10 ** math.floor(math.log10(min(a["cost_per_req"]["min"] for a in pts.values())))
     hi = 10 ** math.ceil(math.log10(max(a["cost_per_req"]["max"] for a in pts.values())))
@@ -616,8 +616,10 @@ def write_chart(summary: dict, dst: Path) -> None:
         o.append(f'<line x1="{x(a["cost_per_req"]["min"]):.1f}" x2="{x(a["cost_per_req"]["max"]):.1f}" y1="{cy:.1f}" y2="{cy:.1f}" stroke="{BLUE}" stroke-width="2"/>')
         o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{y(a["success"]["min"]):.1f}" y2="{y(a["success"]["max"]):.1f}" stroke="{BLUE}" stroke-width="2"/>')
         o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{BLUE}" stroke="#ffffff" stroke-width="2"/>')
-        o.append(f'<text x="{cx + 9:.1f}" y="{cy - 7:.1f}" font-size="12" fill="{INK}">{label[s]}</text>')
-        o.append(f'<text x="{cx + 9:.1f}" y="{cy + 8:.1f}" font-size="10" fill="{MUTED}">{a["success"]["mean"]:.1f}/30 · p50 {a["latency_p50"]["mean"]:.1f} s</text>')
+        # label placement: the three tool-using systems sit close together, so each gets its own side
+        anchor, dx, dy = {"hybrid": ("end", -10, 20), "final": ("start", 10, -24), "agent": ("start", 10, 20)}.get(s, ("start", 9, -7))
+        o.append(f'<text x="{cx + dx:.1f}" y="{cy + dy:.1f}" font-size="12" fill="{INK}" text-anchor="{anchor}">{label[s]}</text>')
+        o.append(f'<text x="{cx + dx:.1f}" y="{cy + dy + 14:.1f}" font-size="10" fill="{MUTED}" text-anchor="{anchor}">{a["success"]["mean"]:.1f}/30 · ${a["cost_per_req"]["mean"]:.5f} · p50 {a["latency_p50"]["mean"]:.1f} s</text>')
     o.append("</svg>")
     dst.write_text("\n".join(o) + "\n", encoding="utf-8")
 

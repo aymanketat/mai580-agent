@@ -1295,6 +1295,11 @@ grading per run, with the replicate showing one request in 30 decided by the gra
 the system; a difference of one request is not a difference. The comparison also measures the
 four systems as built, with their own prompts and budgets, not retrieval or the loop in isolation.
 
+**Follow-up (15 December 2026, new measurement).** The course asks for each version to be run three times. The
+four systems and the deployed final system were run three times each on these 30 requests on later code, graded by
+one automated judge validated against the panels above (109/120 agreement, kappa 0.773). Results, hypotheses and
+limits are in `notes/headline_experiment.md`. The single-run figures in this section are unchanged.
+
 ### Reflection (Stage 10)
 
 **Where did the hybrid lose to a single architecture, and why?** To the direct system and to the

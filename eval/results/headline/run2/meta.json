@@ -1,0 +1,42 @@
+{
+ "runs": [
+  {
+   "started": "2026-12-15T13:35:55+00:00",
+   "commit": "c72b9c9",
+   "rep": 2,
+   "systems": [
+    "workflow",
+    "agent",
+    "hybrid",
+    "final",
+    "direct"
+   ],
+   "n_requests": 30,
+   "only": null,
+   "env": {
+    "ARXIV_LIVE": "0",
+    "S2_LIVE": "0",
+    "S2_CACHE_TTL_HOURS": "1000000",
+    "REFLECTION": "0",
+    "INJECTION_JUDGE": "1",
+    "OPENAI_MODEL": "gpt-4.1-mini",
+    "MAX_HISTORY_MESSAGES": null,
+    "LANGSMITH_TRACING": "false"
+   },
+   "prices": {
+    "gpt-4.1-mini": {
+     "input": 0.4,
+     "cached_input": 0.1,
+     "output": 1.6
+    },
+    "text-embedding-3-small": {
+     "input": 0.02
+    }
+   },
+   "price_date": "2026-12-14",
+   "recursion_limit": 15,
+   "warm_up_s": 1.7,
+   "finished": "2026-12-15T13:44:32+00:00"
+  }
+ ]
+}

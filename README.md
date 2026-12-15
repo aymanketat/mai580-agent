@@ -213,6 +213,10 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
 - `notes/M4.md` — Milestone 4 progress note; `notes/M4_Progress_Ayman_Ketat.pdf` — its export.
 - `notes/M4_detailed.md` — Milestone 4 report (Stages 14–16: what was built, tests, experiment
   tables, residual risk, reflections).
+- `notes/headline_experiment.md` — the report's headline experiment (15 Dec 2026): direct, workflow, agent, hybrid and the
+  final system, 3 runs × the 30 Stage 10 requests, mean and spread, judge validated against the Stage 10 panels;
+  evidence in `eval/results/headline/` (`prereg.md` committed before the runs, raw rows, verdicts, `table.md`,
+  `headline_chart.svg`), harness `scripts/headline_experiment.py`.
 - Stage 16 evidence: `improve/prereg.md` (written before the baseline), `improve/log.jsonl` and `improve/log.head` (the
   hash-chained record of the baseline and the three cycles), `config/candidates/` (the three rejected candidates),
   `eval/results/stage16/` (`normal/` and `attacks/` raw and scored runs per measurement, `report/table.md` and
