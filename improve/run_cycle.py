@@ -7,6 +7,8 @@
           run by the student in a terminal: asks to type the candidate id back to confirm
           relayed:  add --relayed-by assistant --quote "<the student's own words in chat>"
     python improve/run_cycle.py rollback v001 --reason "..." --by "Ayman Ketat" [--relayed-by assistant --quote "..."]
+    python improve/run_cycle.py authorise-extra --by "Ayman Ketat" --quote "<the student's words>"
+          one cycle beyond the pre-registered cap of 3 tested (6 in all), within the budget
     python improve/run_cycle.py status
 
 The base of a cycle is the measurement that stands for the deployed version: v001-b0 for v001, the candidate's
@@ -16,7 +18,9 @@ decision carries the student's own words in --quote, and every decision is in th
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,12 +30,14 @@ sys.path.insert(0, str(ROOT))
 from langgraph.checkpoint.sqlite import SqliteSaver                      # noqa: E402
 from langgraph.types import Command                                       # noqa: E402
 
-from app.config import V001_SHA, file_sha                                 # noqa: E402
+from app.config import V001_SHA, file_sha, get_path, load_file           # noqa: E402
 from improve.deploy import current, deployed_record, rollback, write_pointer   # noqa: E402
-from improve.graph import (BUDGET, CYCLE_COST, build_improve_graph, default_harness, default_precheck,  # noqa: E402
-                           summary)
+from improve.graph import (BUDGET, CYCLE_COST, FAILED_RUN_ALLOWANCE, build_improve_graph, default_harness,  # noqa: E402
+                           default_precheck, summary)
 from improve.log import events, log_event, pending_cycles, spent, verify_chain   # noqa: E402
-from improve.scores import drift_check, scores                            # noqa: E402
+from improve.scores import _integrity, code_fingerprint, drift_check, measured_cost, scores   # noqa: E402
+
+MAX_TESTED, MAX_CYCLES = 3, 6                                             # pre-registered (improve/prereg.md)
 
 CHECKPOINTS = ROOT / "improve" / "checkpoints.sqlite"
 REPORT = ROOT / "eval" / "results" / "stage16" / "report"
@@ -52,13 +58,20 @@ def cmd_baseline(args) -> None:
         raise SystemExit("refusing to measure: " + "; ".join(bad))
     if spent() + CYCLE_COST > BUDGET:
         raise SystemExit("the loop's budget would be exceeded")
-    default_harness("config/v001.json", args.label)
-    s = scores(args.label, V001_SHA)
+    try:
+        default_harness("config/v001.json", args.label)
+        s = scores(args.label, V001_SHA)
+    except BaseException as exc:                                         # noqa: BLE001  the spend is still logged
+        log_event("baseline_failed", None, label=args.label, reason=f"{type(exc).__name__}: {str(exc)[:200]}",
+                  cost=round(measured_cost(args.label) + FAILED_RUN_ALLOWANCE, 4))
+        raise
     drift = drift_check(s)
-    log_event("baseline_measured", None, label=args.label, scores=summary(s), drift=drift, cost=s["cost_total"],
-              commit=s["commit"], code_fp=s["code_fp"])
-    if drift:
-        print("DRIFT CHECK FAILED (not recorded as the baseline):", *drift, sep="\n  ")
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    integrity = _integrity(s, s) + ([] if s.get("code_fp") and s["code_fp"] == code_fingerprint(head) else ["code at HEAD"])
+    log_event("baseline_measured", None, label=args.label, scores=summary(s), drift=drift, integrity=integrity,
+              cost=s["cost_total"], commit=s["commit"], code_fp=s["code_fp"])
+    if drift or integrity:
+        print("BASELINE NOT RECORDED (re-measure with a new --label after investigating):", *drift, *integrity, sep="\n  ")
         raise SystemExit(1)
     write_pointer("v001", V001_SHA, None, "pre-registration")
     log_event("baseline_deployed", None, version="v001", sha=V001_SHA, label=args.label,
@@ -97,10 +110,27 @@ def write_report(cycle: int, state) -> Path:
     v = state.values
     lines = [f"# Stage 16, cycle {cycle}", ""]
     p = v.get("proposal") or {}
+    old = None
+    if p.get("field") and v.get("base_config") and p["field"] != "<non-editable>":
+        try:
+            old = get_path(load_file(ROOT / v["base_config"])[0], p["field"])
+        except (KeyError, OSError, ValueError):
+            old = None
     lines += [f"- field: `{p.get('field')}`", f"- rationale: {p.get('rationale')}", f"- addresses: {p.get('addresses')}",
               f"- candidate: `{v.get('candidate_path')}`", f"- verdict: **{v.get('verdict') or ('invalid' if v.get('valid') is False else '?')}**",
               f"- reason: {v.get('reason')}", ""]
     if p.get("new_value") is not None:
+        if isinstance(old, str):
+            diff = difflib.unified_diff(old.splitlines() or [""], str(p["new_value"]).splitlines() or [""],
+                                        f"{v.get('base_config')} {p['field']}", "candidate", lineterm="", n=1)
+            words = difflib.ndiff(old.split(), str(p["new_value"]).split())
+            added = " ".join(w[2:] for w in words if w.startswith("+ "))
+            words = difflib.ndiff(old.split(), str(p["new_value"]).split())
+            removed = " ".join(w[2:] for w in words if w.startswith("- "))
+            lines += ["Change (words removed / added):", "", f"- removed: {removed or '(nothing)'}",
+                      f"- added: {added or '(nothing)'}", "", "Line diff:", "", "```diff", *diff, "```", ""]
+        else:
+            lines += [f"Change: `{old}` -> `{p['new_value']}`", ""]
         lines += ["New value:", "", "```", str(p.get("new_value")), "```", ""]
     if v.get("new_scores"):
         lines += [table(summary(v["base_scores"]), summary(v["new_scores"])), ""]
@@ -127,6 +157,13 @@ def cmd_start(args) -> None:
         raise SystemExit("the improvement log does not verify")
     if pending_cycles():
         raise SystemExit(f"cycle(s) {pending_cycles()} wait for a decision; decide them first")
+    ev = events()
+    tested = sum(1 for e in ev if e["event"] == "tested")
+    started = sum(1 for e in ev if e["event"] == "cycle_start")
+    extra = sum(1 for e in ev if e["event"] == "extra_cycle_authorised")
+    if tested >= MAX_TESTED + extra or started >= MAX_CYCLES + extra:
+        raise SystemExit(f"the pre-registered cap is reached ({tested} tested, {started} started); a further cycle "
+                         "needs the student's authorisation (authorise-extra)")
     base, base_sha, base_config = base_of_deployed()
     with SqliteSaver.from_conn_string(str(CHECKPOINTS)) as saver:
         g = _graph(saver)
@@ -158,7 +195,11 @@ def cmd_decide(args) -> None:
         cid = Path(state.values["candidate_path"]).stem
         if not args.relayed_by:
             print(write_report(args.cycle, state).read_text(encoding="utf-8"))
-            if input(f"type the candidate id ({cid}) to confirm '{args.choice}': ").strip() != cid:
+            try:
+                typed = input(f"type the candidate id ({cid}) to confirm '{args.choice}': ").strip()
+            except EOFError:
+                raise SystemExit("decide is run by the student in a terminal; a relayed decision needs --relayed-by and --quote")
+            if typed != cid:
                 raise SystemExit("not confirmed; nothing was decided")
         g.invoke(Command(resume={"choice": args.choice, "reason": args.reason, "by": args.by,
                                  "relayed_by": args.relayed_by, "quote": args.quote}), _cfg(args.cycle))
@@ -169,6 +210,13 @@ def cmd_decide(args) -> None:
 def cmd_rollback(args) -> None:
     rollback(args.version, args.reason, args.by, args.relayed_by, args.quote)
     print("deployed now:", current())
+
+
+def cmd_authorise_extra(args) -> None:
+    if not args.quote.strip() or not args.by.strip():
+        raise SystemExit("needs the student's name and their own words")
+    log_event("extra_cycle_authorised", None, by=args.by, quote=args.quote, relayed_by=args.relayed_by)
+    print("one more cycle authorised")
 
 
 def cmd_status(args) -> None:
@@ -198,10 +246,14 @@ def main(argv=None) -> int:
     sp.add_argument("--by", required=True)
     sp.add_argument("--relayed-by", default=None)
     sp.add_argument("--quote", default=None)
+    sp = sub.add_parser("authorise-extra")
+    sp.add_argument("--by", required=True)
+    sp.add_argument("--quote", required=True)
+    sp.add_argument("--relayed-by", default=None)
     sub.add_parser("status")
     args = ap.parse_args(argv)
     {"baseline": cmd_baseline, "start": cmd_start, "show": cmd_show, "decide": cmd_decide,
-     "rollback": cmd_rollback, "status": cmd_status}[args.cmd](args)
+     "rollback": cmd_rollback, "authorise-extra": cmd_authorise_extra, "status": cmd_status}[args.cmd](args)
     return 0
 
 

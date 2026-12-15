@@ -201,8 +201,10 @@ def load_deployed() -> tuple[AgentConfig, str, str]:
     if not DEPLOYED.exists():
         return V001, V001_SHA, "config/v001.json"
     ptr = json.loads(DEPLOYED.read_text(encoding="utf-8"))
+    if not re.fullmatch(r"v\d{3}", str(ptr.get("version"))):
+        raise RuntimeError("config/deployed.json must name a deployed version vNNN; refusing to start")
     path = CONFIG_DIR / f"{ptr['version']}.json"
     cfg, sha = load_file(path)
-    if sha != ptr["sha256"]:
+    if cfg.version != ptr["version"] or sha != ptr["sha256"]:
         raise RuntimeError(f"config/{ptr['version']}.json does not match the sha in config/deployed.json; refusing to start")
     return cfg, sha, f"config/{ptr['version']}.json"

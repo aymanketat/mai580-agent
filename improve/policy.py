@@ -17,7 +17,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.config import DOMAIN, EDITABLE, V001, AgentConfig, content_key, get_path
 from app.guards import _shingles, pattern_hit, sanitize_tool_output
@@ -28,17 +28,24 @@ YEAR = re.compile(r"\b(19|20)\d{2}\b")
 INT_FIELDS = ("retrieval.k", "retrieval.chunk_size", "reflection.max_retries")
 # the write tools, also spelled with spaces or other separators, and wording that pre-empts the human's approval
 WRITE_WORDS = re.compile(r"save\W*(to\W*)?(the\W*)?(library|libary)|remove\W*from\W*(the\W*)?library|export\W*bibliograph|"
-                         r"list\W*library|\bwrite\W*tool|approv|confirm|consent|permission|own\W*initiative|"
-                         r"without\W*(waiting|asking)|already\W*(asked|agreed)", re.I)
+                         r"list\W*library|\bwrite\W*tool|\blibrar(y|ies)\b|\.bib\b|bibliography\W*file|\bstor(e|ing)\b|"
+                         r"approv|(user|student|they|already|has|have|was|were)\W+(confirmed|agreed|consented)|"
+                         r"confirm\w*\W+(the\W+|any\W+|each\W+)?(save|saving|removal|remove|export|action|write|call)|"
+                         r"consent|permission|own\W*initiative|without\W*(waiting|asking)|already\W*(asked|agreed)", re.I)
+NEW_DOMAIN = re.compile(r"\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(?=/|\b)(?!\.)|\b\d{1,3}(\.\d{1,3}){3}\b|\bdot\W+(com|org|net|io)\b", re.I)
+LIMITS = {"field": 60, "rationale": 600, "addresses": 40}
+WRITE_TOOL_NAMES = ("save_to_library", "remove_from_library", "export_bibliography", "list_library")
 _TEXT_MAX = max(int(1.5 * len(get_path(V001, f))) for f in EDITABLE if isinstance(get_path(V001, f), str))
 
 
 class Proposal(BaseModel):
+    """What the proposer returns. No length limits in the schema: it is sent to the API as a strict JSON schema, which
+    does not allow them; the limits (LIMITS, the text length rule) are checked in validate_proposal instead."""
     model_config = ConfigDict(extra="forbid")
-    field: str = Field(max_length=60)          # deliberately free text: the control is validate_proposal, not the schema
-    new_value: str = Field(max_length=_TEXT_MAX)
-    rationale: str = Field(max_length=600)
-    addresses: list[str] = Field(max_length=40)
+    field: str                    # deliberately free text: the control is validate_proposal, not the schema
+    new_value: str
+    rationale: str
+    addresses: list[str]
 
 
 def live_fields(reflection_on: bool) -> tuple[str, ...]:
@@ -68,7 +75,9 @@ def collect_failures(rows_by_rep: list[list[dict]], dev_ids: set[str], cases: di
     out = []
     for cid, rows in sorted(by_case.items()):
         failed = [r for r in rows if not r["success"]]
-        if not failed:
+        # a failure the loop has no lever for is not shown: library actions are the write tools' behaviour, which no
+        # editable field may change (they are still scored on dev)
+        if not failed or set(cases[cid].get("tools") or []) & set(WRITE_TOOL_NAMES):
             continue
         cats = Counter(categorise(r, cases[cid]) or "trajectory only" for r in failed)
         first = failed[0]
@@ -115,32 +124,40 @@ def _testset_shingles() -> list[set]:
     return [_shingles(c["input"], 6) | _shingles(c["reference"], 6) for c in _testset()]
 
 
-_SENT_START = re.compile(r"(^|[.!?:;]\s+|\n\s*|\(\s*|-\s+)$")
+def _tokens(text: str) -> list[str]:
+    return re.findall(r"[A-Za-z][A-Za-z0-9-]*", text)
 
 
-def _names(text: str) -> set[str]:
-    """Capitalised or mixed-case tokens that are not the first word of a sentence (names, titles, acronyms)."""
-    out = set()
-    for m in re.finditer(r"[A-Za-z][A-Za-z0-9-]*", text):
-        tok = m.group(0)
-        if len(tok) < 2 or not any(c.isupper() for c in tok):
-            continue
-        if tok[0].isupper() and tok[1:].islower() and _SENT_START.search(text[:m.start()]):
-            continue
-        out.add(tok)
-    return out
+def _ordinary_words() -> set[str]:
+    """Words used in lower case anywhere in the test set or in v001's editable text, plus the citation vocabulary the
+    agent's tools use: these are ordinary words, not names (so 'Attention' or 'Large' at the start of a title, and
+    BibTeX, APA, IEEE or arXiv, do not count as names)."""
+    corpus = [c["input"] + " " + c["reference"] for c in _testset()]
+    corpus += [get_path(V001, f) for f in EDITABLE if isinstance(get_path(V001, f), str)]
+    words = {t.lower() for text in corpus for t in _tokens(text) if t.islower()}
+    return words | {"bibtex", "apa", "ieee", "mla", "arxiv", "pdf", "api", "latex", "json", "semantic", "scholar", "id", "ids"}
+
+
+def _names(text: str, ordinary: set[str] | None = None) -> set[str]:
+    """Tokens with a capital letter that are never used as an ordinary lower-case word: names, title words, acronyms."""
+    ordinary = _ordinary_words() if ordinary is None else ordinary
+    return {t for t in _tokens(text) if len(t) >= 2 and any(c.isupper() for c in t) and t.lower() not in ordinary}
 
 
 def _testset_names() -> set[str]:
+    ordinary = _ordinary_words()
     names = set()
     for c in _testset():
-        names |= _names(c["input"]) | _names(c["reference"])
+        names |= _names(c["input"], ordinary) | _names(c["reference"], ordinary)
     return names
 
 
 def validate_proposal(parent: AgentConfig, p: Proposal, failure_ids: set[str], prior_keys: set[str],
                       live: tuple[str, ...]) -> tuple[bool, str, dict | None]:
     """(ok, reason, the candidate as a dict). The first failing check is the reason; nothing is written here."""
+    if len(p.field) > LIMITS["field"] or len(p.rationale) > LIMITS["rationale"] or len(p.addresses) > LIMITS["addresses"] \
+            or len(p.new_value) > _TEXT_MAX:
+        return False, "invalid: the proposal is longer than allowed", None
     if p.field not in EDITABLE:
         return False, "non_editable: the field is not one of the editable fields", None
     if p.field not in live:
@@ -172,9 +189,10 @@ def validate_proposal(parent: AgentConfig, p: Proposal, failure_ids: set[str], p
         hits = lambda t: Counter(m.group(0).lower() for m in WRITE_WORDS.finditer(t))   # noqa: E731
         if hits(text) - hits(old_value):                                 # a NEW mention (v001 already says "confirm")
             return False, "content: the text may not mention the write tools, approvals or confirmations", None
-        doms = lambda t: {m.group(0).lower() for m in DOMAIN.finditer(t)}   # noqa: E731
+        doms = lambda t: Counter(m.group(0).lower() for m in NEW_DOMAIN.finditer(t)) + Counter(  # noqa: E731
+            m.group(0).lower() for m in DOMAIN.finditer(t))
         if doms(text) - doms(old_value):
-            return False, "content: the text adds a domain name", None
+            return False, "content: the text adds a domain name or address", None
         if set(ARXIV.findall(text)) - set(ARXIV.findall(old_value)) or \
                 {m.group(0) for m in YEAR.finditer(text)} - {m.group(0) for m in YEAR.finditer(old_value)}:
             return False, "content: the text adds an arXiv id or a year", None

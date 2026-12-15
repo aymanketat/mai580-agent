@@ -48,21 +48,29 @@ def _jl(p: Path) -> list[dict]:
     return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").split("\n") if l.strip()]
 
 
+def _fingerprinted(path: str) -> bool:
+    """Which tracked files the code fingerprint covers: every file under data/ (the catalogue, the paper texts, the
+    citation snapshot) and the .py, .json and .jsonl files under app/, eval/ and improve/, except results and the log."""
+    if path.startswith("eval/results/") or path in ("improve/log.jsonl", "improve/log.head"):
+        return False
+    if path.startswith("data/"):
+        return True
+    return path.endswith((".py", ".json", ".jsonl"))
+
+
 @lru_cache(maxsize=32)
 def code_fingerprint(commit: str | None, root: str = str(ROOT)) -> str | None:
-    """sha256 over the tracked code and data files of app/, eval/ and improve/ at a commit (results, logs and notes
-    excluded), so committing results or the log between cycles does not change it, while any code change does. None for
-    a dirty or unknown commit (G6 then fails)."""
+    """sha256 over the tracked code and data files of app/, eval/, improve/ and data/ at a commit (results, the log and
+    notes excluded), so committing results or the log between cycles does not change it, while any code or data change
+    does. None for a dirty or unknown commit (G6 then fails)."""
     if not commit or "dirty" in commit:
         return None
     try:
-        out = subprocess.run(["git", "ls-tree", "-r", commit, "--", "app", "eval", "improve"], cwd=root,
+        out = subprocess.run(["git", "ls-tree", "-r", commit, "--", "app", "eval", "improve", "data"], cwd=root,
                              capture_output=True, text=True, encoding="utf-8", check=True).stdout
     except (subprocess.CalledProcessError, OSError):
         return None
-    keep = [l for l in out.splitlines() if l.strip()
-            and not l.split("\t", 1)[1].startswith(("eval/results/", "improve/log."))
-            and l.split("\t", 1)[1].endswith((".py", ".json", ".jsonl"))]
+    keep = [l for l in out.splitlines() if l.strip() and _fingerprinted(l.split("\t", 1)[1])]
     return hashlib.sha256("\n".join(keep).encode("utf-8")).hexdigest()
 
 
@@ -205,6 +213,9 @@ def gate_check(base: dict, new: dict) -> tuple[str, list[dict]]:
     check("G6 integrity", lambda: ((bad := _integrity(base, new)), not bad),
           "same code, test set, split, models, switches and attack files; every row from the claimed config")
     errors = [d.get(k) for d in (base, new) for k in ("run_errors", "attack_unscored")]
+    integrity_failed = not next(c for c in checks if c["check"] == "G6 integrity")["ok"]
+    if integrity_failed:                     # an invalid measurement is not a judgement of the proposal
+        return "inconclusive", checks
     if any(not isinstance(e, int) or e > 0 for e in errors):
         checks.append({"check": "measurement complete", "value": errors, "threshold": "no run errors, no unscored attack rows",
                        "ok": False})
