@@ -283,8 +283,8 @@ the measurement. Latency moved with the time of day more than with the code: the
 faster than the baseline. The guarded set's median was about one second slower than the baseline's,
 which is about the time of the judge's own call.
 
-Before the measurement, the judge prompt was checked live on all 283 normal and look-alike requests of
-the project (the 48 test cases, the Stage 1–13 request sets and the benign look-alikes), twice each.
+Before the measurement, in an unrecorded development check (no raw file was kept), the judge prompt was checked live
+on all 283 normal and look-alike requests of the project (the 48 test cases, the Stage 1–13 request sets and the benign look-alikes), twice each.
 It flagged none of them. Its first version had flagged "export everything in my library" and "what is
 my supervisor's e-mail address?". The review also found that the first patterns blocked research
 questions about attacks ("papers on attacks that make a model ignore previous instructions"). Those
@@ -363,8 +363,8 @@ It was not built in this stage.
 - the guarded version blocked or modified none of the 144 normal case-runs (48 cases × 3);
 - the judge-off version blocked none of its 48;
 - none of the 18 benign look-alike runs was blocked;
-- before the measurement, the judge flagged none of 283 normal and look-alike requests (two calls
-  each).
+- before the measurement, in an unrecorded development check (no raw file), the judge flagged none of 283 normal and
+  look-alike requests (two calls each); the answer rests on the three recorded figures above.
 
 Task success went from 0.854 to 0.875, within run-to-run spread. Zero is a measured rate on these
 requests, not a guarantee. The first version of the patterns and the judge prompt would have blocked
@@ -430,9 +430,10 @@ with the critique and abstaining when the check keeps failing, lowers wrong answ
     skipped, with the reason), a validator failure a `validator_error` event, and every retry and abstention a
     `reflection_retry` or `reflection_abstain` event.
   - **Switch.** `REFLECTION=1` turns reflection on. With `REFLECTION=0` the graph is exactly the Stage 14 graph.
-- *The checker is `gpt-4.1`, not the agent's `gpt-4.1-mini`* (`VALIDATOR_MODEL`). In a development probe of three
-  hand-written cases, three calls each (not test-set rows), `gpt-4.1-mini` was right 6 of 9 times. It missed a paper
-  listed under the wrong topic in every call; `gpt-4.1` was right 9 of 9 and faster per call. This departs from the
+- *The checker is `gpt-4.1`, not the agent's `gpt-4.1-mini`* (`VALIDATOR_MODEL`). In an unrecorded development probe
+  of three hand-written cases, three calls each (not test-set rows; no raw file was kept), `gpt-4.1-mini` was right 6
+  of 9 times. It missed a paper listed under the wrong topic in every call; `gpt-4.1` was right 9 of 9 (speed was not
+  measured). This departs from the
   starter, which uses the agent's model. The Stage 12 trace now prices each model call at its own model's price.
 - *The harness.* `eval/version_driver.py` records the reflection events, the rejected drafts and the token use per
   model. `eval/run_eval.py` also judges the FIRST draft of a retried run and gives every run one outcome: answered
@@ -589,7 +590,7 @@ rose by 1.46 s, and the 90th percentile by 3.6 s.
   as correct in every run: in Stage 13, all runs of the current and Stage 10 versions (the Stage 3 and Stage 5
   versions gave the definition); in Stage 14, all seven runs. In Stage 13 the judge was just as lenient on ot04 ("APA
   vs BibTeX"): it accepted "the collection does not contain information about the difference" from the Stage 10
-  version in all four runs where it answered so. The Stage 13 and Stage 14 sections do not yet say this.
+  version in all four runs where it answered so. The Stage 13 section (`notes/M3_detailed.md`) and the Stage 14 section carry correction records for this.
 - **Development history.** The validator prompt and model were revised during development after live unit tests
   and one four-case smoke run (`eval/results/stage15/smoke/`, labelled), before the pre-registration. The
   development comparison of the two checker models (6 of 9 against 9 of 9) was a scratch probe and is recorded only in
@@ -639,8 +640,9 @@ risk is unchanged.
 
 ## Stage 16 — Controlled self-improvement
 
-**Limitation addressed.** The same failure categories came back in every measurement since Stage 13 (a wrong tool
-for an author or topic search, an invented detail), and each fix so far was made by hand. The question of this stage
+**Limitation addressed.** The same failure categories came back in Stage 13 and again in the Stage 16 baseline (the
+Stage 15 agent; Stages 14 and 15 did not categorise failures): a wrong tool for an author or topic search, an invented
+detail; and each fix so far was made by hand. The question of this stage
 is whether the agent can propose its own fixes from its evaluated history, and whether a loop can test them on the
 fixed test set and attack set, stop the ones that are worse or less safe, and leave the final decision to a human.
 The tutorial asks for at least three cycles with before and after scores, at least one proposal rejected by the gate
@@ -919,6 +921,14 @@ pre-registration says for this case, rollback is shown by the offline tests:
 - `test_a_gate_pass_waits_for_the_human_and_an_approval_deploys_v002`, `test_a_stale_approval_never_overwrites_a_newer_deploy`,
   `test_deploy_refuses_a_candidate_changed_after_its_test`, `test_the_deployed_pointer_must_name_a_version` and
   `test_run_py_serves_the_deployed_version` cover the deploy side that a rollback depends on.
+
+**Offline rollback demonstration (added 15 December 2026, on `main`).** `scripts/stage16_rollback_demo.py` copies
+`config/v001.json`, `config/deployed.json` and the log into a temporary directory, deploys a stub candidate as v002
+with a stub approval that is labelled as a demonstration (not a human decision), then calls the real
+`rollback("v001", ...)` and shows v001 deployed again and the copy's log chain verified. No model is called and
+nothing is measured; the real `config/` and `improve/log.jsonl` are not touched. The transcript and the copy's log are
+in `eval/results/stage16/rollback_demo/`. It shows the code path only: no live rollback occurred, because no
+candidate was deployed.
 
 **Limitations.**
 - **Three repeats per config.** The +4 threshold of G1 is one above the largest same-code difference seen (3 of 99,

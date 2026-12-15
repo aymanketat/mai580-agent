@@ -1,8 +1,10 @@
 # Test runs
 
 Historical runs: each tag was checked out into a temporary `git worktree`, the local `.env` copied
-in, and `python -m pytest -q` run with the project venv (2026-10-24). Tool tests (Stage 4–5) need no
-network; the other tests call `gpt-4.1-mini`.
+in, and `python -m pytest -q` run with the project venv. The `stage-01` to `stage-05` rows were run on
+2026-10-24; the `stage-06` to `stage-09` rows were added on 2026-12-14, as those stages were
+committed and tagged (2026-12-13/14; header corrected 2026-12-15). Tool tests (Stage 4–5) need no network; the other
+tests call `gpt-4.1-mini`. Today's re-run of every tag is at the end of this file.
 
 | tag | commit | test files | result |
 |---|---|---|---|
@@ -148,3 +150,38 @@ passed (22 deselected); `pytest -m live` → 22 passed (108 s).
 
 At the stage-16 tag (the measured code plus the results, the log and the notes; no code change after
 `stage-16-loop`): `pytest -m "not live"` → 516 passed (22 deselected).
+
+## Today's re-run (2026-12-15)
+
+Every tag was exported (`git archive`) into a scratch folder with the local `.env` copied in, and its whole suite run
+with the project venv (`python -m pytest tests/ -q`, live tests included). Then `main` was cloned from GitHub into a
+fresh venv (`pip install -r requirements.txt`) and run the same way, and once more offline (`-m "not live"`,
+`S2_LIVE=0 ARXIV_LIVE=0`). Tag code is unchanged; the results are today's.
+
+| tag | commit | result |
+|---|---|---|
+| stage-01 | 51d3e3a | 2 passed |
+| stage-02 | 1ab6b55 | 2 passed |
+| stage-03 | 16f77b2 | 4 passed |
+| stage-04 | ee29083 | 7 passed |
+| stage-05 | e996a70 | 15 passed |
+| stage-06 | d702f21 | 75 passed |
+| stage-07 | 7457c14 | 86 passed |
+| stage-08 | 950bcc6 | 99 passed |
+| stage-09 | b2d8326 | **1 failed**, 178 passed |
+| stage-10 | 71309c4 | 195 passed |
+| stage-11 | c3ddcd8 | 235 passed |
+| stage-12 | d69300f | 261 passed |
+| stage-13 | 6db688c | 294 passed |
+| stage-14 | 656fc4d | 411 passed |
+| stage-15 | cabe9f5 | 441 passed |
+| stage-16 | a2c6c1e | 538 passed |
+| clean clone of `main` (a2c6c1e), fresh venv | a2c6c1e | 538 passed |
+| same clone, offline only | a2c6c1e | 516 passed (22 deselected) |
+
+The `stage-09` failure is the live test `tests/test_stage05.py::test_loop_uses_two_tools` (the same failure as on
+2026-12-14, when the cause below was confirmed by printing the chosen intent; today's run did not re-check it). At that tag the intent router now classifies its request ("Find the paper that introduced Sentence-BERT and give
+me its BibTeX entry.") as `multi_step`, so the planner node answers and no tool-call messages reach the parent state, and the
+assertion on `search_papers` and `format_citation` fails. It passed when the tag was made and passes at `stage-10` and
+later, where the complexity router sends the request to the loop. The tag's code did not change; the model's routing
+did. The tag is not moved.

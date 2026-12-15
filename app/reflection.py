@@ -1,7 +1,7 @@
 """Stage 15: reflection and recovery. Before an answer leaves, a validator checks it against the evidence of this
 request (tool results on the agent route, retrieved passages on the RAG route). If a checkable claim is not supported,
-the answer is retried with the critique, at most MAX_RETRIES times, and then the assistant abstains with an honest
-message instead of guessing.
+the answer is retried with the critique, at most MAX_RETRIES times (since Stage 16 the budget comes from the agent
+config's reflection.max_retries, 2 in v001), and then the assistant abstains with an honest message instead of guessing.
 
     agent / workflow -> validate -(pass)-> remember -> output_guard
                                  -(fail, retries left)-> add_critique -> the same architecture again
@@ -68,9 +68,10 @@ class Check(BaseModel):
 Problem = Claim                           # a claim whose status is not "supported"
 
 
-# The checker is a stronger model than the agent's (VALIDATOR_MODEL, default gpt-4.1). Measured during development on
-# three hand-written cases, three calls each (scratch probe, not the test set): gpt-4.1-mini missed a paper listed under
-# the wrong topic in all three calls and was right 6 of 9 times; gpt-4.1 was right 9 of 9 and faster per call.
+# The checker is a stronger model than the agent's (VALIDATOR_MODEL, default gpt-4.1). In an unrecorded development
+# probe on three hand-written cases, three calls each (scratch probe, not the test set; no raw file kept): gpt-4.1-mini
+# missed a paper listed under the wrong topic in all three calls and was right 6 of 9 times; gpt-4.1 was right 9 of 9.
+# Speed was not measured.
 from langchain.chat_models import init_chat_model  # noqa: E402
 
 VALIDATOR_MODEL = os.getenv("VALIDATOR_MODEL", "gpt-4.1")
@@ -296,7 +297,8 @@ def validate(state: State, config=None) -> dict:
 
 
 def route_after_validate(state) -> str:
-    """The instructor's routing function, unchanged."""
+    """The instructor's routing function. Since Stage 16 it reads the retry budget from the state (set from the
+    config's reflection.max_retries by reset_per_request); the default is MAX_RETRIES, as in the starter."""
     if state["evaluation_score"] == 1.0:
         return "respond"
     if state.get("retry_count", 0) < state.get("max_retries", MAX_RETRIES):   # Stage 16: the config's budget

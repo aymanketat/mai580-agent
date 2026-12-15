@@ -1,0 +1,53 @@
+Stage 16 rollback demonstration (offline, isolated copy; no model calls)
+====================================================================================================
+Working copy: a temporary directory holding copies of config/deployed.json, config/v001.json, improve/log.jsonl, improve/log.head
+The real files are not written; their sha256 is checked before and after.
+OPENAI_API_KEY in this process: 'sk-dummy'; network connections raise.
+Copied log: 23 lines, chain verifies: True, pending cycles: []
+
+(a) Starting state
+[a] deployed.json -> version=v001 previous=None by='pre-registration'
+[a] load_deployed() -> config/v001.json (version v001, sha 12701719ab56...)
+[a] the composed prompts equal v001's: True
+
+(b) Stub candidate and deploy through improve.deploy.deploy()
+[b] candidate c900 (demonstration only, never measured), parent v001, changed fields: ['prompts.agent_guidance']
+[b] added text: 'DEMONSTRATION ONLY (offline Stage 16 rollback demo, never measured): this sentence exists only in the demo version v002.'
+[b] stub approval: by='DEMO STUB (offline rollback demonstration; not a human decision)'
+[b]                reason='DEMONSTRATION ONLY: stub approval so that deploy and rollback can be shown offline; the candidate was never measured'
+[b] deploy() returned: v002
+
+(c) After deploy
+[c] deployed.json -> version=v002 previous=v001 by='DEMO STUB (offline rollback demonstration; not a human decision)'
+[c] load_deployed() -> config/v002.json (version v002, sha 4d5f34413460...)
+[c] v002 meta: approved_by='DEMO STUB (offline rollback demonstration; not a human decision)', candidate='c900'
+[c] composed prompts that differ from v001: ['agent']
+[c] the agent prompt contains the demonstration sentence: True
+[c] agent prompt length: v001 1966 chars, v002 2087 chars
+[c] the fixed parts are still composed around it (action rules, data rule): True
+
+(d) improve.deploy.rollback('v001', reason, by)
+[d] rollback('v001') done; reason='demonstration: restore v001 after the stub v002 (offline Stage 16 rollback demo)'
+
+(e) After rollback
+[e] deployed.json -> version=v001 previous=v002 by='DEMO STUB (offline rollback demonstration; not a human decision)'
+[e] load_deployed() -> config/v001.json (version v001, sha 12701719ab56...)
+[e] the composed prompts equal v001's: True; sha equals v001's: True
+[e] config/v002.json is kept (versions are never deleted): True
+[e] a second rollback to v001 is refused: v001 is already deployed
+[e] hash-chained log verifies: True
+[e] log lines 1-23 are the copied real log (historical: baseline and three gate-rejected cycles); lines 24-26 were written by this demonstration in the copy only:
+     seq 24  demo_note  {"note": "offline rollback demonstration in an isolated copy: the next deploy uses a stub candidate that was never measured and a stub approval that is not a human decision"}
+     seq 25  deployed   {"version": "v002", "previous": "v001", "by": "DEMO STUB (offline rollback demonstration; not a human decision)", "reason": "DEMONSTRATION ONLY: stub approval so that deploy and rollback can be shown offline; the candidate was never measured"}
+     seq 26  rollback   {"frm": "v002", "to": "v001", "by": "DEMO STUB (offline rollback demonstration; not a human decision)", "reason": "demonstration: restore v001 after the stub v002 (offline Stage 16 rollback demo)"}
+
+Real project files (sha256 before vs after):
+  config/deployed.json: unchanged=True
+  config/v001.json: unchanged=True
+  improve/log.jsonl: unchanged=True
+  improve/log.head: unchanged=True
+  config/ file listing unchanged: True
+Network connections attempted: 0
+
+Saved: eval/results/stage16/rollback_demo/transcript.txt, log.jsonl and log.head (the copy's log).
+RESULT: deploy v001 -> v002 (stub, never measured) and rollback v002 -> v001 shown; all checks passed.

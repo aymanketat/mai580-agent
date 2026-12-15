@@ -1,7 +1,7 @@
 {
  "source": "Semantic Scholar Graph API v1, https://api.semanticscholar.org/graph/v1/paper/arXiv:<id>",
  "fields": "title,year,citationCount,influentialCitationCount",
- "note": "Real public responses copied verbatim with their retrieval times; refreshed by scripts/refresh_citations.py.",
+ "note": "Real public responses copied verbatim with their retrieval times; refreshed by scripts/refresh_citations.py. Entries keep their original retrieval time; LLaMA (2302.13971) and Llama 2 (2307.09288) come from the runtime cache of 13 Dec 2026.",
  "papers": {
   "1312.6114": {
    "arxiv_id": "1312.6114",
@@ -188,6 +188,50 @@
     "year": 2022,
     "citationCount": 23203,
     "influentialCitationCount": 1465
+   }
+  },
+  "2005.11401": {
+   "arxiv_id": "2005.11401",
+   "retrieved_at": "2026-12-15T12:31:02Z",
+   "data": {
+    "paperId": "659bf9ce7175e1ec266ff54359e2bd76e0b7ff31",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "year": 2020,
+    "citationCount": 22787,
+    "influentialCitationCount": 1976
+   }
+  },
+  "2302.13971": {
+   "arxiv_id": "2302.13971",
+   "retrieved_at": "2026-12-13T23:03:54Z",
+   "data": {
+    "paperId": "57e849d0de13ed5f91d086936296721d4ff75a75",
+    "title": "LLaMA: Open and Efficient Foundation Language Models",
+    "year": 2023,
+    "citationCount": 23124,
+    "influentialCitationCount": 2336
+   }
+  },
+  "2307.09288": {
+   "arxiv_id": "2307.09288",
+   "retrieved_at": "2026-12-13T23:04:09Z",
+   "data": {
+    "paperId": "104b0bb1da562d53cbda87aec79ef6a2827d191a",
+    "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+    "year": 2023,
+    "citationCount": 19455,
+    "influentialCitationCount": 2392
+   }
+  },
+  "1810.04805": {
+   "arxiv_id": "1810.04805",
+   "retrieved_at": "2026-12-15T12:32:50Z",
+   "data": {
+    "paperId": "df2b0e26d0599ce3e70df8a9da02e51594e0e992",
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "year": 2019,
+    "citationCount": 127991,
+    "influentialCitationCount": 23734
    }
   }
  }

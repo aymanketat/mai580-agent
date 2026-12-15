@@ -499,8 +499,8 @@ errors — and explainable from its record alone.
   chat-model call and every tool call with the node that made it, its latency and its tokens. The callback is what makes the token count
   complete: the complexity classifier and the profile extractor are structured-output calls that
   write no message to the state, so the tutorial's starter, which sums `usage_metadata` over the
-  messages in the updates, would miss them (739 and 237 input tokens of a 4 400-token request in the
-  first live probe). The node a call belongs to comes from the run metadata's checkpoint namespace
+  messages in the updates, would miss them (in run1's request c30, 739 and 237 of its 4 591 input tokens,
+  `eval/results/stage12/traces.jsonl`). The node a call belongs to comes from the run metadata's checkpoint namespace
   (`agent:<id>|agent:<id>` → `agent/agent`), so the loop's calls land on the loop's agent node and not
   on the wrapper. The record ends with the totals, the cost (`gpt-4.1-mini`, $0.40 per million input
   tokens, $0.10 for input tokens the prompt cache returned, $1.60 per million output tokens, read
@@ -544,8 +544,9 @@ errors — and explainable from its record alone.
   `run.py` and the summary alike.
 - *LangSmith*: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT` in `.env` are
   all it takes (`.env.example` documents them); the account and the key are the student's to create
-  and are not part of the repository. _[Student: create the free account, set the three values,
-  run one request and note the run's URL here.]_
+  and are not part of the repository. This step has not been completed yet: no LangSmith run has
+  been recorded. The three variables are listed in `.env.example`; the student will create the account,
+  set them and record one run.
 - *The experiment runner* (`scripts/trace_experiment.py`): the 30 Stage 10 requests through the
   deployed graph (`build_graph()`: a fresh in-memory saver and store per request, user id `stage12`
   so the profile nodes run and cost what they cost in `run.py`), one trace per request in
@@ -641,8 +642,8 @@ on a dashboard, not a node to optimise. The finding that is actionable is two li
 `remember` and `classify_complexity` run on every request, take 32.6 s and 26.9 s (together 40 % of
 the wall time) and cost $0.0130 (29 % of the recorded total and 37 % of the total with cached input
 at the cached price, because these two calls never hit the prompt cache while the loop's do; the
-classifier's calls, 736 input tokens each on average, are 24 % of all input tokens, the share the
-Stage 10 note computed). For a simple request the two overhead calls
+classifier's calls, 736 input tokens each on average, are 23.8 % of all input tokens in run1; the
+Stage 10 note found the classifier to be 24 % of the hybrid's cost, a different measure). For a simple request the two overhead calls
 (0.90 s + 1.09 s) take longer than the answer itself (1.75 s). The slowest execution of a node that
 makes no model call is `workflow/retrieve` at 3.95 s in run p16 (mean 0.90 s): one embeddings API
 call that was slow, visible because the retrieval event sits after it in that record.
@@ -685,6 +686,38 @@ nothing in `run1` was changed):
   which counts runs, but under "runs with a tool error" and its list — the reason the summary
   reports both, and the reason the dashboard below has three numbers rather than one.
 
+#### Before and after: Stage 10 run vs Stage 12 traced run (same 30 requests)
+
+The Stage 12 run used the 30 requests of the Stage 10 hybrid run (`eval/results/stage10/hybrid.jsonl`, guide v4), so
+the two records can be compared without a new run (`scripts/stage12_compare.py`, output with the per-request join in
+`eval/results/stage12/compare_stage10.md`; table added on 15 December 2026 from the recorded files). Both results are
+historical (2026-12-14). This is not a controlled comparison. Stage 12 ran 13 hours later on later code (`ac71386` against
+`6e0a27a`) with the deployed graph (`load_profile` and `remember` added, the Stage 11 approval step and prompt text, four
+more tool schemas), with Semantic Scholar live (with its disk cache) instead of offline, and with one run per request on
+each side.
+
+| measure | Stage 10 hybrid | Stage 12 traced | Stage 12 without profile nodes |
+|---|---|---|---|
+| route direct / workflow / agent | 8 / 11 / 11 | 9 / 10 / 11 | same |
+| same branch as Stage 10 | | 29/30 (s05: workflow → direct); intents 30/30 | same |
+| model calls | 77 | 108 | 78 |
+| input / output tokens per request (mean) | 2 144 / 115 | 3 086 / 150 | 2 853 / 131 |
+| latency p50 / p95 | 3.49 s / 7.69 s | 4.43 s / 8.63 s | 3.39 s / 7.68 s |
+| cost as recorded (all input at list price; Stage 10 adds embeddings) | $0.0312 | $0.0442 | $0.0405 (recomputed) |
+| cost, cached input at the cached price | $0.0262 | $0.0354 | $0.0317 |
+
+Without the two profile nodes the latency is back at the Stage 10 level, but input tokens remain 33 % higher (85 579
+against 64 308). On each of the 19 requests where the Stage 10 classifier input can be derived, the classifier read
+exactly 101 more tokens. On each of the 18 direct or workflow requests that stayed on the same branch, the answer node
+read exactly 138 more (the Stage 11 no-tools note is 138 tokens). On the agent branch the totals fit +476 tokens on every
+agent call (exactly on 7 of 9 comparable requests): the longer agent prompt and four added tool schemas. This part is
+inferred, because Stage 10 kept no per-call tokens. Tool sequences matched on 9 of the 11 requests that used tools (c29
+took one more loop round, c30 used `search_abstracts`), and 5 answers are byte-identical. What Stage 12 adds is in what it
+records, not in these numbers: time per node (the classifier and `remember` take 40 % of the wall time), tokens per call
+with the node that made it (the classifier is 24 % of the input), 10 `retrieval` events, and tool runs with their latency.
+The Stage 10 record holds only per-request totals for tokens and time. The Stage 12 answers were not graded, so the table
+says nothing about quality.
+
 **Limits of the measurement.** Node time is the gap between consecutive node completions in the
 stream: exact while nodes run one after another, as in this graph, and attributing a parallel tool
 batch to `agent/tools` as a whole; a wrapper node's own time is therefore near zero and its subgraph's
@@ -701,8 +734,8 @@ student's to complete with an account of their own.
 
 Three reviewers (tracing correctness, the chat loop's integration, the summary against the
 tutorial's requirements), each followed by a verifier that reproduced every claim with a probe,
-returned 26 findings; none was refuted, five were revised to a lower severity. All are fixed, each
-with a regression test in `tests/test_stage12.py`:
+returned 26 findings, five revised to a lower severity (no review file is kept; the evidence is the
+regression tests). All are fixed, each with a regression test in `tests/test_stage12.py`:
 
 - *Double-counted writes.* On a resume, the agent wrapper returns the message that paused the run,
   so every approved, edited or rejected write was recorded twice across the pause record and the

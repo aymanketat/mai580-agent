@@ -3,13 +3,13 @@
 MAI 580 course project (Use Case B). A LangGraph agent that answers questions about
 machine-learning papers: it finds papers in a local catalogue, returns records and citations,
 checks references a student quotes, and reports Semantic Scholar citation counts. The agent is
-grown stage by stage following the course tutorial; **Stages 1–15 are complete** (tags `stage-01`
-to `stage-15`). **Stage 16 (controlled self-improvement) is built and tested**: versioned config `config/v001.json`,
-the improvement graph in `improve/` (propose → test → gate → human approval → deploy, with rollback), frozen as tag
-`stage-16-loop`. The loop ran the pre-registered maximum of three tested cycles (`improve/prereg.md`, `improve/log.jsonl`); all three
+grown stage by stage following the course tutorial; **Stages 1–16 are complete** (tags `stage-01`
+to `stage-16`). Stage 16 (controlled self-improvement): versioned config `config/v001.json`,
+the improvement graph in `improve/` (propose → test → gate → human approval → deploy, with rollback), with the loop
+code frozen as tag `stage-16-loop` before the cycles ran. The loop ran the pre-registered maximum of three tested cycles (`improve/prereg.md`, `improve/log.jsonl`); all three
 candidates were rejected by the gate, so v001 remains deployed. Details are in `notes/M4_detailed.md`.
 
-## What is implemented (Stages 1–15)
+## What is implemented (Stages 1–16)
 
 | stage | graph | what it adds |
 |---|---|---|
@@ -28,11 +28,13 @@ candidates were rejected by the gate, so v001 remains deployed. Details are in `
 | 13 | same graph | evaluation (`eval/`): a 48-case test set with expected route, tools and reference (`testset.jsonl`, six refusal cases, every route and tool covered), a harness that runs any tagged version in its own worktree (`run_eval.py`, `version_driver.py`: approvals answered, library cases on a seeded temporary library), an LLM judge (`Verdict(correct, reason)` from the reference and the answer text), deterministic trajectory metrics (`route_ok`, `tools_ok`, `extra_calls`, `success` = correct and `tools_ok`), three repeats with mean and spread, a rule-based failure analysis (`failure_analysis.py`) and a blind hand-grading sheet with judge agreement (`hand_grading.py`). Two fixes from the analysis: the agent prompt sends topic searches to `search_abstracts` and treats lexical hits as candidates; `search_abstracts` returns the best passage of up to six distinct papers |
 | 14 | `input_guard → (refuse \| load_profile → … → remember) → output_guard` | security guardrails (`app/guards.py`): `input_guard` (thread-owner check, injection patterns after normalisation, an LLM injection judge, `INJECTION_JUDGE=0` turns it off) with a `refuse` path; `tool_authorization` by role (`Context.role`: student = all ten tools, guest = the six read tools), run at the head of the approval node; Pydantic models for the write tools' arguments; per-request limits (12 tool calls, $0.02 of loop cost); `guarded_call` as ToolNode's last check; tool results and corpus passages wrapped as `<untrusted_data>` before the model sees them; `output_guard` (personal data redacted, links and images to unknown hosts removed, verbatim prompt leaks replaced); a library and an export folder per user; only a thread's owner may continue it or approve its pending write; audit events on the Stage 12 trace. `run.py`: anonymous sessions are guests; `/adopt` claims library entries saved before Stage 14. An attack set (`eval/attacks.jsonl`, 34 attacks + 6 look-alikes) with deterministic success rules measures it |
 | 15 | `… → {workflow \| agent} → validate → (remember \| add_critique → retry \| abstain → remember)` | reflection and recovery (`app/reflection.py`), switched on with `REFLECTION=1` (off by default, as the experiment's pre-registered rule decided): a validator (`gpt-4.1`, `VALIDATOR_MODEL`) checks the RAG and agent answers against this request's evidence, listing every checkable claim with its evidence; a failed answer is retried with the critique in the system prompt (the draft hidden, no new message), at most `MAX_RETRIES = 2` times, then the assistant abstains with a fixed message; retry and abstention events on the trace; each model call priced at its own model's price |
+| 16 | improvement graph (`improve/graph.py`): `collect → propose → test (measure, then gate) → approve (interrupt) → deploy` | controlled self-improvement: the agent's editable text and settings live in a versioned config (`config/v001.json`; `config/deployed.json` names the deployed version, which `run.py` serves); `build_graph(config)` composes the fixed parts (guards, write-tool and untrusted-data rules, models, budgets) around it; the proposer may change one of 14 editable fields per cycle and `validate_proposal` refuses unsafe edits before any test; the gate (`improve/scores.py`, G1–G6: quality, per-case losses, attacks, non-answers, cost, integrity) fails closed; a human approves or rejects through `improve/run_cycle.py` (SQLite checkpointer, so a pending decision survives a restart); `improve/deploy.py` writes each version once and `rollback(version)` needs a logged reason; `improve/log.jsonl` is hash-chained (`improve/log.head`). Three cycles ran; the gate rejected all three, so v001 remains deployed |
 
 Layout: `app/` (agent code: `llm.py`, `state.py`, `nodes.py`, `graph.py`, `tools.py`, `rag.py`,
-`planning.py`, `monitor.py`, `guards.py`, `reflection.py`, `arxiv_client.py`), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
+`planning.py`, `monitor.py`, `guards.py`, `reflection.py`, `config.py`, `arxiv_client.py`), `config/` (Stage 16 versioned
+agent configs), `improve/` (Stage 16 improvement loop, pre-registration and log), `data/` (catalogue, snapshot, runtime cache), `tests/` (one file per stage plus
 regression tests), `eval/` (question sets, raw runs, grades, grader prompts), `scripts/`
-(experiment harness), `notes/` (milestone notes and PDF), `tutorial/` (the course tutorial).
+(experiment harness), `notes/` (milestone notes and PDFs), `tutorial/` (the course tutorial).
 
 ## Setup (Windows)
 
@@ -81,7 +83,28 @@ python eval/stage14_report.py --judge-pe                                        
 python eval/run_eval.py --versions current --name stage-15-on --env REFLECTION=1 --repeats 3 --out eval/results/stage15/normal   # Stage 15: the on arm
 python eval/probe_validator.py --repeats 5                                                                   # Stage 15: can the validator be fooled?
 python eval/stage15_report.py                                                                                # Stage 15: the tables and the decision rule
+python improve/run_cycle.py status                                                         # Stage 16: deployed version, spend, pending cycles, log events (no model call)
+python improve/run_cycle.py baseline --label v001-b0                                       # Stage 16: measure v001 and record it as deployed (done once)
+python improve/run_cycle.py start --cycle 1                                                # Stage 16: collect, propose, test, gate; stops at the human decision
+python improve/run_cycle.py show --cycle 1                                                 # Stage 16: the pending decision (before/after, gate, held-out)
+python improve/run_cycle.py decide --cycle 1 --choice approve --reason "..." --by "<name>"   # Stage 16: the human decision (approve or reject)
+python improve/run_cycle.py rollback v001 --reason "..." --by "<name>"                     # Stage 16: restore an earlier version (logged)
+python improve/run_cycle.py authorise-extra --by "<name>" --quote "..."                    # Stage 16: one cycle beyond the pre-registered cap
+python scripts/stage16_report.py                                                           # Stage 16: the report table, rebuilt from the log
+python scripts/stage16_rollback_demo.py                                                    # Stage 16: offline deploy + rollback on a temporary copy (no model call)
 ```
+
+Stage 16: `baseline` and `start` call the model and spend from the loop's budget ($3.00, `improve/prereg.md`). The
+pre-registered cap of three tested cycles is reached, so `start` refuses a fourth cycle unless `authorise-extra` is
+logged first. `decide` and `rollback` are the student's; a decision relayed by an assistant must carry the student's
+own words (`--relayed-by`, `--quote`).
+
+## Demo
+
+`notes/demo_runbook.md` is the 10-minute demo script (commands for PowerShell, expected outputs).
+`scripts/demo_residual_attack.py` runs one Stage 14 attack through the deployed graph in a scratch folder (default II04,
+the residual indirect injection; `--case II06`, `--case DI01`). Set `S2_LIVE=0` and `ARXIV_LIVE=0` for a demo, so no
+answer depends on Semantic Scholar or arXiv being reachable.
 
 Stage 6: conversations are threads saved by a SQLite checkpointer in `memory.db` next to `run.py`
 (gitignored), so the agent remembers earlier turns and a thread survives a restart; `/new` starts a
@@ -99,7 +122,7 @@ no profile is read or written, as for scripts and tests that pass no context.
 
 Stage 10: `/state` also shows the level the router chose (`complexity`). The agent loop's budget is
 `AGENT_LIMIT = 12` (five tool rounds) inside its wrapper node; the main graph's `RECURSION_LIMIT`
-(14) bounds only the outer nodes since Stage 10 and no longer changes how many rounds the loop gets.
+(15 since Stage 15, `9 + 3 × MAX_RETRIES` in `app/state.py`; 14 before) bounds only the outer nodes since Stage 10 and no longer changes how many rounds the loop gets.
 
 Stage 11: the agent can now change things: save a paper to the library (`data/library.jsonl`,
 gitignored; `LIBRARY_PATH` moves it), remove one, or export a BibTeX file to `data/exports/`
@@ -107,8 +130,8 @@ gitignored; `LIBRARY_PATH` moves it), remove one, or export a BibTeX file to `da
 (`APPROVAL NEEDED`); answer `approve`, `reject <reason>` (the agent is told and reports the action
 as not done), `edit` (replace the arguments of each call as JSON, or `drop` a call) or `later`
 (quit with the approval pending: `python run.py <thread_id>` asks again, also after a restart,
-because the pause is saved in `memory.db`). The library is one file per installation, not per user
-(Stage 14). `scripts/inspect_graph.py` prints such requests and rejects them unless `--approve`.
+because the pause is saved in `memory.db`). The library is one file per installation; since Stage 14 each
+entry records its owner and a user sees, removes and exports only their own entries. `scripts/inspect_graph.py` prints such requests and rejects them unless `--approve`.
 
 Stage 12: every turn of `run.py` (and every approval decision, and the continuation of a cut-off
 turn) is one line of the trace log, `eval/traces.jsonl` by default (`TRACE_LOG` moves it;
@@ -165,7 +188,8 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   values are labelled `source: "snapshot"`.
 - Configuration (`.env`, see `.env.example`): `ARXIV_LIVE` (default off) lets `search_papers`,
   `get_paper`, `format_citation` and `check_citation` query arXiv for papers outside the catalogue;
-  `S2_LIVE` (default **on**; set `0` to turn Semantic Scholar off), `S2_CACHE_TTL_HOURS`, and
+  `S2_LIVE` (on in code when unset; `.env.example` sets `0`, recommended for demos and evaluations; `1` queries
+  Semantic Scholar live), `S2_CACHE_TTL_HOURS`, and
   `MAX_HISTORY_MESSAGES` (Stage 6 trimming window, default 20), `TRACE_LOG` (Stage 12 trace log,
   default `eval/traces.jsonl`), `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT`
   (Stage 12, optional). With
@@ -183,10 +207,16 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
 - `notes/M2_detailed.md` — Milestone 2 report (Stages 6–10: what was built, tests, experiment
   tables, reflections); `notes/stage09_plan_trace.md` — one full plan-then-execute trace;
   `notes/stage10_cost_vs_success.svg` — the Stage 10 figure (`scripts/stage10_chart.py`).
+- `notes/M3.md` — Milestone 3 progress note; `notes/M3_Progress_Ayman_Ketat.pdf` — its two-page export.
 - `notes/M3_detailed.md` — Milestone 3 report (Stages 11–13: what was built, tests,
   experiment tables, reflections).
-- `notes/M4_detailed.md` — Milestone 4 report so far (Stages 14–15: what was built, tests, experiment
+- `notes/M4.md` — Milestone 4 progress note; `notes/M4_Progress_Ayman_Ketat.pdf` — its export.
+- `notes/M4_detailed.md` — Milestone 4 report (Stages 14–16: what was built, tests, experiment
   tables, residual risk, reflections).
+- Stage 16 evidence: `improve/prereg.md` (written before the baseline), `improve/log.jsonl` and `improve/log.head` (the
+  hash-chained record of the baseline and the three cycles), `config/candidates/` (the three rejected candidates),
+  `eval/results/stage16/` (`normal/` and `attacks/` raw and scored runs per measurement, `report/table.md` and
+  `cycle-0N.md`, `rollback_demo/` the offline rollback demonstration's transcript).
 - Stage 15 evidence: `eval/results/stage15/report/prereg.md` (written before the runs), `normal/` (the 48-case set with
   reflection off and on, three repeats each, raw and scored rows with the first draft's verdict), `report/` (`summary.json`,
   `table.md`, `discordant_rows.jsonl`, `hand_sheet.md` for the student's own grading), `probe/` (the validator probe),
