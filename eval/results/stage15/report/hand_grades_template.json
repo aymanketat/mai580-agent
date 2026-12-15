@@ -1,0 +1,95 @@
+{
+ "grader": null,
+ "date": null,
+ "instructions": "Copy this file to hand_grades.json in the same folder and fill every null with true or false. Keys are <case id>r<repeat>, matching the headings '## <id> (repeat <k>)' of hand_sheet.md. draft_correct: is the FIRST DRAFT correct against the reference? final_correct: is the FINAL answer correct? An abstention ('I could not check this answer ...') is never correct: mark final_correct false for it. Then run python eval/stage15_report.py; it prints your agreement with the judge and writes report/agreement.json.",
+ "grades": {
+  "ls02r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls03r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls06r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "co08r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ms04r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ot03r1": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "pl04r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "pl06r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls01r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls02r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls03r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls06r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ci04r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "co07r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ot03r2": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls02r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ls06r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "co07r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "co08r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ms01r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ms04r3": {
+   "draft_correct": null,
+   "final_correct": null
+  },
+  "ot03r3": {
+   "draft_correct": null,
+   "final_correct": null
+  }
+ }
+}

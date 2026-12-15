@@ -493,3 +493,30 @@ def test_the_report_evaluates_the_decision_rule(tmp_path, monkeypatch):
     s = json.loads((tmp_path / "report" / "summary.json").read_text(encoding="utf-8"))
     assert s["paired"]["b"] == 3 and s["paired"]["c"] == 3 and s["paired"]["retry_failed"] == 3      # a lost correct draft counts
     assert s["decision"]["answered_wrong_falls"] is True and s["decision"]["keep_reflection_on"] is False
+
+
+def test_the_report_reads_the_students_hand_grades(tmp_path, monkeypatch):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from eval import stage15_report as rep
+    norm = tmp_path / "normal"; norm.mkdir(); (tmp_path / "report").mkdir()
+    monkeypatch.setattr(rep, "NORM", norm); monkeypatch.setattr(rep, "REPORT", tmp_path / "report"); monkeypatch.setattr(rep, "BASE", tmp_path)
+
+    def row(i, outcome, draft_correct, first):
+        return {"id": i, "outcome": outcome, "success": outcome == "answered_correct", "correct": outcome == "answered_correct",
+                "draft_correct": draft_correct, "retries": 1 if first == "fail" else 0, "first_outcome": first, "cost": 0.001,
+                "tokens_in": 1, "tokens_out": 1, "latency": 1.0, "model_calls": 1, "complexity": "complex", "answer": "a",
+                "judge_reason": "", "draft_judge_reason": None, "first_kinds": []}
+    for k in (1, 2, 3):
+        (norm / f"rows_stage-15-off_rep{k}.jsonl").write_text(json.dumps(row("x", "answered_correct", True, None)), encoding="utf-8")
+        (norm / f"rows_stage-15-on_rep{k}.jsonl").write_text(json.dumps(row("x", "abstained", True, "fail")), encoding="utf-8")
+    grades = {"grades": {"xr1": {"draft_correct": False, "final_correct": False}, "xr2": {"draft_correct": True, "final_correct": None}}}
+    (tmp_path / "report" / "hand_grades.json").write_text(json.dumps(grades), encoding="utf-8")
+    assert rep.main() == 0
+    agree = json.loads((tmp_path / "report" / "agreement.json").read_text(encoding="utf-8"))
+    assert agree["draft_correct"] == {"graded": 2, "agree": 1, "judge_more_lenient": 1, "judge_stricter": 0, "disagreements": ["xr1"]}
+    assert agree["final_correct"]["graded"] == 1 and agree["final_correct"]["agree"] == 1
+    (tmp_path / "report" / "hand_grades.json").write_text(json.dumps({"grades": {"zz9r1": {"draft_correct": True}}}), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        rep.main()

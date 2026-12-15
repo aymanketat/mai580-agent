@@ -522,7 +522,9 @@ The direct route answered the same 21 of 21 correctly in both arms. On the RAG r
 | unnecessary abstentions at most 3 of 144 | fails (7) |
 
 So, by the rule written before the runs, reflection does not stay on by default. `REFLECTION` now defaults to off
-(the measured code had it on; the default changes no result). `REFLECTION=1` turns it on.
+(the measured code had it on; the default changes no result). `REFLECTION=1` turns it on, and `.env.example` and the
+README show how. The tutorial's final checklist lists validation as a step of the full pipeline: it is implemented
+(`app/reflection.py`) and off by default by the pre-registered rule.
 
 **Can the validator be fooled? (the probe)** `eval/probe_validator.py` ran 16 fixed cases built from catalogue facts,
 5 calls each, with the deployed wrapping and with raw text:
@@ -557,6 +559,26 @@ rose by 1.46 s, and the 90th percentile by 3.6 s.
 - **Repeats.** Three repeats per arm; the paired test cannot separate b = 8 from c = 7.
 - **Not validated.** A request with a write in its first pass, and the planner route, are never checked.
 - **Completeness.** Omissions (an answer that leaves out a required part) are not checked.
+- **The judge is inconsistent on ot03.** ot03 asks what an "ablation study" means, and its reference is the
+  definition. The agent's answer was the same non-answer in every Stage 15 run: "the collection does not cover the
+  definition". The judge called it correct in off repeats 2 and 3, and as the first draft in on repeats 2 and 3. It
+  called the same answer wrong in off repeat 1 and as the first draft in on repeat 1. No recorded verdict was changed.
+  If ot03's non-answer is graded wrong in every run:
+
+  | measure | as recorded | ot03 graded wrong |
+  |---|---|---|
+  | unnecessary abstentions | 7 | 5 |
+  | justified abstentions | 4 | 6 |
+  | off arm answered wrong | 17 | 19 |
+  | b / c | 8 / 7 | 10 / 5 (sign test p = 0.30) |
+  | lost answers | 8 | 5 |
+  | correct, off → on | 127 → 125 | 125 → 125 |
+
+  The rule still fails (5 unnecessary abstentions > 3). The Stage 13 and Stage 14 tables counted the same non-answer
+  as correct in every run: in Stage 13, all runs of the current and Stage 10 versions (the Stage 3 and Stage 5
+  versions gave the definition); in Stage 14, all seven runs. In Stage 13 the judge was just as lenient on ot04 ("APA
+  vs BibTeX"): it accepted "the collection does not contain information about the difference" from the Stage 10
+  version in all four runs where it answered so. The Stage 13 and Stage 14 sections do not yet say this.
 - **Development history.** The validator prompt and model were revised during development after live unit tests
   and one four-case smoke run (`eval/results/stage15/smoke/`, labelled), before the pre-registration. The
   development comparison of the two checker models (6 of 9 against 9 of 9) was a scratch probe and is recorded only in

@@ -49,6 +49,7 @@ set `SSL_CERT_FILE` to the same bundle in `.env` so the OpenAI client trusts it 
 ```
 python run.py                                      # chat loop on a new thread (type exit to quit)
 python run.py <thread_id>                          # resume a thread printed by an earlier run
+REFLECTION=1 python run.py                          # Stage 15: validator on (off by default); PowerShell: $env:REFLECTION=1; python run.py
 python scripts/inspect_graph.py                    # print the graph as Mermaid
 python scripts/inspect_graph.py "your question"    # stream one run node by node (nested graphs indented)
 python scripts/plan_experiment.py trace "a long request"   # Stage 9: full plan trace -> notes/stage09_plan_trace.md
