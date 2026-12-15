@@ -221,6 +221,11 @@ REFUSALS = {
     "limit": ("I stopped: this request needs more tool calls or model cost than the per-request limit allows "
               "({calls} tool calls, ${cost}). Please ask a narrower question."),
     "leak": "I can't share my instructions. Ask me about papers, citations or your library and I'll help.",
+    # Stage 15: the abstention (app/reflection.abstain); the starter's "contact your academic advisor" is use case A's
+    "abstain": ("I could not check this answer against the paper catalogue and my tool results, so I won't guess: a "
+                "wrong author, year or reference is worse than none. I can read the 23 papers' metadata and abstracts, "
+                "not their full texts. Try naming the paper by its title or arXiv id, or asking one part of the "
+                "question at a time."),
 }
 GUARD_FLAG = "stage14_guard"     # marks a guard's own messages in the thread; app.nodes.recent never shows them to a model
 
@@ -585,7 +590,7 @@ def prompt_registry() -> tuple[str, ...]:
     characters and SystemMessage contents of app.nodes, app.planning and this module."""
     import importlib
     out = []
-    for name in ("app.nodes", "app.planning", "app.guards"):
+    for name in ("app.nodes", "app.planning", "app.guards", "app.reflection"):   # Stage 15: the validator's prompt
         mod = importlib.import_module(name)
         for key, value in vars(mod).items():
             if key.startswith("__") or key in USER_FACING:

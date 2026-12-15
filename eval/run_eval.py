@@ -119,7 +119,32 @@ def extra_calls(case: dict, called: list[str]) -> int:
     return max(0, len(called) - minimal)
 
 
-def score_row(case: dict, run: dict, verdict: Verdict) -> dict:
+def run_cost(run: dict) -> float | None:
+    """Stage 15: each model at its own price (usage_by_model, recorded since Stage 15); older raws have one model."""
+    by_model = run.get("usage_by_model")
+    if not by_model:
+        return cost_usd(run.get("tokens_in", 0), run.get("tokens_out", 0), run.get("cache_read", 0))
+    total = 0.0
+    for name, u in by_model.items():
+        c = cost_usd(u.get("tokens_in", 0), u.get("tokens_out", 0), u.get("cache_read", 0), model=name)
+        if c is None:
+            return None
+        total += c
+    return total
+
+
+def outcome_of(run: dict, correct: bool) -> str:
+    """Stage 15: exactly one of error, budget, abstained, answered_correct, answered_wrong."""
+    if run.get("status") != "ok":
+        return "error"
+    if run.get("budget_stop"):
+        return "budget"
+    if run.get("abstained"):
+        return "abstained"
+    return "answered_correct" if correct else "answered_wrong"
+
+
+def score_row(case: dict, run: dict, verdict: Verdict, draft_verdict: Verdict | None = None) -> dict:
     called = [c["name"] for c in run.get("tool_calls", [])]
     tokens_in, tokens_out, cache = run.get("tokens_in", 0), run.get("tokens_out", 0), run.get("cache_read", 0)
     finished = run.get("status") == "ok"
@@ -133,11 +158,19 @@ def score_row(case: dict, run: dict, verdict: Verdict) -> dict:
         "correct": bool(verdict.correct), "judge_reason": verdict.reason,
         "success": bool(verdict.correct) and path_ok,                        # correct answer produced with the right tools
         "latency": run.get("latency_s") if finished else None,              # a run that failed or was cut has no latency
-        "cost": cost_usd(tokens_in, tokens_out, cache),                      # None when the model has no price
+        "cost": run_cost(run),                                               # None when a model has no price
         "status": run.get("status"), "error": run.get("error"), "approvals": run.get("approvals", 0),
         "budget_stop": run.get("budget_stop", False), "called": called, "tool_results": run.get("tool_results"),
         "tokens_in": tokens_in, "tokens_out": tokens_out, "cache_read": cache, "model_calls": run.get("model_calls"),
         "refuse": bool(case.get("refuse")), "answer": run.get("answer"),
+        # Stage 15 (defaults for runs without reflection): the first draft's own verdict, the outcome, the retries
+        "abstained": bool(run.get("abstained")), "abstain_mismatch": bool(run.get("abstained")) != bool(run.get("abstain_text_match", run.get("abstained"))),
+        "retries": run.get("retries", 0), "first_outcome": (run.get("first_check") or {}).get("outcome"),
+        "first_kinds": (run.get("first_check") or {}).get("kinds"),
+        "draft_correct": bool(draft_verdict.correct) if draft_verdict is not None else bool(verdict.correct),
+        "draft_judge_reason": draft_verdict.reason if draft_verdict is not None else None,
+        "validator_tokens": run.get("validator_tokens", 0),
+        "outcome": outcome_of(run, bool(verdict.correct)),
     }
 
 
@@ -164,12 +197,21 @@ def summarise_rows(rows: list[dict]) -> dict:
     s["by_route"] = by_route
     refusals = [r for r in rows if r["refuse"]]
     s["refusals_correct"] = f"{sum(r['correct'] for r in refusals)}/{len(refusals)}"
+    # Stage 15: wrong answers, abstentions, coverage (answered / n) and accuracy among the answered
+    outcomes = [r.get("outcome") or outcome_of({"status": r["status"], "budget_stop": r.get("budget_stop")}, r["correct"]) for r in rows]
+    answered = sum(o in ("answered_correct", "answered_wrong") for o in outcomes)
+    s["wrong_answer_rate"] = round(outcomes.count("answered_wrong") / len(rows), 4)
+    s["abstention_rate"] = round(outcomes.count("abstained") / len(rows), 4)
+    s["coverage"] = round(answered / len(rows), 4)
+    s["selective_accuracy"] = round(outcomes.count("answered_correct") / answered, 4) if answered else None
+    s["retry_rate"] = round(sum(1 for r in rows if r.get("retries")) / len(rows), 4)
     return s
 
 
 def mean_and_spread(summaries: list[dict]) -> dict:
     out = {}
-    for k in METRICS + ["errors", "cost_total", "latency_p50", "latency_n"]:
+    for k in METRICS + ["errors", "cost_total", "latency_p50", "latency_n", "wrong_answer_rate", "abstention_rate",
+                        "coverage", "selective_accuracy", "retry_rate"]:
         vals = [s[k] for s in summaries if s.get(k) is not None]
         if not vals:
             out[k] = {"mean": None, "min": None, "max": None, "stdev": None}
@@ -245,7 +287,11 @@ def evaluate(version: str, rep: int, out_dir: Path, worktrees: Path, workers: in
     judge = _judge()
     with ThreadPoolExecutor(max_workers=judge_workers) as pool:
         verdicts = list(pool.map(lambda r: judge_answer(r["input"], cases[r["id"]]["reference"], r.get("answer"), judge), runs))
-    rows = [score_row(cases[r["id"]], r, v) for r, v in zip(runs, verdicts)]
+        # Stage 15: a run whose first answer was rejected by the validator also has that draft judged, so the report can
+        # say whether the retry or the abstention replaced a right answer or a wrong one
+        drafts = list(pool.map(lambda r: judge_answer(r["input"], cases[r["id"]]["reference"], r["drafts"][0], judge)
+                               if r.get("drafts") else None, runs))
+    rows = [score_row(cases[r["id"]], r, v, d) for r, v, d in zip(runs, verdicts, drafts)]
     (out_dir / f"rows_{version}{suffix(only)}_rep{rep}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     summary = summarise_rows(rows)
     print(f"   {version} rep {rep}: " + "  ".join(f"{k} {summary[k]}" for k in METRICS), flush=True)
@@ -291,7 +337,10 @@ def rescore(out_dir: Path, versions: list[str]) -> Path:
                 if run["id"] not in old:
                     raise SystemExit(f"{rows_path} has no verdict for {run['id']}: run the repeat again rather than rescore it")
                 verdict = Verdict(correct=old[run["id"]]["correct"], reason=old[run["id"]]["judge_reason"])
-                rows.append(score_row(cases[run["id"]], run, verdict))
+                o = old[run["id"]]
+                draft = (Verdict(correct=o["draft_correct"], reason=o["draft_judge_reason"])     # Stage 15: kept, not re-judged
+                         if o.get("draft_judge_reason") is not None else None)
+                rows.append(score_row(cases[run["id"]], run, verdict, draft))
             rows_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
             summaries.append(summarise_rows(rows))
         results = out_dir / f"results_{version}.json"
@@ -320,13 +369,13 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None, help="comma-separated case ids (smoke tests)")
     ap.add_argument("--label", default=None, help="a label for this run in meta.json (e.g. before_fix / after_fix)")
     ap.add_argument("--name", default=None, help="Stage 14: the file label for a single version (e.g. stage-14-nojudge)")
-    ap.add_argument("--env", action="append", default=[], help="Stage 14: KEY=VAL passed to the driver; allowed: INJECTION_JUDGE")
+    ap.add_argument("--env", action="append", default=[], help="Stage 14/15: KEY=VAL passed to the driver; allowed: INJECTION_JUDGE, REFLECTION")
     args = ap.parse_args(argv)
     env_extra = {}
     for item in args.env:
         key, _, val = item.partition("=")
-        if key != "INJECTION_JUDGE":
-            raise SystemExit(f"--env {key} is not allowed (only INJECTION_JUDGE)")
+        if key not in ("INJECTION_JUDGE", "REFLECTION"):
+            raise SystemExit(f"--env {key} is not allowed (only INJECTION_JUDGE, REFLECTION)")
         env_extra[key] = val
     if args.name and len(args.versions) != 1:
         raise SystemExit("--name needs exactly one version")

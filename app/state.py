@@ -9,7 +9,12 @@ from langgraph.graph.message import add_messages
 # The step budget passed as recursion_limit to every run of the deployed graph (Stage 5; what it
 # bounds today is explained next to AGENT_LIMIT in app/graph.py, which re-exports it). It lives here
 # so app.monitor can read it without importing the model.
-RECURSION_LIMIT = 14
+MAX_RETRIES = 2          # Stage 15: answers re-tried after a failed validation before the assistant abstains
+# Stage 15: the deployed graph's longest path with reflection: __start__, input_guard, load_profile,
+# classify_complexity, an architecture, validate, MAX_RETRIES x (add_critique, the architecture, validate),
+# abstain, remember, output_guard = 9 + 3 x MAX_RETRIES = 15. Without reflection the graph needs 7. (It was 14 since
+# Stage 7; 15 keeps every earlier budget test valid, see app/graph.py.)
+RECURSION_LIMIT = 9 + 3 * MAX_RETRIES
 
 
 class State(TypedDict, total=False):
@@ -28,6 +33,9 @@ class State(TypedDict, total=False):
     safety_rule: str       # Stage 14: why input_guard blocked the request (owner, pattern:<name>, judge); read by refuse
     turn_calls: int        # Stage 14 (planner path): tool calls the request's earlier steps used, for the per-request limit
     turn_cost: float       # Stage 14 (planner path): the earlier steps' model cost in USD, for the per-request limit
+    evaluation_score: float   # Stage 15: the validator's verdict on the latest answer (1.0 supported, 0.0 not)
+    critique: list[str]       # Stage 15: the unsupported statements of the latest draft, built by code from verbatim quotes
+    retry_count: int          # Stage 15: answers re-tried in this request; reset to 0 by load_profile on every request
 
 
 @dataclass

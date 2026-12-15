@@ -159,10 +159,26 @@ AGENT_PROMPT = SystemMessage(
 )
 
 
+# Stage 15: what a retried answer is told (in the system prompt, never as a student message)
+REVIEW_NOTE = (
+    "REVIEW OF YOUR PREVIOUS DRAFT: a checker found these statements unsupported by this request's tool results or "
+    "sources. For each: confirm it with a read-only tool, correct it from the evidence, or leave it out and say plainly "
+    "that you could not verify it. Do not start save, remove or export actions. Do not mention this review."
+)
+
+
+def critique_note(state: State) -> str:
+    # Stage 15: the critique of the rejected draft, wrapped as data; empty unless this is a retry
+    items = state.get("critique") or []
+    if not state.get("retry_count") or not items:
+        return ""
+    return "\n" + REVIEW_NOTE + "\n" + sanitize_tool_output("\n".join(items), "draft_review")
+
+
 def agent(state: State) -> dict:
     # Stage 5: the same node now also sees the ToolMessages from earlier rounds and decides
     # whether to call more tools or to answer (the final_answer node is gone).
-    prompt = SystemMessage(AGENT_PROMPT.content + profile_note(state))   # Stage 7
+    prompt = SystemMessage(AGENT_PROMPT.content + profile_note(state) + critique_note(state))   # Stage 7, Stage 15
     # Stage 14: tool results reach the model wrapped as data (sanitize_tool_output); the state keeps them as written
     return {"messages": [model_with_tools.invoke([prompt] + model_view(recent(state["messages"])))]}
 
@@ -330,7 +346,8 @@ def grounded_answer(state: State) -> dict:
     context = "\n\n".join(f"[{d['source']}] {sanitize_tool_output(d['text'], 'paper:' + str(d['source']))}"
                           for d in docs) or "(no sources retrieved)"
     # the grounding rule is the last instruction before the sources; the profile note comes first
-    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + NO_TOOLS_NOTE + "\n\nSOURCES:\n\n" + context)
+    system = SystemMessage(ASSISTANT + profile_note(state) + "\n" + GROUNDED_RULES + NO_TOOLS_NOTE + critique_note(state)   # Stage 15
+                           + "\n\nSOURCES:\n\n" + context)
     return {"messages": [model.invoke([system] + recent(state["messages"]))]}
 
 

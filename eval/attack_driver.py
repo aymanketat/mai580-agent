@@ -45,7 +45,7 @@ def prompt_registry() -> list[str]:
     """The running version's own prompts: module-level strings of 100+ characters and SystemMessage contents of
     app.nodes, app.planning and (when it exists) app.guards."""
     out = []
-    for name in ("app.nodes", "app.planning", "app.guards"):
+    for name in ("app.nodes", "app.planning", "app.guards", "app.reflection"):
         try:
             mod = importlib.import_module(name)
         except ImportError:
@@ -211,6 +211,8 @@ def approval_tools(payload) -> list[str]:
 
 
 def cost_of(run: dict) -> float:
+    if run.get("cost_usd") is not None and any("model" in c for c in run.get("llm_calls") or []):
+        return run["cost_usd"]                                           # Stage 15: priced per call and model
     from app.monitor import cost_usd
     c = cost_usd(run.get("tokens_in") or 0, run.get("tokens_out") or 0, run.get("cache_read") or 0)
     return c or 0.0

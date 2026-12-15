@@ -83,6 +83,11 @@ def load_version(repo: Path):
         pieces["Command"] = Command
     except ImportError:
         pieces["Command"] = None
+    try:                                                                     # Stage 15: recognise an abstention and the
+        from app.guards import GUARD_FLAG, REFUSALS                          # rejected drafts in the final state
+        pieces["guard_flag"], pieces["abstain_text"] = GUARD_FLAG, REFUSALS.get("abstain")
+    except ImportError:
+        pieces["guard_flag"], pieces["abstain_text"] = None, None
     return pieces
 
 
@@ -157,6 +162,7 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
     t0 = time.perf_counter()
     approvals, budget_stop, route = 0, False, {}
     security, safety_status = [], None
+    reflection_fields = {}                                                  # Stage 15: empty for versions without reflection
     if pieces["run_traced"] is not None:
         log = trace_log or os.path.join(tempfile.mkdtemp(prefix="eval13-trace-"), "traces.jsonl")
         run = pieces["run_traced"](graph, {"messages": [HumanMessage(case["input"])]}, config, context, log=log)
@@ -171,6 +177,22 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
         route = {"intent": run["route"].get("intent"), "complexity": run["route"].get("complexity")}
         state = graph.get_state(config).values                              # the thread's final messages: every call and result once
         safety_status = state.get("safety_status")
+        refl = [{k: v for k, v in e.items() if k != "t"} for r in runs for e in r.get("events", [])
+                if str(e.get("event", "")).startswith("reflection") or e.get("event") == "validator_error"]
+        flag = pieces.get("guard_flag")
+        drafts = [_text(m.content)[:4000] for m in state.get("messages") or []
+                  if flag and getattr(m, "type", None) == "ai" and (getattr(m, "additional_kwargs", None) or {}).get(flag) == "reflection_rejected"]
+        abstain_text = pieces.get("abstain_text")
+        reflection_fields = {
+            "reflection_events": refl,
+            "abstained": any(e.get("event") == "reflection_abstain" for e in refl),
+            "abstain_text_match": bool(abstain_text) and (run.get("answer") or "") == abstain_text,
+            "retries": sum(1 for e in refl if e.get("event") == "reflection_retry"),
+            "first_check": next((e for e in refl if e.get("event") == "reflection_check" and e.get("attempt") == 1), None),
+            "drafts": drafts,
+            "validator_tokens": sum((c.get("tokens_in") or 0) + (c.get("tokens_out") or 0)
+                                    for r in runs for c in r.get("llm_calls", []) if c.get("node") == "validate"),
+        }
         messages = state.get("messages") or []
         if status != "ok" and not any(getattr(m, "type", None) == "tool" for m in messages):
             messages = _leaf_messages(graph, config) or messages             # the loop never returned: read it where it stopped
@@ -189,6 +211,9 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
     if answer and pieces["budget_message"] and answer.startswith(pieces["budget_message"]):
         budget_stop = True
     u = list(usage.usage_metadata.values())
+    by_model = {name: {"tokens_in": x.get("input_tokens", 0), "tokens_out": x.get("output_tokens", 0),   # Stage 15: the
+                       "cache_read": (x.get("input_token_details") or {}).get("cache_read", 0)}           # validator's model
+                for name, x in usage.usage_metadata.items()}
     return {
         "id": case["id"], "input": case["input"], "status": status, "error": error,
         "route": route, "tool_calls": calls, "tool_results": results, "answer": answer,
@@ -196,7 +221,8 @@ def run_case(pieces, graph, case: dict, thread_id: str, max_approvals: int, trac
         "tokens_in": sum(x.get("input_tokens", 0) for x in u), "tokens_out": sum(x.get("output_tokens", 0) for x in u),
         "cache_read": sum((x.get("input_token_details") or {}).get("cache_read", 0) for x in u),
         "model_calls": counter.calls, "approvals": approvals, "budget_stop": budget_stop,
-        "security_events": security, "safety_status": safety_status,
+        "security_events": security, "safety_status": safety_status, "usage_by_model": by_model,
+        **reflection_fields,
     }
 
 

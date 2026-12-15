@@ -35,7 +35,9 @@ def isolated_citation_cache(tmp_path, monkeypatch):
     flag is on (tests that exercise it stub `_s2_get` or set S2_LIVE=0 themselves), the TTL is the
     default, and the cache and snapshot live in a temporary directory."""
     monkeypatch.setenv("ARXIV_LIVE", "0")
-    monkeypatch.setenv("INJECTION_JUDGE", "0")       # Stage 14: offline tests never call the injection judge (tests turn it on with a stub)
+    monkeypatch.setenv("INJECTION_JUDGE", "0")
+    monkeypatch.setenv("REFLECTION", "0")            # Stage 15: offline tests of earlier stages describe the graph without
+                                                     # reflection and never call a live validator (tests turn it on with a stub)       # Stage 14: offline tests never call the injection judge (tests turn it on with a stub)
     monkeypatch.setenv("S2_LIVE", "1")
     monkeypatch.delenv("S2_CACHE_TTL_HOURS", raising=False)
     monkeypatch.setattr(tools, "S2_CACHE_DIR", tmp_path / "s2cache")

@@ -27,6 +27,8 @@ from app.nodes import (
 )
 from app.planning import build_planner_graph, build_react_graph, make_plan_execute   # Stage 9
 from app.guards import input_guard, output_guard, refuse, route_after_input            # Stage 14
+from app.reflection import (VALIDATED, abstain, add_critique, reflection_enabled,        # Stage 15
+                            reset_per_request, route_after_validate, validate)
 from app.state import RECURSION_LIMIT, Context, State   # RECURSION_LIMIT is defined in app/state.py
 
 # Budgets (langgraph 1.2.12, measured with stubs in tests/test_stage09.py and tests/test_stage10.py: a
@@ -50,7 +52,8 @@ AGENT_LIMIT = 2 + 2 * AGENT_ROUNDS      # 12: __start__ + agent + 5 x (tools, ag
 # stop = resumed step + recursion_limit), so one approved write round lets the loop run up to five
 # more rounds (measured: tests/test_stage11.py). Every extension needs a human decision, so a turn
 # is bounded by (approvals + 1) x AGENT_ROUNDS; this is accepted and documented, not corrected.
-# RECURSION_LIMIT = 14 is defined in app/state.py (imported above); AGENT_LIMIT and PLANNER_LIMIT are the loops' own budgets.
+# RECURSION_LIMIT (15 since Stage 15, derived from the reflection path) is defined in app/state.py (imported
+# above); AGENT_LIMIT and PLANNER_LIMIT are the loops' own budgets.
 STEP_BUDGET_MESSAGE = "I could not finish this request within my step budget. Please ask a narrower question."
 
 
@@ -190,6 +193,8 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
         window = recent(state["messages"])
         inputs = {"messages": window, "profile": state.get("profile") or {},
                   "user_id": state.get("user_id"), "safety_status": "ok"}   # Stage 14: the owner (approval check) and a fresh verdict
+        if state.get("retry_count"):                      # Stage 15: a retried answer sees the critique in its prompt
+            inputs.update(retry_count=state["retry_count"], critique=state.get("critique") or [])
         seen = {m.id for m in state["messages"] if m.id}  # through add_messages every parent message carries an id
 
         def fresh(messages):                              # the loop's messages the parent does not hold yet
@@ -241,7 +246,7 @@ def _architecture(route: str):
     raise ValueError(f"unknown architecture {route!r}")
 
 
-def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, store=None):
+def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, store=None, reflection: bool = False):
     """classify_complexity -(route_by_complexity)-> {direct_answer | workflow | agent or plan_execute}.
     memory=True adds load_profile before and remember after (the deployed graph); memory=False is the
     experiment's hybrid version, so a single-architecture version differs from it by exactly the
@@ -258,15 +263,28 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
         # Stage 14: input_guard first (a blocked request is refused and ends there), output_guard last
         builder.add_node("input_guard", input_guard)
         builder.add_node("refuse", refuse)
-        builder.add_node("load_profile", load_profile)       # Stage 7: read the user's profile first
+        # Stage 7: read the user's profile first; Stage 15: and start the request with no retries
+        builder.add_node("load_profile", reset_per_request(load_profile) if reflection else load_profile)
         builder.add_node("remember", remember)
         builder.add_node("output_guard", output_guard)
         builder.add_edge(START, "input_guard")
         builder.add_conditional_edges("input_guard", route_after_input, {"refuse": "refuse", "load_profile": "load_profile"})
         builder.add_edge("refuse", END)
         builder.add_edge("load_profile", "classify_complexity")
-        for node in set(routes.values()):
+        validated = {n for n in set(routes.values()) if reflection and n in VALIDATED}
+        for node in set(routes.values()) - validated:
             builder.add_edge(node, "remember")               # every final answer passes through remember
+        if validated:                                        # Stage 15: the RAG and agent answers are checked first
+            builder.add_node("validate", validate)
+            builder.add_node("add_critique", add_critique)
+            builder.add_node("abstain", abstain)
+            for node in validated:
+                builder.add_edge(node, "validate")
+            builder.add_conditional_edges("validate", route_after_validate,
+                                          {"respond": "remember", "add_critique": "add_critique", "abstain": "abstain"})
+            builder.add_conditional_edges("add_critique", route_by_complexity,   # back to the same architecture
+                                          {lvl: n for lvl, n in routes.items() if n in validated})
+            builder.add_edge("abstain", "remember")
         builder.add_edge("remember", "output_guard")
         builder.add_edge("output_guard", END)
     else:
@@ -280,7 +298,7 @@ def build_hybrid(memory: bool, complex_route: str = "agent", checkpointer=None, 
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, store=None, complex_route: str = "agent"):
+def build_graph(checkpointer=None, store=None, complex_route: str = "agent", reflection: bool | None = None):
     """The deployed graph: load_profile -> classify_complexity -> one architecture -> remember.
     Stage 6: the compiled graph saves its state after every step, keyed by the thread_id in the
     invoke config, so a thread remembers earlier turns.
@@ -296,7 +314,10 @@ def build_graph(checkpointer=None, store=None, complex_route: str = "agent"):
     store:        None -> a fresh InMemoryStore; a store such as SqliteStore -> profiles that
                   survive a restart.
     """
-    return build_hybrid(memory=True, complex_route=complex_route, checkpointer=checkpointer, store=store)
+    if reflection is None:                                # Stage 15: REFLECTION=0 builds the Stage 14 graph
+        reflection = reflection_enabled()
+    return build_hybrid(memory=True, complex_route=complex_route, checkpointer=checkpointer, store=store,
+                        reflection=reflection)
 
 
 def build_fixed(route: str):

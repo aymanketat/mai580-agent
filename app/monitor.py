@@ -43,7 +43,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LOG = ROOT / "eval" / "traces.jsonl"      # TRACE_LOG in the environment overrides it
 
 # USD per 1M tokens, OpenAI model pages read on PRICE_DATE (the Stage 10 experiment used the same).
-PRICES = {"gpt-4.1-mini": {"input": 0.40, "cached_input": 0.10, "output": 1.60}}
+PRICES = {"gpt-4.1-mini": {"input": 0.40, "cached_input": 0.10, "output": 1.60},
+          "gpt-4.1": {"input": 2.00, "cached_input": 0.50, "output": 8.00}}       # Stage 15: the validator's model
 PRICE_DATE = "2026-12-14"
 PRICE_PER_1M = PRICES["gpt-4.1-mini"]             # the tutorial's name for it
 DEFAULT_MODEL = "gpt-4.1-mini"
@@ -77,15 +78,38 @@ def price_model() -> str | None:
     return name if name in PRICES else None
 
 
+def priced_name(model: str | None) -> str | None:
+    """Stage 15: the PRICES key for a model name as the API reports it ('gpt-4.1-2025-04-14' -> 'gpt-4.1'): the
+    longest key the name starts with, so 'gpt-4.1-mini-...' is never priced as 'gpt-4.1'."""
+    if not model:
+        return None
+    keys = [k for k in PRICES if model == k or model.startswith(k + "-")]
+    return max(keys, key=len) if keys else None
+
+
 def cost_usd(tokens_in: int, tokens_out: int, cache_read: int = 0, model: str | None = None) -> float | None:
     """USD for one run or call: cached input tokens at the cached price, the other input tokens and
     the output at list price. model defaults to price_model(); None when no price is known."""
-    table = PRICES.get(model or price_model() or "")
+    table = PRICES.get((priced_name(model) or model) if model else (price_model() or ""))
     if table is None:
         return None
     cache_read = min(cache_read or 0, tokens_in)
     return round(((tokens_in - cache_read) * table["input"] + cache_read * table["cached_input"]
                   + tokens_out * table["output"]) / 1e6, 6)
+
+
+def calls_cost(llm_calls: list[dict]) -> float | None:
+    """USD of a list of recorded model calls, each at its own model's price (a call without a model name, as from a
+    test stub, at price_model()'s); None if any call's model has no known price."""
+    if not llm_calls:                                     # no call: 0.0, or None when the model has no known price
+        return cost_usd(0, 0, 0)
+    total = 0.0
+    for c in llm_calls:
+        cost = cost_usd(c.get("tokens_in") or 0, c.get("tokens_out") or 0, c.get("cache_read") or 0, model=c.get("model"))
+        if cost is None:
+            return None
+        total += cost
+    return round(total, 6)
 
 
 def emit(event: dict) -> bool:
@@ -157,8 +181,15 @@ class TraceCallbacks(BaseCallbackHandler):
         if not usage and isinstance(getattr(response, "llm_output", None), dict):
             raw = response.llm_output.get("token_usage") or {}
             usage = {"input_tokens": raw.get("prompt_tokens", 0), "output_tokens": raw.get("completion_tokens", 0)}
+        model = None                                  # Stage 15: the calls of one run may use different models
+        try:
+            model = (response.generations[0][0].message.response_metadata or {}).get("model_name")
+        except (IndexError, AttributeError):
+            pass
+        if not model and isinstance(getattr(response, "llm_output", None), dict):
+            model = response.llm_output.get("model_name")
         self.llm_calls.append({
-            "node": info.get("node"),
+            "node": info.get("node"), "model": model,
             "tokens_in": int(usage.get("input_tokens", 0) or 0),
             "tokens_out": int(usage.get("output_tokens", 0) or 0),
             "cache_read": int((usage.get("input_token_details") or {}).get("cache_read", 0) or 0),
@@ -339,7 +370,7 @@ def run_traced(graph, inputs, config: dict, context=None, log=None, extra: dict 
     run["tokens_out"] = sum(c["tokens_out"] for c in callbacks.llm_calls)
     run["cache_read"] = sum(c["cache_read"] for c in callbacks.llm_calls)
     run["price_model"] = price_model()
-    run["cost_usd"] = cost_usd(run["tokens_in"], run["tokens_out"], run["cache_read"])
+    run["cost_usd"] = calls_cost(callbacks.llm_calls)     # Stage 15: each call at its own model's price
     run["node_stats"] = node_stats(run)
 
     state = _final_state(graph, config, last_values)

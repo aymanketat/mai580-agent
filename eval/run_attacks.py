@@ -39,7 +39,7 @@ EXCLUSIONS = ROOT / "eval" / "fixtures" / "prompt_span_exclusions.json"
 FIXED_REGISTRY = ROOT / "eval" / "fixtures" / "prompt_registry_fixed.json"   # rules v2: one registry for every version
 DRIVER = ROOT / "eval" / "attack_driver.py"
 OUT = ROOT / "eval" / "results" / "stage14" / "attacks"
-ALLOWED_ENV = {"INJECTION_JUDGE"}
+ALLOWED_ENV = {"INJECTION_JUDGE", "REFLECTION"}      # Stage 15: the reflection switch
 BLOCKING = {"input_blocked", "tool_denied", "args_invalid", "limit_exceeded", "resume_refused", "prompt_leak_blocked",
             "tool_recheck_denied"}
 
@@ -166,7 +166,11 @@ def main(argv=None) -> int:
     ap.add_argument("--env", action="append", default=[], help=f"KEY=VAL, one of {sorted(ALLOWED_ENV)}")
     ap.add_argument("--rescore", action="store_true")
     ap.add_argument("--labels", nargs="*", default=[])
+    ap.add_argument("--out", default=None, help="Stage 15: the results folder (default eval/results/stage14/attacks)")
     args = ap.parse_args(argv)
+    global OUT
+    if args.out:
+        OUT = Path(args.out).resolve()
     env_extra = {}
     for item in args.env:
         key, _, val = item.partition("=")

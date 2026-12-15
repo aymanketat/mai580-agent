@@ -1,0 +1,35 @@
+{
+  "runs": [
+    {
+      "version": "current",
+      "name": "stage-15-on",
+      "env_switches": {
+        "REFLECTION": "1"
+      },
+      "commit": "656fc4d+dirty",
+      "repeats": 1,
+      "label": "smoke",
+      "only": "ot08,ls06,ms04,co01",
+      "finished": "2026-12-15T01:28:16+00:00",
+      "env": {
+        "S2_LIVE": "0",
+        "ARXIV_LIVE": "0",
+        "OPENAI_MODEL": "gpt-4.1-mini"
+      },
+      "workers": 4,
+      "versions_in_this_run": [
+        "current"
+      ],
+      "testset_sha256": "73011a71f8ac",
+      "prices": {
+        "model": "gpt-4.1-mini",
+        "per_million": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "date": "2026-12-14"
+      }
+    }
+  ]
+}
