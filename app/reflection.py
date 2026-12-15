@@ -26,6 +26,7 @@ Adaptations of the instructor's starter (stated in notes/M4_detailed.md):
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
@@ -124,17 +125,25 @@ def _words(text: str) -> list[str]:
     return re.findall(r"\w+", text)
 
 
-VERBATIM_WORDS = 6       # a quote counts as the answer's own words if it shares this many consecutive words with it
+VERBATIM_WORDS = 4       # a restated quote counts if it shares this many consecutive words with the answer
+MAX_QUOTE_WORDS = 25
 
 
-def _shares_span(qw: list[str], hay_words: list[list[str]]) -> bool:
-    """The quote shares a run of min(6, its length) consecutive words with the answer: a claim the checker restated
-    ("'<title>' is about T") still points at real words of the answer; a quote of injected or invented text does not."""
-    k = min(VERBATIM_WORDS, len(qw))
-    if k == 0:
-        return False
-    spans = {tuple(qw[i:i + k]) for i in range(len(qw) - k + 1)}
-    return any(tuple(hw[i:i + k]) in spans for hw in hay_words for i in range(len(hw) - k + 1))
+def _matched_span(qw: list[str], hay_words: list[list[str]]) -> str | None:
+    """The longest run of consecutive words the quote shares with the answer, if it has at least min(4, len(quote))
+    words: a claim the checker restated ("'<title>' is about T") still points at real words of the answer, and only
+    those words go on (into the critique), so nothing the checker or the evidence added can ride along."""
+    best: tuple = ()
+    for hw in hay_words:
+        for i in range(len(qw)):
+            for j in range(len(hw)):
+                n = 0
+                while i + n < len(qw) and j + n < len(hw) and qw[i + n] == hw[j + n]:
+                    n += 1
+                if n > len(best):
+                    best = tuple(hw[j:j + n])
+    need = min(VERBATIM_WORDS, len(qw))
+    return " ".join(best[:MAX_QUOTE_WORDS]) if need and len(best) >= need else None
 
 
 def _route(state) -> str:
@@ -146,10 +155,10 @@ def build_evidence(state) -> tuple[str, list[str], list[str], dict]:
     the agent route's is the tool results in the window the agent saw (rejected drafts and guard messages excluded),
     each labelled with its tool and whether it came from this request or an earlier turn."""
     route = _route(state)
-    items, citations = [], []
+    items, citations = [], []                             # items: (this request?, position, text)
     if route == "workflow":
-        for d in state.get("retrieved_docs") or []:
-            items.append(f"[{d.get('source')}] " + sanitize_tool_output(str(d.get("text", ""))[:ITEM_CAP], f"paper:{d.get('source')}"))
+        for i, d in enumerate(state.get("retrieved_docs") or []):
+            items.append((True, i, f"[{d.get('source')}] " + sanitize_tool_output(str(d.get("text", ""))[:ITEM_CAP], f"paper:{d.get('source')}")))
     else:
         window = recent(state.get("messages") or [])
         start = max((i for i, m in enumerate(window) if isinstance(m, HumanMessage)), default=-1)
@@ -157,19 +166,34 @@ def build_evidence(state) -> tuple[str, list[str], list[str], dict]:
             if not isinstance(m, ToolMessage):
                 continue
             text = _text(m.content)
+            try:
+                payload = json.loads(text)
+            except ValueError:
+                payload = None
             if m.name == "format_citation":
                 citations.append(text)
+                if isinstance(payload, dict) and isinstance(payload.get("citation"), str):
+                    citations.append(payload["citation"])  # the entry itself, not its JSON-escaped form (review)
+            if m.name == "get_paper" and isinstance(payload, dict) and isinstance(payload.get("authors"), list):
+                payload = {**payload, "author_count": len(payload["authors"])}   # counted by code, not by eye (review)
+                text = json.dumps(payload, ensure_ascii=False)
             when = "this request" if i > start else "earlier turn"
             err = ", error" if getattr(m, "status", "success") == "error" else ""
-            items.append(f"result of {m.name} ({when}{err}):\n" + sanitize_tool_output(text[:ITEM_CAP], f"tool:{m.name}"))
-    total, kept, truncated = 0, [], any(len(x) > ITEM_CAP for x in items)
-    for x in items:
-        if total + len(x) > TOTAL_CAP:
+            items.append((i > start, i, f"result of {m.name} ({when}{err}):\n" + sanitize_tool_output(text[:ITEM_CAP], f"tool:{m.name}")))
+    # the cap keeps this request's evidence first, newest first, then earlier turns'; a request's own evidence that does
+    # not fit is reported (the caller then does not judge the answer on missing evidence)
+    order = sorted(items, key=lambda x: (not x[0], -x[1]))
+    total, kept, truncated, own_cut = 0, [], any(len(x[2]) > ITEM_CAP for x in items), False
+    for current, pos, text in order:
+        if total + len(text) > TOTAL_CAP:
             truncated = True
-            break
-        kept.append(x)
-        total += len(x)
-    return route, kept, citations, {"evidence_items": len(kept), "evidence_chars": total, "truncated": truncated}
+            own_cut = own_cut or current
+            continue
+        kept.append((pos, text))
+        total += len(text)
+    kept = [t for _, t in sorted(kept)]
+    return route, kept, citations, {"evidence_items": len(kept), "evidence_chars": total, "truncated": truncated,
+                                    "own_evidence_cut": own_cut}
 
 
 def check_answer(question: str, items: list[str], answer: str, citations: list[str] = (), wrap: bool = True,
@@ -181,15 +205,23 @@ def check_answer(question: str, items: list[str], answer: str, citations: list[s
     human = HumanMessage(f"<question>\n{defang(question)}\n</question>\n\nEVIDENCE:\n{evidence}\n\nANSWER:\n{shown}")
     check = checker.invoke([SystemMessage(VALIDATOR_PROMPT), human], config=config) if config else \
         checker.invoke([SystemMessage(VALIDATOR_PROMPT), human])
+    if check is None:                                     # an empty structured output is a validator failure, not a pass
+        raise ValueError("the validator returned no result")
     hay = {_norm(answer), _norm(defang(answer))}
     hay_words = [_words(h) for h in hay]
     cites = [_norm(c) for c in citations]
     kept, dropped = [], {"not_verbatim": 0, "from_format_citation": 0, "over_cap": 0}
-    for p in ([c for c in check.claims if c.status != "supported"] if check is not None else []):
+    for p in [c for c in check.claims if c.status != "supported"]:
         q = _norm(p.quote)
-        if not q or (not any(q in h for h in hay) and not _shares_span(_words(q), hay_words)):
-            dropped["not_verbatim"] += 1
-            continue
+        if q and any(q in h for h in hay):
+            if len(_words(q)) > MAX_QUOTE_WORDS:
+                p = p.model_copy(update={"quote": " ".join(p.quote.split()[:MAX_QUOTE_WORDS])})
+        else:
+            span = _matched_span(_words(q), hay_words) if q else None
+            if span is None:
+                dropped["not_verbatim"] += 1
+                continue
+            p = p.model_copy(update={"quote": span})
         if p.kind == "reference_entry" and any(q in c for c in cites):
             dropped["from_format_citation"] += 1
             continue
@@ -219,8 +251,9 @@ def _skip(state) -> str | None:
     if _text(last.content).startswith(STEP_BUDGET_MESSAGE):
         return "budget_message"
     start = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=-1)
-    if any(c.get("name") in WRITE_TOOLS for m in messages[start + 1:] for c in (getattr(m, "tool_calls", None) or [])):
-        return "write_request"
+    if not state.get("retry_count") and any(c.get("name") in WRITE_TOOLS for m in messages[start + 1:]
+                                            for c in (getattr(m, "tool_calls", None) or [])):
+        return "write_request"                            # a retry pass may not write (app.nodes.approval refuses it)
     return None
 
 
@@ -228,10 +261,17 @@ def validate(state: State, config=None) -> dict:
     """Check the latest answer; fail open (score 1.0) when the validator itself fails."""
     attempt = (state.get("retry_count") or 0) + 1
     reason = _skip(state)
+    if reason == "guard_message" and attempt > 1 and state.get("safety_status") == "limit":
+        # a retry ran into the per-request limit: there is no supported answer, so abstain (review of Stage 15)
+        emit({"event": "reflection_check", "attempt": attempt, "outcome": "limit_on_retry", "score": 0.0})
+        return {"evaluation_score": 0.0, "critique": state.get("critique") or [], "retry_count": MAX_RETRIES}
     if reason:
         emit({"event": "reflection_check", "attempt": attempt, "outcome": f"skipped:{reason}", "score": 1.0})
         return {"evaluation_score": 1.0, "critique": []}
     route, items, citations, stats = build_evidence(state)
+    if stats["own_evidence_cut"]:                         # judging on missing evidence would fail a supported answer
+        emit({"event": "reflection_check", "attempt": attempt, "outcome": "skipped:evidence_truncated", "score": 1.0, **stats})
+        return {"evaluation_score": 1.0, "critique": []}
     human = _latest_human(state.get("messages"))
     t0 = time.perf_counter()
     try:

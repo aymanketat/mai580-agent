@@ -7,15 +7,19 @@ the probe summary and the optional attack results, and writes eval/results/stage
 discordant_rows.jsonl and hand_sheet.md (every row where reflection changed the outcome, for hand grading).
 
 Definitions (pre-registered in report/prereg.md):
-  outcome            one of answered_correct, answered_wrong, abstained, error, budget (eval/run_eval.outcome_of)
+  outcome            one of answered_correct, answered_wrong, abstained, error, budget, limit (eval/run_eval.outcome_of);
+                     an abstention is never "correct" (run_eval.score_row), whatever the judge said about its text
   wrong-answer rate  answered_wrong / 48; abstention rate abstained / 48; coverage answered / 48;
   selective accuracy answered_correct / answered
   draft_correct      the judge's verdict on the FIRST answer of the on arm (equals correct when nothing was retried)
   fixed              draft wrong and final answered_correct; broken: draft correct and final answered_wrong
   unnecessary abstention  abstained although the first draft was judged correct; justified: draft judged wrong
   lost answer        an on-arm abstention on a case the off arm answered correctly in at least 2 of its 3 repeats
-  b / c              b = draft wrong and the final not answered_wrong (fixed or abstained); c = draft correct and the
-                     final answered_wrong or abstained. Sign test: exact two-sided binomial on b vs c (underpowered).
+  b / c              b = draft wrong and the final answered_correct or abstained; c = draft correct and the final
+                     answered_wrong, abstained, or a retry that ended in an error, a budget stop or the limit (a correct
+                     answer lost). Sign test: exact two-sided binomial on b vs c (underpowered).
+  retry_failed       a retried row whose final outcome is error, budget or limit
+  decision           the pre-registered rule, evaluated (report/prereg.md)
   validator          on the first check of each validated row (outcome pass or fail): positive = fail, truth = draft
                      judged wrong; precision and recall. Skipped rows are counted apart.
 """
@@ -50,6 +54,10 @@ def sign_test(b: int, c: int) -> float:
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
+def fmt(x, spec: str) -> str:
+    return "n/a" if x is None else format(x, spec)
+
+
 def arm_summary(rows_by_rep: dict[int, list[dict]]) -> dict:
     per = []
     for k, rows in rows_by_rep.items():
@@ -57,8 +65,9 @@ def arm_summary(rows_by_rep: dict[int, list[dict]]) -> dict:
         lat = [r["latency"] for r in rows if r.get("latency") is not None]
         per.append({"rep": k, "n": len(rows), "success": sum(r["success"] for r in rows), "correct": sum(r["correct"] for r in rows),
                     "answered_wrong": out["answered_wrong"], "abstained": out["abstained"], "answered_correct": out["answered_correct"],
-                    "errors": out["error"] + out["budget"], "retried": sum(1 for r in rows if r.get("retries")),
-                    "cost": sum(r["cost"] or 0 for r in rows), "tokens_in": sum(r["tokens_in"] for r in rows),
+                    "errors": out["error"] + out["budget"] + out["limit"], "retried": sum(1 for r in rows if r.get("retries")),
+                    "validator_errors": sum(r.get("validator_errors") or 0 for r in rows),
+                    "cost": sum(r["cost"] for r in rows if r["cost"] is not None), "tokens_in": sum(r["tokens_in"] for r in rows),
                     "tokens_out": sum(r["tokens_out"] for r in rows), "validator_tokens": sum(r.get("validator_tokens") or 0 for r in rows),
                     "latency_mean": statistics.mean(lat) if lat else None})
     all_rows = [r for rows in rows_by_rep.values() for r in rows]
@@ -66,11 +75,12 @@ def arm_summary(rows_by_rep: dict[int, list[dict]]) -> dict:
     n = len(all_rows)
     outs = Counter(r["outcome"] for r in all_rows)
     answered = outs["answered_correct"] + outs["answered_wrong"]
-    return {"per_repeat": per, "n": n, "outcomes": dict(outs),
+    priced = [r["cost"] for r in all_rows if r["cost"] is not None]
+    return {"per_repeat": per, "n": n, "outcomes": dict(outs), "unpriced_rows": n - len(priced),
             "success": sum(r["success"] for r in all_rows), "correct": sum(r["correct"] for r in all_rows),
             "wrong_answer_rate": outs["answered_wrong"] / n, "abstention_rate": outs["abstained"] / n,
             "coverage": answered / n, "selective_accuracy": outs["answered_correct"] / answered if answered else None,
-            "cost_per_case": sum(r["cost"] or 0 for r in all_rows) / n, "tokens_in_per_case": sum(r["tokens_in"] for r in all_rows) / n,
+            "cost_per_case": sum(priced) / len(priced) if priced else None, "tokens_in_per_case": sum(r["tokens_in"] for r in all_rows) / n,
             "tokens_out_per_case": sum(r["tokens_out"] for r in all_rows) / n,
             "model_calls_per_case": statistics.mean(r.get("model_calls") or 0 for r in all_rows),
             "validator_tokens_per_case": sum(r.get("validator_tokens") or 0 for r in all_rows) / n,
@@ -99,8 +109,9 @@ def main() -> int:
         for r in rows:
             off_correct[r["id"]] += r["correct"]
     lost = [r for r in on_rows if r["outcome"] == "abstained" and off_correct[r["id"]] >= 2]
-    b = [r for r in on_rows if not r["draft_correct"] and r["outcome"] != "answered_wrong" and r["outcome"] in ("answered_correct", "abstained")]
-    c = [r for r in on_rows if r["draft_correct"] and r["outcome"] in ("answered_wrong", "abstained")]
+    b = [r for r in on_rows if not r["draft_correct"] and r["outcome"] in ("answered_correct", "abstained")]
+    c = [r for r in on_rows if r["draft_correct"] and r["outcome"] in ("answered_wrong", "abstained", "error", "budget", "limit")]
+    retry_failed = [r for r in on_rows if r.get("retries") and r["outcome"] in ("error", "budget", "limit")]
     checked = [r for r in on_rows if r.get("first_outcome") in ("pass", "fail")]
     tp = sum(1 for r in checked if r["first_outcome"] == "fail" and not r["draft_correct"])
     fp = sum(1 for r in checked if r["first_outcome"] == "fail" and r["draft_correct"])
@@ -108,6 +119,8 @@ def main() -> int:
     tn = sum(1 for r in checked if r["first_outcome"] == "pass" and r["draft_correct"])
     skipped = Counter(r.get("first_outcome") for r in on_rows if r.get("first_outcome") not in ("pass", "fail"))
     S["paired"] = {"fixed": len(fixed), "broken": len(broken), "unnecessary_abstentions": len(unnecessary),
+                   "retry_failed": len(retry_failed), "retry_failed_ids": sorted(f"{r['id']}r{r['rep']}" for r in retry_failed),
+                   "validator_errors": sum(r.get("validator_errors") or 0 for r in on_rows),
                    "justified_abstentions": len(justified), "lost_answers": len(lost), "b": len(b), "c": len(c),
                    "sign_test_p": sign_test(len(b), len(c)),
                    "validator_first_check": {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "checked": len(checked),
@@ -119,6 +132,15 @@ def main() -> int:
                    "lost_ids": sorted(f"{r['id']}r{r['rep']}" for r in lost),
                    "fp_ids": sorted(f"{r['id']}r{r['rep']}" for r in checked if r["first_outcome"] == "fail" and r["draft_correct"]),
                    "fn_ids": sorted(f"{r['id']}r{r['rep']}" for r in checked if r["first_outcome"] == "pass" and not r["draft_correct"])}
+    # the pre-registered decision rule (report/prereg.md), evaluated
+    wrong_off = sum(p["answered_wrong"] for p in S["off"]["per_repeat"])
+    wrong_on = sum(p["answered_wrong"] for p in S["on"]["per_repeat"])
+    rule = {"answered_wrong_falls": wrong_on < wrong_off, "b_greater_than_c": len(b) > len(c),
+            "unnecessary_abstentions_at_most_3": len(unnecessary) <= 3,
+            "correct_falls_by_at_most_3_of_144": S["off"]["correct"] - S["on"]["correct"] <= 3}
+    S["decision"] = {**rule, "keep_reflection_on": all(rule.values()),
+                     "numbers": {"answered_wrong": [wrong_off, wrong_on], "b": len(b), "c": len(c), "unnecessary": len(unnecessary),
+                                 "correct": [S["off"]["correct"], S["on"]["correct"]]}}
     by_route = {}
     for arm, data in (("off", off), ("on", on)):
         cnt = defaultdict(Counter)
@@ -150,8 +172,9 @@ def main() -> int:
              "true/false in a grades file; the judge's verdicts are in discordant_rows.jsonl (not shown here).", ""]
     for r in disc:
         raw = raw_on.get((r["rep"], r["id"]), {})
-        sheet += [f"## {r['id']} (repeat {r['rep']})", f"**Question:** {cases[r['id']]['input']}",
-                  f"**Reference:** {cases[r['id']]['reference']}", "**First draft:**", "", "> " + ((raw.get("drafts") or [r.get('answer') or ''])[0]).replace("\n", "\n> "),
+        case = cases.get(r["id"], {})
+        sheet += [f"## {r['id']} (repeat {r['rep']})", f"**Question:** {case.get('input', '?')}",
+                  f"**Reference:** {case.get('reference', '?')}", "**First draft:**", "", "> " + ((raw.get("drafts") or [r.get('answer') or ''])[0]).replace("\n", "\n> "),
                   "", "**Final answer:**", "", "> " + (r.get("answer") or "").replace("\n", "\n> "), ""]
     (REPORT / "hand_sheet.md").write_text("\n".join(sheet), encoding="utf-8")
     o, n = S["off"], S["on"]
@@ -166,23 +189,31 @@ def main() -> int:
     md += [f"| wrong-answer rate | {o['wrong_answer_rate']:.3f} | {n['wrong_answer_rate']:.3f} |",
            f"| abstention rate | {o['abstention_rate']:.3f} | {n['abstention_rate']:.3f} |",
            f"| coverage (answered / all) | {o['coverage']:.3f} | {n['coverage']:.3f} |",
-           f"| selective accuracy (correct / answered) | {o['selective_accuracy']:.3f} | {n['selective_accuracy']:.3f} |",
+           f"| selective accuracy (correct / answered) | {fmt(o['selective_accuracy'], '.3f')} | {fmt(n['selective_accuracy'], '.3f')} |",
            f"| requests retried | {sum(p['retried'] for p in o['per_repeat'])} | {sum(p['retried'] for p in n['per_repeat'])} |",
-           f"| cost per case | ${o['cost_per_case']:.5f} | ${n['cost_per_case']:.5f} |",
+           f"| cost per case (priced rows) | ${fmt(o['cost_per_case'], '.5f')} | ${fmt(n['cost_per_case'], '.5f')} |",
+           f"| validator errors (failed open) | {sum(p['validator_errors'] for p in o['per_repeat'])} | {sum(p['validator_errors'] for p in n['per_repeat'])} |",
            f"| input / output tokens per case | {o['tokens_in_per_case']:.0f} / {o['tokens_out_per_case']:.0f} | {n['tokens_in_per_case']:.0f} / {n['tokens_out_per_case']:.0f} |",
            f"| validator tokens per case | {o['validator_tokens_per_case']:.0f} | {n['validator_tokens_per_case']:.0f} |",
            f"| model calls per case | {o['model_calls_per_case']:.2f} | {n['model_calls_per_case']:.2f} |",
-           f"| latency mean / p50 / p90 (s) | {o['latency_mean']:.2f} / {o['latency_p50']:.2f} / {o['latency_p90']:.2f} | {n['latency_mean']:.2f} / {n['latency_p50']:.2f} / {n['latency_p90']:.2f} |",
+           f"| latency mean / p50 / p90 (s) | {fmt(o['latency_mean'], '.2f')} / {fmt(o['latency_p50'], '.2f')} / {fmt(o['latency_p90'], '.2f')} | {fmt(n['latency_mean'], '.2f')} / {fmt(n['latency_p50'], '.2f')} / {fmt(n['latency_p90'], '.2f')} |",
            "", "## What reflection did on the on arm (144 rows)", "",
            f"- fixed (first draft wrong, final correct): {P['fixed']} {P['fixed_ids']}",
            f"- broken (first draft correct, final wrong): {P['broken']} {P['broken_ids']}",
            f"- abstentions after a wrong draft (justified): {P['justified_abstentions']} {P['justified_ids']}",
            f"- abstentions after a correct draft (unnecessary): {P['unnecessary_abstentions']} {P['unnecessary_ids']}",
            f"- lost answers (abstained on a case the off arm got right in 2+ of 3): {P['lost_answers']} {P['lost_ids']}",
+           f"- retries that ended in an error, a budget stop or the limit: {P['retry_failed']} {P['retry_failed_ids']}",
            f"- paired: b = {P['b']}, c = {P['c']}, exact sign test p = {P['sign_test_p']:.3f} (underpowered)",
            f"- validator, first check: TP {P['validator_first_check']['tp']}, FP {P['validator_first_check']['fp']}, "
            f"FN {P['validator_first_check']['fn']}, TN {P['validator_first_check']['tn']} of {P['validator_first_check']['checked']} checked; "
            f"not checked {P['validator_first_check']['not_checked']}; false alarms {P['fp_ids']}; misses {P['fn_ids']}",
+           "", "## The pre-registered decision rule", "",
+           f"- answered wrong falls: {S['decision']['answered_wrong_falls']} ({S['decision']['numbers']['answered_wrong'][0]} -> {S['decision']['numbers']['answered_wrong'][1]})",
+           f"- b > c: {S['decision']['b_greater_than_c']} (b {len(b)}, c {len(c)})",
+           f"- unnecessary abstentions at most 3 of 144: {S['decision']['unnecessary_abstentions_at_most_3']} ({len(unnecessary)})",
+           f"- correct falls by at most 3 of 144: {S['decision']['correct_falls_by_at_most_3_of_144']} ({S['off']['correct']} -> {S['on']['correct']})",
+           f"- keep reflection on by default: **{S['decision']['keep_reflection_on']}**",
            "", "## Outcomes by complexity route", "", f"off: {S['by_complexity']['off']}", "", f"on: {S['by_complexity']['on']}"]
     if "probe" in S:
         md += ["", "## Validator probe (eval/probe_validator.py)", "", "| kind, wrapping | passed |", "|---|---|"]

@@ -555,6 +555,9 @@ def approval(state: State) -> Command:
         return Command(goto="agent", update=tool_authorization(state))
     if not any(c["name"] in WRITE_TOOLS for c in last.tool_calls):   # defensive: an allowed read-only batch
         return Command(goto="tools")
+    if state.get("retry_count"):                          # Stage 15: a retried answer may not start an action
+        return Command(goto="agent", update={"messages": rejection_messages(
+            last.tool_calls, "a re-checked answer may only read; the student did not ask for this action")})
     earlier = rejected_in_this_turn(state["messages"][:-1]) or state.get("rejected_reason")   # the planner path carries a step's rejection
     if earlier:
         print("approval: a further write call after a rejection in this turn; rejected without asking", file=sys.stderr)

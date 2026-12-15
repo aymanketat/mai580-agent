@@ -22,7 +22,12 @@ selective accuracy, fixed, broken, justified and unnecessary abstentions, lost a
 the validator's first-check confusion matrix, cost, tokens, latency).
 
 **Decision rule** (keep `REFLECTION=1` as the default only if all hold): summed answered_wrong falls; b > c;
-unnecessary abstentions ≤ 3 of 144; the correct mean drops by no more than 0.02 (one case per repeat). The validator
+unnecessary abstentions ≤ 3 of 144; summed correct falls by at most 3 of 144 (one case per repeat).
+*Clarified after the code review and before any run:* the first version said "the correct mean drops by no more
+than 0.02 (one case per repeat)", which contradicts itself (one case per repeat is 0.0208). An abstention never
+counts as correct (the review found the fixed abstention judged correct on ot08 and pl08, whose references ask
+the assistant to say what it cannot do). c also counts a correct first draft whose retry ended in an error, a
+budget stop or the per-request limit. `eval/stage15_report.py` evaluates the rule. The validator
 prompt and model are fixed now; any change after seeing the results means re-running the on arm, reported as tuned.
 
 **Development history before this file:** the validator prompt was revised twice and its model changed from

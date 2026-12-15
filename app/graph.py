@@ -195,6 +195,12 @@ def make_run_agent(agent_graph, limit: int = AGENT_LIMIT):
                   "user_id": state.get("user_id"), "safety_status": "ok"}   # Stage 14: the owner (approval check) and a fresh verdict
         if state.get("retry_count"):                      # Stage 15: a retried answer sees the critique in its prompt
             inputs.update(retry_count=state["retry_count"], critique=state.get("critique") or [])
+            # the rejected drafts are hidden from the window, but their model calls still count towards the limit
+            from app.guards import GUARD_FLAG, turn_usage
+            msgs = state["messages"]
+            start = max((i for i, m in enumerate(msgs) if m.type == "human"), default=-1)
+            hidden = [m for m in msgs[start + 1:] if (getattr(m, "additional_kwargs", None) or {}).get(GUARD_FLAG) == "reflection_rejected"]
+            inputs["turn_cost"] = turn_usage(hidden)[1]
         seen = {m.id for m in state["messages"] if m.id}  # through add_messages every parent message carries an id
 
         def fresh(messages):                              # the loop's messages the parent does not hold yet

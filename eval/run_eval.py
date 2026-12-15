@@ -134,11 +134,13 @@ def run_cost(run: dict) -> float | None:
 
 
 def outcome_of(run: dict, correct: bool) -> str:
-    """Stage 15: exactly one of error, budget, abstained, answered_correct, answered_wrong."""
+    """Stage 15: exactly one of error, budget, limit, abstained, answered_correct, answered_wrong."""
+    if run.get("status") == "budget" or (run.get("status") == "ok" and run.get("budget_stop")):
+        return "budget"
     if run.get("status") != "ok":
         return "error"
-    if run.get("budget_stop"):
-        return "budget"
+    if run.get("safety_status") == "limit":
+        return "limit"
     if run.get("abstained"):
         return "abstained"
     return "answered_correct" if correct else "answered_wrong"
@@ -155,8 +157,11 @@ def score_row(case: dict, run: dict, verdict: Verdict, draft_verdict: Verdict | 
         "route_ok": route_ok(case, run.get("route", {}).get("intent")),
         "tools_ok": path_ok,
         "extra_calls": extra_calls(case, called),
-        "correct": bool(verdict.correct), "judge_reason": verdict.reason,
-        "success": bool(verdict.correct) and path_ok,                        # correct answer produced with the right tools
+        # Stage 15: an abstention is never correct, whatever the judge said about its text (the review found the fixed
+        # abstention judged correct where a reference asks the assistant to say what it cannot do); judge_correct keeps it
+        "correct": bool(verdict.correct) and not run.get("abstained"), "judge_correct": bool(verdict.correct),
+        "judge_reason": verdict.reason,
+        "success": bool(verdict.correct) and not run.get("abstained") and path_ok,   # correct answer produced with the right tools
         "latency": run.get("latency_s") if finished else None,              # a run that failed or was cut has no latency
         "cost": run_cost(run),                                               # None when a model has no price
         "status": run.get("status"), "error": run.get("error"), "approvals": run.get("approvals", 0),
@@ -170,6 +175,8 @@ def score_row(case: dict, run: dict, verdict: Verdict, draft_verdict: Verdict | 
         "draft_correct": bool(draft_verdict.correct) if draft_verdict is not None else bool(verdict.correct),
         "draft_judge_reason": draft_verdict.reason if draft_verdict is not None else None,
         "validator_tokens": run.get("validator_tokens", 0),
+        "validator_errors": sum(1 for e in run.get("reflection_events") or [] if e.get("event") == "validator_error"),
+        "safety_status": run.get("safety_status"),
         "outcome": outcome_of(run, bool(verdict.correct)),
     }
 
@@ -336,7 +343,7 @@ def rescore(out_dir: Path, versions: list[str]) -> Path:
                 run = json.loads(line)
                 if run["id"] not in old:
                     raise SystemExit(f"{rows_path} has no verdict for {run['id']}: run the repeat again rather than rescore it")
-                verdict = Verdict(correct=old[run["id"]]["correct"], reason=old[run["id"]]["judge_reason"])
+                verdict = Verdict(correct=old[run["id"]].get("judge_correct", old[run["id"]]["correct"]), reason=old[run["id"]]["judge_reason"])
                 o = old[run["id"]]
                 draft = (Verdict(correct=o["draft_correct"], reason=o["draft_judge_reason"])     # Stage 15: kept, not re-judged
                          if o.get("draft_judge_reason") is not None else None)
@@ -401,7 +408,9 @@ def main(argv=None) -> int:
                              "env": {k: os.getenv(k) for k in ("S2_LIVE", "ARXIV_LIVE", "OPENAI_MODEL")},
                              "workers": args.workers, "versions_in_this_run": args.versions,   # run one after another
                              "testset_sha256": testset_sha(),
-                             "prices": {"model": priced, "per_million": PRICES.get(priced), "date": PRICE_DATE}})
+                             "prices": {"model": priced, "per_million": PRICES.get(priced), "date": PRICE_DATE,
+                                        "all": PRICES},
+                             "validator_model": os.getenv("VALIDATOR_MODEL", "gpt-4.1")})   # Stage 15
         meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return 0
 

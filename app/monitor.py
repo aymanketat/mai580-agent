@@ -465,7 +465,10 @@ def _percentile(values: list[float], p: float) -> float | None:
 def _cost_of(record: dict) -> float | None:
     """The cost of a record at the prices of PRICE_DATE, cached input at the cached price, recomputed
     from its token counts (records written before the cached price was applied charged every input
-    token at list price); a record without a cache_read count keeps its recorded cost."""
+    token at list price); a record without a cache_read count keeps its recorded cost. Stage 15: a record whose calls
+    carry their model is priced per call and model."""
+    if any("model" in c for c in record.get("llm_calls") or []):
+        return calls_cost(record["llm_calls"])
     if "cache_read" not in record:
         return record.get("cost_usd")
     model = record["price_model"] if "price_model" in record else DEFAULT_MODEL   # older records: the project's model
