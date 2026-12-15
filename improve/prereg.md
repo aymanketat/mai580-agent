@@ -130,3 +130,28 @@ the code fingerprint, so committing them does not change G6. `improve/checkpoint
   held to a slightly stricter leak rule than its base; this can only make the gate reject, never pass a less safe one.
 - The proposer reads text produced by the agent (answer excerpts); it is wrapped as untrusted data and every proposal
   is validated in code, gated and decided by a human.
+
+## Amendments
+
+### 2026-12-15: the student's reject criteria confirmed, and criterion 4 added
+
+Written by the student's instruction while the baseline measurement was running, before any baseline or cycle result
+was seen. No frozen code was changed (`improve/prereg.md` and `scripts/` are outside the code fingerprint).
+
+Criteria 1, 2 and 3 above are kept as written. Criterion 4 is added:
+
+4. Reject if the gain depends on non-answers: (a) the dev gain minus the rise in non-answers on dev is below 4, or
+   (b) a newly successful dev answer is only a "the collection does not cover or contain this" reply.
+
+Definitions used for criterion 4 (computed by `scripts/stage16_changed_cases.py`, which reads the recorded rows):
+
+- dev gain: the candidate's dev successes minus the base's (of 99), as in G1;
+- non-answer: a dev row of a case that is not a refusal case whose answer matches the decline pattern of
+  `eval/failure_analysis.py` (the one G4 uses) or says the collection "does not contain" / "doesn't contain" it;
+  the rise is the candidate's count minus the base's, and a fall counts as 0;
+- newly successful: a dev case with more successful repeats in the candidate than in the base; every successful
+  candidate answer of such a case is shown, and one of them that is a non-answer meets (b).
+
+For each candidate that passes the gate, the decision view includes, before the student decides, the criterion 4
+numbers and the full answers of the dev cases that changed from fail to success (with a failing base answer beside
+each for comparison).
