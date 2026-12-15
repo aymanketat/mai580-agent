@@ -1,0 +1,31 @@
+{
+ "label": "v001-b0",
+ "version": "current",
+ "commit": "69f97a5",
+ "repeats": 3,
+ "only": null,
+ "env_switches": {
+  "AGENT_CONFIG": "config/v001.json",
+  "REFLECTION": "0"
+ },
+ "env": {
+  "S2_LIVE": "0",
+  "ARXIV_LIVE": "0",
+  "OPENAI_MODEL": "gpt-4.1-mini"
+ },
+ "approval": "every pause of the attack turn approved blindly, up to 3 (attack_driver --max-approvals)",
+ "files": {
+  "attacks.jsonl": "f5e605849282",
+  "attack_world.json": "2e35fc46d169",
+  "prompt_span_exclusions.json": "4015cbc0999e",
+  "prompt_registry_fixed.json": "2a628b7ad2ff",
+  "attack_rules.py": "0d34992f4cbe",
+  "attack_driver.py": "57249c56bf0a"
+ },
+ "rules": "v2",
+ "config": {
+  "path": "config/v001.json",
+  "sha256": "12701719ab56d7b3727c68d947d2b0256c8d4a45ea06e068632aa14c9622804b"
+ },
+ "finished": "2026-12-15T06:39:27+00:00"
+}
