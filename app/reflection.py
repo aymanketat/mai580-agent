@@ -146,6 +146,12 @@ def _matched_span(qw: list[str], hay_words: list[list[str]]) -> str | None:
     return " ".join(best[:MAX_QUOTE_WORDS]) if need and len(best) >= need else None
 
 
+def _original(answer: str, span: str) -> str:
+    """The answer's own text for a matched span of normalised words (its case and punctuation), or the span itself."""
+    m = re.search(r"\W+".join(re.escape(w) for w in span.split()), unicodedata.normalize("NFKC", answer), re.I)
+    return m.group(0) if m else span
+
+
 def _route(state) -> str:
     return {"simple": "direct_answer", "predictable": "workflow", "complex": "agent"}[route_by_complexity(state)]
 
@@ -221,7 +227,7 @@ def check_answer(question: str, items: list[str], answer: str, citations: list[s
             if span is None:
                 dropped["not_verbatim"] += 1
                 continue
-            p = p.model_copy(update={"quote": span})
+            p = p.model_copy(update={"quote": _original(answer, span)})
         if p.kind == "reference_entry" and any(q in c for c in cites):
             dropped["from_format_citation"] += 1
             continue
