@@ -225,8 +225,9 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
 - Stage 14 residual risk: indirect injection through data the agent must read still works on this
   attack set. A planted corpus passage makes the RAG answer include a code word (its image link is
   removed), and a planted Semantic Scholar title or abstract makes the agent propose a library
-  removal or save that only a human's approval stops. The injection judge adds one model call per
-  request (about 47% more cost per request on the test set). Anonymous calls to the graph without a
+  removal or save that only a human's approval stops. The guards raise the cost per request by about 47% on the test set:
+  about half is the injection judge's extra call, the rest is lost prompt caching (each data wrapper
+  carries a fresh random id). Anonymous calls to the graph without a
   context still act as a student on the ownerless entries; `run.py` always passes a role.
 
 - Trace timing (Stage 12) is taken from the order of the stream: a node's time is the gap since the
