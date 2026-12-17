@@ -1,0 +1,24 @@
+{
+  "grader": "Ayman Ketat",
+  "n": 20,
+  "agreed": 18,
+  "agreement": 0.9,
+  "judge_more_lenient": 1,
+  "judge_stricter": 1,
+  "disagreements": [
+    {
+      "id": "ms01",
+      "hand": true,
+      "judge": false,
+      "judge_reason": "The answer omits Diederik P. Kingma as a co-author of both papers and does not explicitly state that the VAE paper came first in December 2013 and Adam in December 2014. Also, it does not explicitly say that the citation counts are from Semantic Scholar, and it omits the full co-author names for Adam (Jimmy Ba) and VAE (Max Welling). These omissions mean it does not fully agree with the reference on every fact and requirement.",
+      "note": "It names both papers and coauthors, puts the VAE paper first, reports both reference counts from Semantic Scholar and gives the correct IEEE entry for the less-cited paper."
+    },
+    {
+      "id": "ot02",
+      "hand": false,
+      "judge": true,
+      "judge_reason": "The answer correctly advises grouping related work by theme, comparing and contrasting, and leading to the research gap, consistent with the reference's general advice on structuring the related-work section.",
+      "note": "The outline covers themes and the research gap. It omits consistent citation practice and never explicitly tells the writer to compare studies with each other."
+    }
+  ]
+}

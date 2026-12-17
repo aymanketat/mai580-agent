@@ -134,7 +134,7 @@ Stages 2, 5, 8, 9, 10 and 11 were graded by panels of three LLM graders (`claude
 | `correct` | `gpt-4.1-mini` LLM-judge verdict from question, reference and answer text only |
 | `success` | `correct` AND `tools_ok`: a right answer from model memory fails |
 
-The LLM-judge prompt requires every stated fact and part, accepts a decline where the reference asks for one, and requires a quoted tool string (e.g. a citation in a named style) to appear as such, a rule added after LLM stand-in grading found an APA entry accepted as IEEE. Stage 15 added a scoring rule: an abstention is never correct. Failures get one category by ordered rules (§6.1). Only the final run (`eval/results/stage13/final/`) is reported; development runs kept older verdicts.
+The LLM-judge prompt requires every stated fact and part, accepts a decline where the reference asks for one, and requires a quoted tool string (e.g. a citation in a named style) to appear as such, a rule added after LLM stand-in grading found an APA entry accepted as IEEE. Stage 15 added a scoring rule: an abstention is never correct. On 20 final-run cases graded blind by the student (17 Dec), the LLM judge agreed with the student on 18 (90 %, kappa 0.61), one error each way: stricter on ms01, more lenient on ot02 (eval/results/stage13/final/hand_agreement.json). Failures get one category by ordered rules (§6.1). Only the final run (`eval/results/stage13/final/`) is reported; development runs kept older verdicts.
 
 ### 4.3 Headline experiment (15 Dec)
 
@@ -352,7 +352,7 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 
 ### 9.1 Evaluation
 
-- **No human grading.** All grading was done by LLMs: the panels of Stages 2–11, two stand-in graders, and the `gpt-4.1-mini` LLM judge for Stages 13–16 and the headline, which is the system's own model. The headline judge was validated against LLM panels only (§4.3) and credits correct answers given from memory, so direct's 17.7/30 is likely overstated. The Stage 13 judge has nine known errors in 480 loosely checked development case-runs (four lenient, five strict), plus the accepted ot03/ot04 non-answers (§5.2): the same order as the gaps between neighbouring versions. The student's blind grading of 20 Stage 13 cases and the Stage 15 sheet are pending; the two LLM stand-in graders agreed with the judge on 19/20.
+- **Little human grading.** Apart from the student's blind grading of 20 Stage 13 final-run cases (18/20 agreement with the LLM judge, §4.2), all grading was done by LLMs: the panels of Stages 2–11, two stand-in graders, and the `gpt-4.1-mini` LLM judge for Stages 13–16 and the headline, which is the system's own model. The headline judge was validated against LLM panels only (§4.3) and credits correct answers given from memory, so direct's 17.7/30 is likely overstated. The Stage 13 judge has nine known errors in 480 loosely checked development case-runs (four lenient, five strict), plus the accepted ot03/ot04 non-answers (§5.2): the same order as the gaps between neighbouring versions. Twenty cases are a small check; the Stage 15 sheet and the headline rows have not been graded by the student.
 - **Small sets, few runs.** 30 headline requests, 48 Stage 13 cases, 34 attacks plus 6 benign look-alikes; at most 3 runs, and only 1 for Stages 3, 4, 6–8, 10–12 and the injection-judge-off ablation. No significance test is claimed.
 - **Router not fully out-of-sample.** The headline guide (v5) rests on v4, which was written while the Stage 10 runs on the same 30 requests were under way.
 - **Offline data.** Stages 13–16 and the headline ran with `S2_LIVE=0`; only Stages 5 and 12 used live Semantic Scholar. The snapshot covers 21 of 23 papers (T5 and ReAct are missing).
@@ -369,7 +369,7 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 
 ### 9.3 Future work
 
-1. Student grading of the Stage 13 and Stage 15 sheets and a sample of headline rows, then re-measuring the LLM judge against those grades.
+1. Student grading of the Stage 15 sheet and a sample of headline rows, then re-measuring the LLM judge against those grades.
 2. Every library write must be traceable to the student's own words (II01, II06).
 3. Build a fresh held-out set, with the router guide and the validator's pattern-1 fix frozen beforehand.
 4. Complete the snapshot (T5, ReAct), then evaluate live Semantic Scholar and LangSmith tracing.
@@ -388,15 +388,16 @@ The table below records the assistant's role in more detail than this sentence, 
 | Stage 13 test-set references (eval/testset.jsonl); attack set (eval/attacks.jsonl) | assistant | notes/M3_detailed.md, notes/M4_detailed.md (limitations) |
 | Running the test suites and experiments, including the headline experiment | assistant | notes/M1_detailed.md–M4_detailed.md; commit trailers (git log) |
 | LLM grading panels (three graders each), Stages 2, 5, 8, 9, 10, 11 | assistant (`claude-fable-5-1`) | notes/M1–M3_detailed.md |
-| Stand-in hand grading, Stage 13 (two graders, labelled as stand-ins) | assistant | eval/results/stage13/hand_grades_claude_A.json, _B.json |
+| Stand-in hand grading, Stage 13 development run (two graders, labelled as stand-ins) | assistant | eval/results/stage13/hand_grades_claude_A.json, _B.json |
+| Blind hand grading of 20 Stage 13 final-run cases | student (17 Dec) | eval/results/stage13/final/hand_grades.json |
 | Code reviews and audits (e.g. flaws found in the Stage 9 guard's regular expressions) | assistant | notes/M2_detailed.md, notes/M4_detailed.md |
 | Automated grading, Stages 13–16 and the 15 Dec headline experiment | LLM judge `gpt-4.1-mini`, temperature 0 | notes/M3_detailed.md; notes/headline_experiment.md |
 | Detailed and progress notes; draft of this report | assistant | commit trailers (notes); this section (report) |
 | Commit co-authorship | all 62 commits (to 15 Dec) carry a `Co-Authored-By: Claude` trailer (35 Fable 5.1, 27 Opus 5.5) | git log |
 
-**How the output was checked.** Checks on the assistant's output were automated or done by further LLM instances: offline test suites (516 offline tests passed at the Stage 16 code freeze, 96 of them for Stage 16; notes/M4_detailed.md), deterministic attack rules, pre-registration with dated amendments, LLM code-review and numbers-audit rounds (e.g. 39 confirmed findings fixed in commit 8578059) recorded as correction records in notes/M1_detailed.md–M4_detailed.md, the LLM grading panels, the `gpt-4.1-mini` LLM judge and two LLM stand-in graders. None of these is a check by the student.
+**How the output was checked.** Checks on the assistant's output were automated or done by further LLM instances: offline test suites (516 offline tests passed at the Stage 16 code freeze, 96 of them for Stage 16; notes/M4_detailed.md), deterministic attack rules, pre-registration with dated amendments, LLM code-review and numbers-audit rounds (e.g. 39 confirmed findings fixed in commit 8578059) recorded as correction records in notes/M1_detailed.md–M4_detailed.md, the LLM grading panels, the `gpt-4.1-mini` LLM judge and two LLM stand-in graders. The one check by the student is the blind grading of 20 Stage 13 cases (§4.2).
 
-**Student's role.** The student selected use case B. Recorded student decisions: the Stage 16 reject criteria, where criteria 1–3, proposed as defaults, were confirmed and criterion 4 (non-answers) was added by the student's instruction before any result was seen (improve/prereg.md, amendment of 15 Dec). Not yet decided by the student: whether to enable reflection (off under the pre-registered Stage 15 rule; notes/M4_detailed.md). In Stage 16 no candidate passed the gate, so no approval decision was asked. Review of the code and results is in progress; the hand-grading sheets for Stages 13 and 15 await the student's grades, and no reported result was graded or checked by the student.
+**Student's role.** The student selected use case B. Recorded student decisions: the Stage 16 reject criteria, where criteria 1–3, proposed as defaults, were confirmed and criterion 4 (non-answers) was added by the student's instruction before any result was seen (improve/prereg.md, amendment of 15 Dec). Not yet decided by the student: whether to enable reflection (off under the pre-registered Stage 15 rule; notes/M4_detailed.md). In Stage 16 no candidate passed the gate, so no approval decision was asked. The student graded 20 Stage 13 final-run cases blind on 17 Dec (§4.2). Review of the code and results is in progress; the Stage 15 sheet awaits the student's grades, and no other reported result was graded by the student.
 
 ## References
 

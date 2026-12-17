@@ -246,7 +246,8 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   case-runs are connection errors) and `after_fix2_extra/` (one labelled repeat after the outage);
   their earlier scorings are under `scored_v1/` and `scored_v2/` in each folder, and each
   `meta_<version>.json` lists the rescores with the test set's hash. `hand_grading_sheet.md` is
-  the blind 20-case sheet for the student's grading; `hand_grades_claude_A.json` and
+  the blind 20-case sheet; `final/hand_grades.json` holds the student's own grades of the same 20 cases on the
+  final run (17 Dec; agreement in `final/hand_agreement.json`, 18/20); `hand_grades_claude_A.json` and
   `hand_grades_claude_B.json` are two Claude graders' marks, stand-ins labelled as such.
 - Stage 12 evidence: `eval/results/stage12/traces.jsonl` (32 records: the 30 Stage 10 requests
   through the deployed graph under label `run1`, plus the two induced failures of
@@ -295,8 +296,8 @@ reads the citation cache, so run it with `S2_LIVE=0` to keep the counts the refe
   and listed its off-topic hits (Stage 13 evaluation, case ls06).
 - The Stage 13 judge is the same model family as the agent and reads the answer text only; it was
   found wrong on three of 144 case-runs that were checked (one lenient, two strict). The references
-  and the stand-in hand grading were produced by Claude, not by the student; the blind sheet is
-  there for the student's own grading. A request the tools cannot serve ("download the PDF and
+  and the stand-in hand grading were produced by Claude, not by the student; the student graded 20
+  final-run cases blind (18/20 agreement with the judge). A request the tools cannot serve ("download the PDF and
   summarise section 4") is answered with an invented summary by every version (case ot08).
 - The profile is extracted by the model on every turn from the student's own messages: it can
   still store a trivial or mistaken statement (though it cannot erase facts or absorb tool output),

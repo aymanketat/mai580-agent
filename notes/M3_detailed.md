@@ -1132,8 +1132,25 @@ which the reference does not). So in the 144 + 144 + 192 case-runs of the develo
 judge is known to be wrong nine times, four lenient and five strict, and the rest of its verdicts were not checked one by
 one.
 
+**Student's hand grading (added 17 December 2026).** Ayman Ketat graded the same 20 case ids blind, on the
+answers of the **final** run (`eval/results/stage13/final/rows_current_rep1.jsonl`, the run behind the table
+above), using a form that showed question, reference and answer but not the judge's verdict
+(`final/hand_grading_form.html`; grades and notes in `final/hand_grades.json`, computed with
+`python eval/hand_grading.py agree ...`, result in `final/hand_agreement.json`). The student marked 17 of 20
+correct, as did the judge, and **agreed with the LLM judge on 18 of 20 cases (0.90; Cohen's kappa 0.61)**,
+one disagreement each way:
+
+| case | student | LLM judge | the student's note | the judge's reason (short) |
+|---|---|---|---|---|
+| ms01 | correct | incorrect | both papers, coauthors and Semantic Scholar counts given; correct IEEE entry for the less-cited paper | coauthor names and the order of the two papers not stated explicitly |
+| ot02 | incorrect | correct | the outline omits consistent citation practice and never tells the writer to compare studies | general advice consistent with the reference |
+
+Both other incorrect answers agree (ls06: an off-topic paper in the RLHF list; pl01: one of eight authors).
+The stand-in graders above graded the development run's answers, so their 19/20 is not on the same answers.
+
 **Limitations.** The references were written by Claude from the catalogue and the tool output and
-checked by Claude graders, not by the student; the hand grading reported here is a stand-in. The
+checked by Claude graders, not by the student; the stand-in grading covers the development run, and the student's own
+grading covers 20 cases of the final run (18/20 agreement, above). The
 judge is the same model family as the agent and reads the answer text only, so a right answer
 from memory is judged correct and only `success` separates it from a tool-backed one; its known
 error rate (nine in 480 case-runs checked loosely) is of the same order as the differences
