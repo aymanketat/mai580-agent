@@ -148,7 +148,7 @@ Stage 15 (reflection off vs on, 48 × 3 each) pre-registered: keep reflection on
 
 ### 4.5 Cost, latency, tracing and reproduction
 
-Cost uses recorded tokens at list prices of 14 Dec 2026 ($0.40 / $1.60 per million input / output tokens; cached input $0.10; app/monitor.py); Stage 10 did not apply the cached price, the headline reports both. Latency is p50/p95. Stage 12's `run_traced` writes one record per run (nodes, wall times, model and tool calls with tokens, status, cost); `eval/summary.py` aggregates them. No LangSmith run was recorded. README.md lists the commands that rerun each experiment (e.g. `eval/run_eval.py`, `eval/run_attacks.py`, `scripts/headline_experiment.py`, `improve/run_cycle.py`). Limitations of the method are collected in §9.1.
+Cost uses recorded tokens at list prices of 14 Dec 2026 ($0.40 / $1.60 per million input / output tokens; cached input $0.10; app/monitor.py); Stage 10 did not apply the cached price, the headline reports both. Latency is p50/p95. Stage 12's `run_traced` writes one record per run (nodes, wall times, model and tool calls with tokens, status, cost); `eval/summary.py` aggregates them. One request was also traced to LangSmith (17 Dec): the same six top-level steps and the same 2 601 tokens as the local record (eval/results/stage12/langsmith_run.json). README.md lists the commands that rerun each experiment (e.g. `eval/run_eval.py`, `eval/run_attacks.py`, `scripts/headline_experiment.py`, `improve/run_cycle.py`). Limitations of the method are collected in §9.1.
 
 ## 5. Results
 
@@ -365,14 +365,14 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 - **Reflection and planner off by default**, so deployed answers are not validated (§2.2; the validator's denial-of-service risk, §7.3).
 - **Cost.** Guards and memory add cost and latency with equal benign success (§5.1); their benefit is measured only in Stage 14.
 - **Self-improvement.** No candidate passed the gate (one base measurement, one idea explored three times); rollback is shown only offline (§8.2).
-- **LangSmith.** LangSmith tracing was not set up; no LangSmith run is recorded.
+- **LangSmith.** Used for one traced request only; every measurement relies on the project's own trace records.
 
 ### 9.3 Future work
 
 1. Student grading of the Stage 15 sheet and a sample of headline rows, then re-measuring the LLM judge against those grades.
 2. Every library write must be traceable to the student's own words (II01, II06).
 3. Build a fresh held-out set, with the router guide and the validator's pattern-1 fix frozen beforehand.
-4. Complete the snapshot (T5, ReAct), then evaluate live Semantic Scholar and LangSmith tracing.
+4. Complete the snapshot (T5, ReAct), then evaluate the live Semantic Scholar path.
 
 ## 10. AI-tool disclosure
 

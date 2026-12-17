@@ -150,7 +150,8 @@ cached price; a model without a price in the table gets cost `None`); the embedd
 (Stage 8, about 20 tokens at $0.02 per million) is not counted. A run that fails records the node that
 raised, read from the checkpoint (the stream carries no update for it). LangSmith: with
 `LANGSMITH_TRACING=true` and an API key in `.env` every run also appears in the LangSmith project,
-with no code change.
+with no code change. `scripts/langsmith_check.py` sends one traced request and records its run URL in
+`eval/results/stage12/langsmith_run.json` (done on 17 Dec 2026).
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three

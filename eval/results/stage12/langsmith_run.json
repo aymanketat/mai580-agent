@@ -1,0 +1,35 @@
+{
+ "recorded_at": "2026-12-17T16:36:44+00:00",
+ "started": "2026-12-17T16:36:25+00:00",
+ "project": "mai580-agent",
+ "run_id": "43586927-1e5e-4e1c-a611-1bdfa2fc0bf7",
+ "run_name": "mai580 stage 12 langsmith check",
+ "url": "https://smith.langchain.com/o/5c5bbe40-595a-4da3-acee-e4d7628f5d3e/projects/p/db5e7a3e-ddf2-4f50-91ef-421e7f511781/r/43586927-1e5e-4e1c-a611-1bdfa2fc0bf7",
+ "langsmith_status": "success",
+ "langsmith_total_tokens": 2601,
+ "question": "What is LoRA?",
+ "config": "v001",
+ "local_trace": {
+  "status": "ok",
+  "route": {
+   "intent": "concept",
+   "complexity": "predictable",
+   "architecture": "workflow"
+  },
+  "latency_s": 13.699,
+  "tokens_in": 2364,
+  "tokens_out": 237,
+  "cost_usd": 0.001325
+ },
+ "note": "Open the URL while signed in to the LangSmith account that owns the key; the run is private to that workspace.",
+ "langsmith_latency_s": 13.68,
+ "langsmith_top_level_children": [
+  "input_guard",
+  "load_profile",
+  "classify_complexity",
+  "workflow",
+  "remember",
+  "output_guard"
+ ],
+ "langsmith_child_runs_total": 21
+}

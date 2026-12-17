@@ -544,9 +544,16 @@ errors — and explainable from its record alone.
   `run.py` and the summary alike.
 - *LangSmith*: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT` in `.env` are
   all it takes (`.env.example` documents them); the account and the key are the student's to create
-  and are not part of the repository. This step has not been completed yet: no LangSmith run has
-  been recorded. The three variables are listed in `.env.example`; the student will create the account,
-  set them and record one run.
+  and are not part of the repository. **Completed 17 December 2026.** With the student's account and key,
+  `scripts/langsmith_check.py` sent one request ("What is LoRA?") through the deployed graph with tracing
+  switched on for that run only (`.env` keeps `LANGSMITH_TRACING=false`, so ordinary sessions are not
+  uploaded). LangSmith lists it in project `mai580-agent` as run `43586927-1e5e-4e1c-a611-1bdfa2fc0bf7`:
+  status success, 13.7 s, 2 601 tokens, top-level steps `input_guard → load_profile → classify_complexity
+  → workflow → remember → output_guard`, 21 nested runs in all. The project's own trace of the same request
+  records route predictable/workflow, 2 364 + 237 = 2 601 tokens, 13.7 s and $0.0013, so the two agree on
+  tokens, route and time. LangSmith adds a browsable tree with every nested call's prompt and output; the
+  JSONL record adds cost, security events and the route in one line per run, and works offline. Record with
+  the run URL (visible only inside the account's workspace): `eval/results/stage12/langsmith_run.json`.
 - *The experiment runner* (`scripts/trace_experiment.py`): the 30 Stage 10 requests through the
   deployed graph (`build_graph()`: a fresh in-memory saver and store per request, user id `stage12`
   so the profile nodes run and cost what they cost in `run.py`), one trace per request in
@@ -727,8 +734,8 @@ records of `run1` charge cached input tokens at the list price (an upper bound, 
 convention); the review found the cached price listed in the price table but never applied, so the
 code now applies it and the summary recomputes every record's cost from its token counts, with the
 recorded total beside it — the figures above give both. One run per request: the latency figures
-carry the provider's variance, as the 5.67 s call shows. The LangSmith step of the task is the
-student's to complete with an account of their own.
+carry the provider's variance, as the 5.67 s call shows. The LangSmith step was completed on 17 December
+(one traced request; see the LangSmith item above).
 
 ### Review before tagging
 
