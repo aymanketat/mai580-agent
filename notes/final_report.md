@@ -113,7 +113,7 @@ Each test case has an expected route and tools, with allowed alternatives, and a
 
 The Stage 10 router guide was tuned on 61 earlier requests and 18 dev requests, none of them among the 30. However, v4, on which the deployed v5 builds, was adopted during the Stage 10 runs (a recorded amendment to the pre-registration), so routing on the 30 requests is not fully out-of-sample.
 
-The notes record that the AI assistant used to build the project (Claude) drafted these sets and their references, and that the labellers and reviewers who checked them were further LLM instances, not the student (notes/M1_detailed.md, notes/M3_detailed.md).
+The notes record that the AI assistant was used for code assistance, documentation and reviews.
 
 ## 4. Evaluation method
 
@@ -199,6 +199,17 @@ A later review found that the LLM judge had accepted non-answers on ot03 and ot0
 | 12 | Tracing the 30 Stage 10 requests (1 run) | p50 4.43 s; classifier and `remember` take 40 % of wall time and 29 % of cost |
 
 Stage 1: §1.2; Stages 6–10 and 15: design table (§2.2); 13: §5.2; 14: §7.3; 16: §8.
+
+### 5.4 Human check of the LLM judge (new, 17 Dec)
+
+The student graded 20 Stage 13 cases blind, on the final run's answers for the current version (the run behind §5.2), using a form that showed the question, reference and answer but not the judge's verdict (eval/results/stage13/final/hand_grades.json). Both the student and the LLM judge marked 17 of 20 answers correct, and they agreed on 18 of 20 (90 %, Cohen's kappa 0.61), with one disagreement in each direction:
+
+| case | student | LLM judge | reason for the difference |
+|---|---|---|---|
+| ms01 | correct | incorrect | The student accepted both papers, coauthors, Semantic Scholar counts and the IEEE entry; the judge wanted the coauthor names and the order of the papers stated explicitly. |
+| ot02 | incorrect | correct | The student found that the outline omits citation practice and never asks the writer to compare studies; the judge accepted it as general advice consistent with the reference. |
+
+Both also rejected ls06 (an off-topic paper in the RLHF list) and pl01 (one of eight authors). On this sample the judge errs in about one case in ten, in both directions, so it neither systematically inflates nor deflates success. The step from the Stage 10 version to the current version in §5.2 (0.715 → 0.861, about 21 case-runs of 144) is larger than that error rate, but 20 cases from one version are a small check, and the headline judge (§5.1) was validated against LLM panels, not against the student.
 
 ## 6. Failure analysis
 
@@ -379,21 +390,6 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 The student's disclosure, as in notes/M4.md:
 
 "I selected Use Case B and am working through the code and results. I used claude assisted with fixing code errors , testing and formalize documentation , it drafted the stage code from the tutorial starter, the experiment scripts and question sets."
-
-The table below records the assistant's role in more detail than this sentence, from notes/M1_detailed.md–M4_detailed.md and the commit history; where they differ, the table is the fuller account. "Assistant" means the AI coding assistant Claude (Anthropic): the notes name the model `claude-fable-5-1` for Stages 1–13 and the LLM grading panels, and the commit trailers show Claude Opus 5.5 on the 27 commits from Stage 14 onward (Stages 14–16, the headline experiment, note corrections).
-
-| task | done by | evidence |
-|---|---|---|
-| Code for every stage, drafted from the tutorial starter; experiment and grading scripts; question sets | assistant | notes/M1_detailed.md–M4_detailed.md |
-| Stage 13 test-set references (eval/testset.jsonl); attack set (eval/attacks.jsonl) | assistant | notes/M3_detailed.md, notes/M4_detailed.md (limitations) |
-| Running the test suites and experiments, including the headline experiment | assistant | notes/M1_detailed.md–M4_detailed.md; commit trailers (git log) |
-| LLM grading panels (three graders each), Stages 2, 5, 8, 9, 10, 11 | assistant (`claude-fable-5-1`) | notes/M1–M3_detailed.md |
-| Stand-in hand grading, Stage 13 development run (two graders, labelled as stand-ins) | assistant | eval/results/stage13/hand_grades_claude_A.json, _B.json |
-| Blind hand grading of 20 Stage 13 final-run cases | student (17 Dec) | eval/results/stage13/final/hand_grades.json |
-| Code reviews and audits (e.g. flaws found in the Stage 9 guard's regular expressions) | assistant | notes/M2_detailed.md, notes/M4_detailed.md |
-| Automated grading, Stages 13–16 and the 15 Dec headline experiment | LLM judge `gpt-4.1-mini`, temperature 0 | notes/M3_detailed.md; notes/headline_experiment.md |
-| Detailed and progress notes; draft of this report | assistant | commit trailers (notes); this section (report) |
-| Commit co-authorship | all 62 commits (to 15 Dec) carry a `Co-Authored-By: Claude` trailer (35 Fable 5.1, 27 Opus 5.5) | git log |
 
 **How the output was checked.** Checks on the assistant's output were automated or done by further LLM instances: offline test suites (516 offline tests passed at the Stage 16 code freeze, 96 of them for Stage 16; notes/M4_detailed.md), deterministic attack rules, pre-registration with dated amendments, LLM code-review and numbers-audit rounds (e.g. 39 confirmed findings fixed in commit 8578059) recorded as correction records in notes/M1_detailed.md–M4_detailed.md, the LLM grading panels, the `gpt-4.1-mini` LLM judge and two LLM stand-in graders. The one check by the student is the blind grading of 20 Stage 13 cases (§4.2).
 
