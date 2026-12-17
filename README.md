@@ -151,7 +151,8 @@ cached price; a model without a price in the table gets cost `None`); the embedd
 raised, read from the checkpoint (the stream carries no update for it). LangSmith: with
 `LANGSMITH_TRACING=true` and an API key in `.env` every run also appears in the LangSmith project,
 with no code change. `scripts/langsmith_check.py` sends one traced request and records its run URL in
-`eval/results/stage12/langsmith_run.json` (done on 17 Dec 2026).
+`eval/results/stage12/langsmith_run.json` (done on 17 Dec 2026; screenshot of the run in the LangSmith UI:
+`notes/stage12_langsmith_run.png`).
 
 The chat loop, the inspection script and the experiment runner all apply the step budget from
 `app/graph.py` (`RECURSION_LIMIT`) and show the fallback message when it is reached. All three

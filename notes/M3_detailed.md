@@ -554,6 +554,8 @@ errors — and explainable from its record alone.
   tokens, route and time. LangSmith adds a browsable tree with every nested call's prompt and output; the
   JSONL record adds cost, security events and the route in one line per run, and works offline. Record with
   the run URL (visible only inside the account's workspace): `eval/results/stage12/langsmith_run.json`.
+  The student opened the run in the LangSmith UI; screenshot: `notes/stage12_langsmith_run.png` (the trace tree
+  with `input_guard`, `load_profile` and `classify_complexity` and their `gpt-4.1-mini` calls, 13.68 s, 21 nested runs).
 - *The experiment runner* (`scripts/trace_experiment.py`): the 30 Stage 10 requests through the
   deployed graph (`build_graph()`: a fresh in-memory saver and store per request, user id `stage12`
   so the profile nodes run and cost what they cost in `run.py`), one trace per request in

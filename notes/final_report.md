@@ -148,7 +148,7 @@ Stage 15 (reflection off vs on, 48 × 3 each) pre-registered: keep reflection on
 
 ### 4.5 Cost, latency, tracing and reproduction
 
-Cost uses recorded tokens at list prices of 14 Dec 2026 ($0.40 / $1.60 per million input / output tokens; cached input $0.10; app/monitor.py); Stage 10 did not apply the cached price, the headline reports both. Latency is p50/p95. Stage 12's `run_traced` writes one record per run (nodes, wall times, model and tool calls with tokens, status, cost); `eval/summary.py` aggregates them. One request was also traced to LangSmith (17 Dec): the same six top-level steps and the same 2 601 tokens as the local record (eval/results/stage12/langsmith_run.json). README.md lists the commands that rerun each experiment (e.g. `eval/run_eval.py`, `eval/run_attacks.py`, `scripts/headline_experiment.py`, `improve/run_cycle.py`). Limitations of the method are collected in §9.1.
+Cost uses recorded tokens at list prices of 14 Dec 2026 ($0.40 / $1.60 per million input / output tokens; cached input $0.10; app/monitor.py); Stage 10 did not apply the cached price, the headline reports both. Latency is p50/p95. Stage 12's `run_traced` writes one record per run (nodes, wall times, model and tool calls with tokens, status, cost); `eval/summary.py` aggregates them. One request was also traced to LangSmith (17 Dec): the same six top-level steps and the same 2 601 tokens as the local record (eval/results/stage12/langsmith_run.json; screenshot of the run in the LangSmith UI: notes/stage12_langsmith_run.png). README.md lists the commands that rerun each experiment (e.g. `eval/run_eval.py`, `eval/run_attacks.py`, `scripts/headline_experiment.py`, `improve/run_cycle.py`). Limitations of the method are collected in §9.1.
 
 ## 5. Results
 
