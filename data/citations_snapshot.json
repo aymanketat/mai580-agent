@@ -233,6 +233,18 @@
     "citationCount": 127991,
     "influentialCitationCount": 23734
    }
+  },
+  "1910.10683": {
+   "arxiv_id": "1910.10683",
+   "retrieved_at": "2026-12-17T16:51:09Z",
+   "data": {
+    "paperId": "6c4b76232bb72897685d19b3d264c6ee3005bc2b",
+    "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+    "year": 2019,
+    "citationCount": 29008,
+    "influentialCitationCount": 2724
+   },
+   "retrieved_by": "arXiv:1910.10683 lookup"
   }
  }
 }

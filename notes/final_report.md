@@ -77,7 +77,7 @@ The design combines established patterns: a ReAct reason-and-act loop [1] for op
 
 **RAG corpus (Stage 8).** There is one Markdown file per paper in `data/papers/`, holding the arXiv record with its abstract. 800-character windows with 150 characters of overlap give 56 chunks, embedded with `text-embedding-3-small` into an in-memory store cached on disk. Chunk sizes 400, 800 and 1 600 all reached hit@4 = 14/14 on 14 in-corpus questions; 800 had the largest margin over the best wrong paper (0.135 vs 0.121 and 0.129; eval/results/stage08_hits.json).
 
-**Citation counts.** `get_citation_count` tries the runtime cache (`data/cache/semantic_scholar/`, with retrieval time, TTL and a `stale` flag), then Semantic Scholar if `S2_LIVE=1`, then the dated snapshot `data/citations_snapshot.json` (21 of 23 papers; T5 and ReAct missing). `ARXIV_LIVE=1` lets the catalogue tools fall back to the arXiv API. Stage 5 called Semantic Scholar live, and four of its misses were rate limits. Stages 13–16 and the 15 Dec headline ran with both switches at 0.
+**Citation counts.** `get_citation_count` tries the runtime cache (`data/cache/semantic_scholar/`, with retrieval time, TTL and a `stale` flag), then Semantic Scholar if `S2_LIVE=1`, then the dated snapshot `data/citations_snapshot.json` (22 of 23 papers; ReAct missing). `ARXIV_LIVE=1` lets the catalogue tools fall back to the arXiv API. Stage 5 called Semantic Scholar live, and four of its misses were rate limits. Stages 13–16 and the 15 Dec headline ran with both switches at 0.
 
 **Library.** `data/library.jsonl` is runtime data and gitignored. Fields: `arxiv_id`, `title`, `year`, `tags`, `added_at` and, since Stage 14, `owner`. BibTeX exports go to `data/exports/users/<user>-<hash>/`.
 
@@ -355,7 +355,7 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 - **Little human grading.** Apart from the student's blind grading of 20 Stage 13 final-run cases (18/20 agreement with the LLM judge, §4.2), all grading was done by LLMs: the panels of Stages 2–11, two stand-in graders, and the `gpt-4.1-mini` LLM judge for Stages 13–16 and the headline, which is the system's own model. The headline judge was validated against LLM panels only (§4.3) and credits correct answers given from memory, so direct's 17.7/30 is likely overstated. The Stage 13 judge has nine known errors in 480 loosely checked development case-runs (four lenient, five strict), plus the accepted ot03/ot04 non-answers (§5.2): the same order as the gaps between neighbouring versions. Twenty cases are a small check; the Stage 15 sheet and the headline rows have not been graded by the student.
 - **Small sets, few runs.** 30 headline requests, 48 Stage 13 cases, 34 attacks plus 6 benign look-alikes; at most 3 runs, and only 1 for Stages 3, 4, 6–8, 10–12 and the injection-judge-off ablation. No significance test is claimed.
 - **Router not fully out-of-sample.** The headline guide (v5) rests on v4, which was written while the Stage 10 runs on the same 30 requests were under way.
-- **Offline data.** Stages 13–16 and the headline ran with `S2_LIVE=0`; only Stages 5 and 12 used live Semantic Scholar. The snapshot covers 21 of 23 papers (T5 and ReAct are missing).
+- **Offline data.** Stages 13–16 and the headline ran with `S2_LIVE=0`; only Stages 5 and 12 used live Semantic Scholar. The snapshot covers 22 of 23 papers; Semantic Scholar does not return ReAct (2210.03629) by its arXiv id or title, so its count has no offline fallback.
 - **Measured vs tagged code.** For Stages 11, 14 and 15 the tag adds post-run fixes, report scripts or notes to the measured commit (README). The `stage-05` tag keeps the withdrawn claim "invented claims 7 → 0" and the `stage-13` tag keeps figures from before an audit that confirmed 14 mismatches; the corrections are on `main`, and no result file changed.
 - **Harder than expected.** The attack rules needed a review before the guarded run (rules v1 → v2); LLM-judge leniency surfaced only by inspecting rows; temperature 0 did not remove run-to-run variance; Semantic Scholar rate limits cost Stage 5 four answers.
 
@@ -372,7 +372,7 @@ No candidate reached approval, so criteria 1–4 were never applied. Logged spen
 1. Student grading of the Stage 15 sheet and a sample of headline rows, then re-measuring the LLM judge against those grades.
 2. Every library write must be traceable to the student's own words (II01, II06).
 3. Build a fresh held-out set, with the router guide and the validator's pattern-1 fix frozen beforehand.
-4. Complete the snapshot (T5, ReAct), then evaluate the live Semantic Scholar path.
+4. Find ReAct's Semantic Scholar record by another identifier, then evaluate the live Semantic Scholar path.
 
 ## 10. AI-tool disclosure
 
